@@ -246,18 +246,31 @@ void MapEditor::GuiProcess()
 			}
 		}
 
+		ImGui::Separator();
+
 		//===========================================================
 		// 複数選択処理
 		//===========================================================
 		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
 		{
 			auto&& obj = m_mapObjects[i];
+
+			// インデックスでIDを分離
+			ImGui::PushID(i);
+
 			bool selected = IsSelected(i);
-			if (ImGui::Selectable(obj->GetFileName().c_str(), selected))
+
+			// オブジェクト名を表示
+			if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
 			{
 				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
 				else { SelectOnly(i); }
 			}
+
+			//ImGui::SameLine();
+			//ImGui::TextDisabled("(ptr: %p)", (void*)obj.get());
+
+			ImGui::PopID();
 		}
 
 		ImGui::Separator();
@@ -312,34 +325,79 @@ void MapEditor::GuiProcess()
 	if (!m_selectedIndices.empty())
 	{
 		// 選択オブジェクトの重心をピボットとする
-		Math::Vector3 pivotPos = Math::Vector3::Zero;
-		for (int idx : m_selectedIndices)
-		{
-			pivotPos += m_mapObjects[idx]->GetPos();
-		}
-		pivotPos /= (float)m_selectedIndices.size();
+		//Math::Vector3 pivotPos = Math::Vector3::Zero;
+		//for (int idx : m_selectedIndices)
+		//{
+		//	pivotPos += m_mapObjects[idx]->GetPos();
+		//}
+		//pivotPos /= (float)m_selectedIndices.size();
 
-		Math::Matrix pivotOld = Math::Matrix::CreateTranslation(pivotPos);
-		Math::Matrix pivotNew = pivotOld;
+		//Math::Matrix pivotOld = Math::Matrix::CreateTranslation(pivotPos);
+		//Math::Matrix pivotNew = pivotOld;
 
 		const auto& cb = KdShaderManager::Instance().GetCameraCB();
 
 		ImGuizmo::SetOrthographic(false);
+
+		//===========================================================
+		// Ctrlキー押下時のスナップ値
+		//===========================================================
+		bool  isSnapEnable		= ImGui::GetIO().KeyCtrl;
+		float translateSnap[3]	= { 0.1f, 0.1f, 0.1f };
+		float rotateSnap[3]		= { 5.0f, 5.0f, 5.0f };
+		float scaleSnap[3]		= { 0.1f, 0.1f, 0.1f };
+
+		const float* snapPtr = nullptr;
+		if (isSnapEnable)
+		{
+			switch (m_gizmoOperation)
+			{
+			case ImGuizmo::TRANSLATE: snapPtr = translateSnap; break;
+			case ImGuizmo::ROTATE:    snapPtr = rotateSnap;    break;
+			case ImGuizmo::SCALE:     snapPtr = scaleSnap;     break;
+			}
+		}
+
+		//===========================================================
+		// ドラッグ開始前は毎フレーム最新の状態でスナップショットを更新し続ける
+		// (IsUsing()がtrueになった瞬間の値がそのまま「ドラッグ開始時点」として固定される)
+		//===========================================================
+		if (!ImGuizmo::IsUsing())
+		{
+			Math::Vector3 pivotPos = Math::Vector3::Zero;
+			for (int idx : m_selectedIndices)
+			{
+				pivotPos += m_mapObjects[idx]->GetPos();
+			}
+			pivotPos /= (float)m_selectedIndices.size();
+
+			m_gizmoPivotMatrix	  = Math::Matrix::CreateTranslation(pivotPos);
+			m_gizmoDragStartPivot = m_gizmoPivotMatrix;
+
+			m_gizmoDragStartMatrices.clear();
+
+			for (int idx : m_selectedIndices)
+			{
+				m_gizmoDragStartMatrices.push_back(m_mapObjects[idx]->GetMatrix());
+			}
+		}
 
 		if (ImGuizmo::Manipulate(
 			&cb.mView.m[0][0],
 			&cb.mProj.m[0][0],
 			m_gizmoOperation,
 			ImGuizmo::WORLD,
-			&pivotNew.m[0][0]))
+			&m_gizmoPivotMatrix.m[0][0],
+			nullptr,
+			snapPtr))
 		{
-			// ピボットの変化量を全選択オブジェクトへ適用
-			Math::Matrix delta = pivotOld.Invert() * pivotNew;
+			// 「ドラッグ開始時点」からの絶対的な変化量を毎フレーム計算し直す(累積させない)
+			Math::Matrix delta = m_gizmoDragStartPivot.Invert() * m_gizmoPivotMatrix;
 
-			for (int idx : m_selectedIndices)
+			for (size_t i = 0; i < m_selectedIndices.size(); ++i)
 			{
-				auto&& spObj = m_mapObjects[idx];
-				Math::Matrix newWorld = spObj->GetMatrix() * delta;
+				auto&& spObj = m_mapObjects[m_selectedIndices[i]];
+				Math::Matrix newWorld = m_gizmoDragStartMatrices[i] * delta;
 				spObj->SetWorldMatrix(newWorld);
 			}
 		}
