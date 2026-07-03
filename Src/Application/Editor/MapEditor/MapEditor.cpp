@@ -1,0 +1,684 @@
+﻿#include "../../../Application/main.h"
+
+#include "MapEditor.h"
+
+MapEditor::MapEditor()
+{}
+MapEditor::~MapEditor()
+{
+	GuiRelease();
+}
+
+void MapEditor::GuiInit(int w, int h)
+{
+	// 初期化済みなら動作させない
+	if (m_uqLog) return;
+
+	m_screenW = w;
+	m_screenH = h;
+
+	// Setup Dear ImGui context
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	// Setup Dear ImGui style
+	// ImGui::StyleColorsDark();
+	ImGui::StyleColorsClassic();
+	// Setup Platform/Renderer bindings
+	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2(w, h));
+	ImGui_ImplDX11_Init(KdDirect3D::Instance().WorkDev(), KdDirect3D::Instance().WorkDevContext());
+
+#include "imgui/ja_glyph_ranges.h"
+	ImGuiIO& io = ImGui::GetIO();
+	ImFontConfig config;
+	config.MergeMode = true;
+	io.Fonts->AddFontDefault();
+	// 日本語対応
+	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
+	m_uqLog = std::make_unique<ImGuiAppLog>();
+}
+
+void MapEditor::GuiProcess()
+{
+	// 初期化されてないなら動作させない
+	if (!m_uqLog) return;
+
+	//===========================================================
+	// ImGui開始
+	//===========================================================
+	ImGui_ImplDX11_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ImGui::NewFrame();
+
+	//===========================================================
+	// 以下にImGui描画処理を記述
+	//===========================================================
+
+	//===========================================================
+	// ImGuizmoの毎フレーム初期化
+	//===========================================================
+	ImGuizmo::BeginFrame();
+	ImGuizmo::SetRect(0, 0, (float)m_screenW, (float)m_screenH);
+
+	//===========================================================
+	// 新規ドロップの読み込み
+	//===========================================================
+	// 新しいドロップがあれば読み込み実行(重い処理なのでNewFrame直後、描画とは別扱い)
+	if (m_isNewDrop)
+	{
+		LoadGltf(m_droppedGltfPath);
+		m_isNewDrop = false;
+	}
+
+	//===========================================================
+	// クリック選択(ImGui/ImGuizmo操作中は無視)
+	//===========================================================
+	if (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing() &&
+		!ImGui::GetIO().WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+	{
+		PickObjectUnderCursor();
+	}
+
+	//===========================================================
+	// ギズモ操作モードのショートカットキー
+	//===========================================================
+	if (!ImGui::GetIO().WantCaptureKeyboard)
+	{
+		if (ImGui::IsKeyPressed(ImGuiKey_1)) { m_gizmoOperation = ImGuizmo::TRANSLATE; }
+		if (ImGui::IsKeyPressed(ImGuiKey_2)) { m_gizmoOperation = ImGuizmo::ROTATE; }
+		if (ImGui::IsKeyPressed(ImGuiKey_3)) { m_gizmoOperation = ImGuizmo::SCALE; }
+
+		// 追加：削除
+		if (ImGui::IsKeyPressed(ImGuiKey_Delete))
+		{
+			DeleteSelectedObjects();
+		}
+	}
+
+	//===========================================================
+	// オブジェクト一覧・編集パネル
+	//===========================================================
+	if (ImGui::Begin(U8("マップエディタ")))
+	{
+		ImGui::TextDisabled(U8("gltfファイルをウィンドウにドロップしてください"));
+		//ImGui::Separator();
+
+		//for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+		//{
+		//	auto&& obj = m_mapObjects[i];
+
+		//	//bool selected = (i == m_selectedIndex);
+		//	//bool selected = i;
+		//	//if (ImGui::Selectable(obj->GetFileName().c_str(), selected))
+		//	//{
+		//	//	m_selectedIndex = i;
+		//	//}
+		//}
+
+		ImGui::Separator();
+
+		//===========================================================
+		// ギズモ操作モード切り替え
+		//===========================================================
+		ImGui::Text(U8("操作モード"));
+		if (ImGui::RadioButton(U8("移動 (1)"), m_gizmoOperation == ImGuizmo::TRANSLATE))
+		{
+			m_gizmoOperation = ImGuizmo::TRANSLATE;
+		}
+		ImGui::SameLine();
+		if (ImGui::RadioButton(U8("回転 (2)"), m_gizmoOperation == ImGuizmo::ROTATE))
+		{
+			m_gizmoOperation = ImGuizmo::ROTATE;
+		}
+		ImGui::SameLine();
+		if (ImGui::RadioButton(U8("拡縮 (3)"), m_gizmoOperation == ImGuizmo::SCALE))
+		{
+			m_gizmoOperation = ImGuizmo::SCALE;
+		}
+
+		ImGui::Separator();
+
+		//===========================================================
+		// 選択中オブジェクトのトランスフォーム編集
+		//===========================================================
+		if (m_selectedIndices.size() == 1)
+		{
+			auto&& spObj = m_mapObjects[m_selectedIndices[0]];
+
+			//===========================================================
+			// 名前編集
+			//===========================================================
+			char nameBuf[128];
+			strcpy_s(nameBuf, spObj->GetObjectName().c_str());
+			if (ImGui::InputText(U8("名前"), nameBuf, sizeof(nameBuf)))
+			{
+				spObj->SetObjectName(nameBuf);
+			}
+
+			//===========================================================
+			// トランスフォーム編集(座標・回転・スケール)
+			//===========================================================
+			Math::Matrix mat = spObj->GetMatrix();
+
+			float t[3], r[3], s[3];
+			ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+
+			bool changed = false;
+			changed |= ImGui::DragFloat3(U8("座標"), t, 0.1f);
+			changed |= ImGui::DragFloat3(U8("回転"), r, 1.0f);
+			changed |= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
+
+			if (changed)
+			{
+				Math::Matrix newMat;
+				ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &newMat.m[0][0]);
+				spObj->SetWorldMatrix(newMat);
+			}
+
+			ImGui::Separator();
+
+			//===========================================================
+			// 当たり判定タイプ(保存データ用)
+			//===========================================================
+			ImGui::Text(U8("当たり判定タイプ"));
+
+			UINT flags		=  spObj->GetCollisionType();
+			bool ground		=  flags & KdCollider::TypeGround;
+			bool bump		=  flags & KdCollider::TypeBump;
+			bool damage		=  flags & KdCollider::TypeDamage;
+			bool damageLine =  flags & KdCollider::TypeDamageLine;
+			bool sight		=  flags & KdCollider::TypeSight;
+			bool event		=  flags & KdCollider::TypeEvent;
+
+			bool flagChanged = false;
+			flagChanged |= ImGui::Checkbox(U8("地形 　 "), &ground);
+			ImGui::SameLine();
+			flagChanged |= ImGui::Checkbox(U8("衝突"), &bump);
+			flagChanged |= ImGui::Checkbox(U8("攻撃(球)"), &damage);
+			ImGui::SameLine();
+			flagChanged |= ImGui::Checkbox(U8("攻撃(線)"), &damageLine);
+			flagChanged |= ImGui::Checkbox(U8("視界 　 "), &sight);
+			ImGui::SameLine();
+			flagChanged |= ImGui::Checkbox(U8("イベント"), &event);
+
+			if (flagChanged)
+			{
+				UINT newFlags = 0;
+				if (ground)     newFlags |= KdCollider::TypeGround;
+				if (bump)       newFlags |= KdCollider::TypeBump;
+				if (damage)     newFlags |= KdCollider::TypeDamage;
+				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
+				if (sight)      newFlags |= KdCollider::TypeSight;
+				if (event)      newFlags |= KdCollider::TypeEvent;
+				spObj->SetCollisionType(newFlags);
+			}
+		}
+		else if (m_selectedIndices.size() > 1)
+		{
+			ImGui::Text(U8("%d個のオブジェクトを選択中"), (int)m_selectedIndices.size());
+			ImGui::TextDisabled(U8("(複数選択時はギズモでの一括移動/回転/拡縮のみ可能)"));
+		}
+
+		ImGui::Separator();
+
+		//===========================================================
+		// 保存
+		//===========================================================
+		static char savePathBuf[256] = "Asset/Data/Json/MapData.json";
+		ImGui::InputText(U8("保存先/読み込み元"), savePathBuf, sizeof(savePathBuf));
+
+		if (ImGui::Button(U8("保存")))
+		{
+			SaveJson(savePathBuf);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("読み込み")))
+		{
+			// 配置済みオブジェクトが無ければ確認なしでそのまま読み込む
+			if (m_mapObjects.empty())
+			{
+				LoadJson(savePathBuf);
+			}
+			else
+			{
+				m_pendingLoadPath = savePathBuf;
+				m_isPendingLoadConfirm = true;
+				ImGui::OpenPopup(U8("読み込み確認"));
+			}
+		}
+
+		//===========================================================
+		// 複数選択処理
+		//===========================================================
+		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+		{
+			auto&& obj = m_mapObjects[i];
+			bool selected = IsSelected(i);
+			if (ImGui::Selectable(obj->GetFileName().c_str(), selected))
+			{
+				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
+				else { SelectOnly(i); }
+			}
+		}
+
+		ImGui::Separator();
+
+		// 追加：選択操作の補助ボタン
+		if (ImGui::Button(U8("全選択")))
+		{
+			m_selectedIndices.clear();
+			for (int i = 0; i < (int)m_mapObjects.size(); ++i) { m_selectedIndices.push_back(i); }
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("選択解除")))
+		{
+			ClearSelection();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("削除 (Del)")))
+		{
+			DeleteSelectedObjects();
+		}
+
+		//===========================================================
+		// 読み込み確認ポップアップ
+		//===========================================================
+		if (ImGui::BeginPopupModal(U8("読み込み確認"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::Text(U8("現在配置中のオブジェクト(%d個)は\n保存していない場合失われます。"), (int)m_mapObjects.size());
+			ImGui::Text(U8("読み込みを実行しますか？"));
+			ImGui::Separator();
+
+			if (ImGui::Button(U8("はい"), ImVec2(120, 0)))
+			{
+				LoadJson(m_pendingLoadPath);
+				m_isPendingLoadConfirm = false;
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(U8("キャンセル"), ImVec2(120, 0)))
+			{
+				m_isPendingLoadConfirm = false;
+				ImGui::CloseCurrentPopup();
+			}
+
+			ImGui::EndPopup();
+		}
+	}
+	ImGui::End();
+
+	//===========================================================
+	// ImGuizmo表示(選択中オブジェクトがある場合のみ)
+	//===========================================================
+	if (!m_selectedIndices.empty())
+	{
+		// 選択オブジェクトの重心をピボットとする
+		Math::Vector3 pivotPos = Math::Vector3::Zero;
+		for (int idx : m_selectedIndices)
+		{
+			pivotPos += m_mapObjects[idx]->GetPos();
+		}
+		pivotPos /= (float)m_selectedIndices.size();
+
+		Math::Matrix pivotOld = Math::Matrix::CreateTranslation(pivotPos);
+		Math::Matrix pivotNew = pivotOld;
+
+		const auto& cb = KdShaderManager::Instance().GetCameraCB();
+
+		ImGuizmo::SetOrthographic(false);
+
+		if (ImGuizmo::Manipulate(
+			&cb.mView.m[0][0],
+			&cb.mProj.m[0][0],
+			m_gizmoOperation,
+			ImGuizmo::WORLD,
+			&pivotNew.m[0][0]))
+		{
+			// ピボットの変化量を全選択オブジェクトへ適用
+			Math::Matrix delta = pivotOld.Invert() * pivotNew;
+
+			for (int idx : m_selectedIndices)
+			{
+				auto&& spObj = m_mapObjects[idx];
+				Math::Matrix newWorld = spObj->GetMatrix() * delta;
+				spObj->SetWorldMatrix(newWorld);
+			}
+		}
+	}
+	
+	// ログウィンドウ
+	m_uqLog->Draw("Log Window");
+
+
+	//===========================================================
+	// ここより上にImGuiの描画はする事
+	//===========================================================
+	ImGui::Render();
+	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+}
+
+void MapEditor::AddLog(const char* fmt, ...)
+{
+	// 初期化されてないなら動作させない
+	if (!m_uqLog) return;
+
+	char tmpStr[128] = {};
+	va_list args;
+	va_start(args, fmt);
+	vsprintf_s(tmpStr, fmt, args);
+	m_uqLog->AddLog(tmpStr);
+	va_end(args);
+}
+
+void MapEditor::ClearLog()
+{
+	// 初期化されてないなら動作させない
+	if (!m_uqLog) return;
+
+	m_uqLog->Clear();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// Jsonファイルにオブジェクトの情報を保存
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::SaveJson(const std::string& path)
+{
+	nlohmann::json root;
+	nlohmann::json objArray = nlohmann::json::array();
+
+	for (auto&& spObj : m_mapObjects)
+	{
+		Math::Matrix mat = spObj->GetMatrix();
+
+		float t[3], r[3], s[3];
+		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+
+		nlohmann::json objJson;
+		objJson["name"]		= spObj->GetObjectName();
+		objJson["asset"]	= spObj->GetFileName();
+
+		objJson["pos"]		= { t[0], t[1], t[2] };
+		objJson["rot"]		= { r[0], r[1], r[2] }; // 度数法(degree)
+		objJson["scale"]	= { s[0], s[1], s[2] };
+
+		objJson["collisionType"] = spObj->GetCollisionType();
+
+		objArray.push_back(objJson);
+	}
+
+	root["objects"] = objArray;
+
+	std::ofstream ofs(path);
+	if (!ofs)
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("保存失敗: %s\n"), path.c_str());
+		return;
+	}
+
+	ofs << root.dump(4); // インデント付きで出力(人が読みやすい)
+	ofs.close();
+
+	if (m_uqLog) m_uqLog->AddLog(U8("保存しました: %s\n"), path.c_str());
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// Jsonファイルからオブジェクトの情報を読み込み
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::LoadJson(const std::string& path)
+{
+	std::ifstream ifs(path);
+	if (!ifs)
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗（ファイルが開けません）: %s\n"), path.c_str());
+		return;
+	}
+
+	nlohmann::json root;
+	try
+	{
+		ifs >> root;
+	}
+	catch (const std::exception& e)
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("JSON解析エラー: %s\n"), e.what());
+		return;
+	}
+
+	if (!root.contains("objects") || !root["objects"].is_array())
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("不正なフォーマットです: %s\n"), path.c_str());
+		return;
+	}
+
+	// 現在配置中のオブジェクトをクリアしてから読み込む
+	m_mapObjects.clear();
+	ClearSelection();
+
+	for (auto&& objJson : root["objects"])
+	{
+		std::string assetPath = objJson.value("asset", std::string());
+		if (assetPath.empty()) { continue; }
+
+		auto spObj = std::make_shared<MapObject>();
+		spObj->SetAsset(assetPath); // KdAssetsのキャッシュ経由なので同一ファイルの再ロードは軽量
+
+		if (!spObj->WorkModel().GetData())
+		{
+			if (m_uqLog) m_uqLog->AddLog(U8("モデル読み込み失敗: %s\n"), assetPath.c_str());
+			continue;
+		}
+
+		spObj->SetObjectName(objJson.value("name", std::string()));
+
+		float t[3] = { 0,0,0 }, r[3] = { 0,0,0 }, s[3] = { 1,1,1 };
+
+		if (objJson.contains("pos") && objJson["pos"].is_array() && objJson["pos"].size() == 3)
+		{
+			for (int i = 0; i < 3; ++i) t[i] = objJson["pos"][i].get<float>();
+		}
+		if (objJson.contains("rot") && objJson["rot"].is_array() && objJson["rot"].size() == 3)
+		{
+			for (int i = 0; i < 3; ++i) r[i] = objJson["rot"][i].get<float>();
+		}
+		if (objJson.contains("scale") && objJson["scale"].is_array() && objJson["scale"].size() == 3)
+		{
+			for (int i = 0; i < 3; ++i) s[i] = objJson["scale"][i].get<float>();
+		}
+
+		Math::Matrix mat;
+		ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &mat.m[0][0]);
+		spObj->SetWorldMatrix(mat);
+
+		UINT collisionFlags = objJson.value("collisionType", (UINT)KdCollider::TypeGround);
+		spObj->SetCollisionType(collisionFlags);
+
+		m_mapObjects.push_back(spObj);
+	}
+
+	if (m_uqLog) m_uqLog->AddLog(U8("読み込みました: %s (%d個)\n"), path.c_str(), (int)m_mapObjects.size());
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// ファイルのドロップ処理
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::OnFileDrop(const std::string& path)
+{
+	// 拡張子チェック
+	std::string ext = path.substr(path.find_last_of('.') + 1);
+	std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+	if (ext == "gltf" || ext == "glb")
+	{
+		m_droppedGltfPath = path;
+		m_isNewDrop = true;
+
+		if (m_uqLog) m_uqLog->AddLog("Dropped: %s\n", path.c_str());
+	}
+	else
+	{
+		if (m_uqLog) m_uqLog->AddLog("未対応の拡張子です: %s\n", path.c_str());
+	}
+}
+
+void MapEditor::LoadGltf(const std::string& path)
+{
+	auto spObj = std::make_shared<MapObject>();
+	spObj->SetAsset(path);
+
+	if (!spObj->WorkModel().GetData())
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗: %s\n"), path.c_str());
+		return;
+	}
+
+	// デフォルト名 = ファイル名(拡張子なし)
+	std::string stem = std::filesystem::path(path).stem().string();
+	spObj->SetObjectName(stem);
+
+	m_mapObjects.push_back(spObj);
+	SelectOnly((int)m_mapObjects.size() - 1);   // 新規読込したオブジェクトを単一選択状態にする
+
+	if (m_uqLog) m_uqLog->AddLog(U8("読み込み成功: %s\n"), path.c_str());
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// マウスカーソル位置からレイを飛ばしてオブジェクトを選択
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::PickObjectUnderCursor()
+{
+	// マウスのクライアント座標取得
+	POINT pt;
+	GetCursorPos(&pt);
+	ScreenToClient(Application::Instance().GetWindowHandle(), &pt);
+
+	// 画面範囲外は無視
+	if (pt.x < 0 || pt.y < 0 || pt.x >= m_screenW || pt.y >= m_screenH) { return; }
+
+	// スクリーン座標 → NDC座標(-1～1)
+	float ndcX = (2.0f * pt.x / m_screenW) - 1.0f;
+	float ndcY = 1.0f - (2.0f * pt.y / m_screenH);
+
+	const auto& cb = KdShaderManager::Instance().GetCameraCB();
+
+	Math::Matrix invVP = (cb.mView * cb.mProj).Invert();
+
+	// NDC上の近平面・遠平面の点をワールド座標へ変換(パースペクティブ除算込み)
+	Math::Vector3 nearPos = Math::Vector3::Transform(Math::Vector3(ndcX, ndcY, 0.0f), invVP);
+	Math::Vector3 farPos = Math::Vector3::Transform(Math::Vector3(ndcX, ndcY, 1.0f), invVP);
+
+	Math::Vector3 rayDir = farPos - nearPos;
+	rayDir.Normalize();
+
+	KdCollider::RayInfo ray(KdCollider::TypeEditorPick, nearPos, rayDir, 1000.0f);
+
+	int hitIndex = -1;
+	float nearestDistSqr = FLT_MAX;
+
+	for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+	{
+		std::list<KdCollider::CollisionResult> results;
+
+		if (m_mapObjects[i]->Intersects(ray, &results))
+		{
+			for (auto&& res : results)
+			{
+				float distSqr = (res.m_hitPos - nearPos).LengthSquared();
+				if (distSqr < nearestDistSqr)
+				{
+					nearestDistSqr = distSqr;
+					hitIndex = i;
+				}
+			}
+		}
+	}
+
+	bool ctrlHeld = ImGui::GetIO().KeyCtrl;
+
+	if (hitIndex < 0)
+	{
+		// 何もヒットしなかった場合、Ctrl未押下なら選択解除
+		if (!ctrlHeld) { ClearSelection(); }
+	}
+	else
+	{
+		if (ctrlHeld)	{ ToggleSelect(hitIndex); }   // Ctrl+クリック：追加/除外
+		else			{ SelectOnly(hitIndex); }     // 通常クリック：単一選択に切り替え
+	}
+}
+
+bool MapEditor::IsSelected(int index) const
+{
+	return std::find(m_selectedIndices.begin(), m_selectedIndices.end(), index) != m_selectedIndices.end();
+}
+
+void MapEditor::SelectOnly(int index)
+{
+	m_selectedIndices.clear();
+	if (index >= 0) { m_selectedIndices.push_back(index); }
+}
+
+void MapEditor::ToggleSelect(int index)
+{
+	auto it = std::find(m_selectedIndices.begin(), m_selectedIndices.end(), index);
+	if (it != m_selectedIndices.end())
+	{
+		m_selectedIndices.erase(it); // 既に選択済みなら解除
+	}
+	else
+	{
+		m_selectedIndices.push_back(index);
+	}
+}
+
+void MapEditor::ClearSelection()
+{
+	m_selectedIndices.clear();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 選択中オブジェクトの削除
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::DeleteSelectedObjects()
+{
+	if (m_selectedIndices.empty()) { return; }
+
+	// インデックスの大きい順にソートしてから削除(前から消すと後続のインデックスがずれるため)
+	std::vector<int> sorted = m_selectedIndices;
+	std::sort(sorted.begin(), sorted.end(), std::greater<int>());
+
+	for (int idx : sorted)
+	{
+		if (idx >= 0 && idx < (int)m_mapObjects.size())
+		{
+			if (m_uqLog) m_uqLog->AddLog(U8("削除しました: %s\n"), m_mapObjects[idx]->GetObjectName().c_str());
+			m_mapObjects.erase(m_mapObjects.begin() + idx);
+		}
+	}
+
+	ClearSelection();
+}
+
+// 3D描画(SceneManager::Draw相当のタイミングで呼び出す)
+void MapEditor::Draw()
+{
+	if (m_mapObjects.empty()) { return; }
+
+	KdShaderManager::Instance().m_StandardShader.BeginLit();
+
+	for (auto&& spObj : m_mapObjects)
+	{
+		spObj->DrawLit();
+	}
+
+	KdShaderManager::Instance().m_StandardShader.EndLit();
+}
+void MapEditor::GuiRelease()
+{
+	// 初期化されてないなら動作させない
+	if (!m_uqLog) return;
+
+	m_uqLog = nullptr;
+
+	ImGui_ImplDX11_Shutdown();
+	ImGui_ImplWin32_Shutdown();
+	ImGui::DestroyContext();
+}

@@ -1,0 +1,84 @@
+{
+    "objects": [
+        {
+            "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
+            "collisionType": 1,
+            "name": "@Fruit",
+            "pos": [
+                3.9872593879699707,
+                1.1559346914291382,
+                0.6000000238418579
+            ],
+            "rot": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ]
+        },
+        {
+            "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
+            "collisionType": 1,
+            "name": "@Fruit",
+            "pos": [
+                3.8275651931762695,
+                1.809354543685913,
+                -2.4171011447906494
+            ],
+            "rot": [
+                0.0,
+                -0.0,
+                -5.861852169036865
+            ],
+            "scale": [
+                1.4920324087142944,
+                1.784946322441101,
+                1.9217509031295776
+            ]
+        },
+        {
+            "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
+            "collisionType": 1,
+            "name": "@Fruit",
+            "pos": [
+                2.156850814819336,
+                0.8731828927993774,
+                -2.208102226257324
+            ],
+            "rot": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ]
+        },
+        {
+            "asset": "C:\\3D\\Editor\\Asset\\Models\\GrassGround\\@GrassGround.gltf",
+            "collisionType": 1,
+            "name": "@GrassGround",
+            "pos": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "rot": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ]
+        }
+    ]
+}
