@@ -168,6 +168,11 @@ private:
 	// ギズモの操作モード
 	ImGuizmo::OPERATION m_gizmoOperation = ImGuizmo::TRANSLATE;
 
+	// ドラッグ中の状態保持用
+	Math::Matrix				m_gizmoPivotMatrix		= Math::Matrix::Identity;	// Manipulateに毎フレーム渡す作業用行列
+	Math::Matrix				m_gizmoDragStartPivot	= Math::Matrix::Identity;	// ドラッグ開始時のピボット行列
+	std::vector<Math::Matrix>	m_gizmoDragStartMatrices;							// ドラッグ開始時の各オブジェクトの行列
+
 	//=====================================================
 	// シングルトンパターン
 	//=====================================================
