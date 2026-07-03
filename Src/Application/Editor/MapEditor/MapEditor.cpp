@@ -262,7 +262,7 @@ void MapEditor::GuiProcess()
 
 		ImGui::Separator();
 
-		// 追加：選択操作の補助ボタン
+		// 選択操作の補助ボタン
 		if (ImGui::Button(U8("全選択")))
 		{
 			m_selectedIndices.clear();
