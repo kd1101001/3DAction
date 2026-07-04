@@ -88,10 +88,11 @@ void MapEditor::GuiProcess()
 		if (ImGui::IsKeyPressed(ImGuiKey_3)) { m_gizmoOperation = ImGuizmo::SCALE; }
 
 		// 追加：削除
-		if (ImGui::IsKeyPressed(ImGuiKey_Delete))
-		{
-			DeleteSelectedObjects();
-		}
+		if (ImGui::IsKeyPressed(ImGuiKey_Delete)) { DeleteSelectedObjects(); }
+
+		// Undo / Redo
+		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z)) { Undo(); }
+		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y)) { Redo(); }
 	}
 
 	//===========================================================
@@ -163,9 +164,21 @@ void MapEditor::GuiProcess()
 			ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 			bool changed = false;
+			bool anyActivated = false;
 			changed |= ImGui::DragFloat3(U8("座標"), t, 0.1f);
+			anyActivated |= ImGui::IsItemActivated();
+
 			changed |= ImGui::DragFloat3(U8("回転"), r, 1.0f);
+			anyActivated |= ImGui::IsItemActivated();
+
 			changed |= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
+			anyActivated |= ImGui::IsItemActivated();
+
+			if (anyActivated)
+			{
+				// 編集開始時の状態を記録
+				PushUndoSnapshot();
+			}
 
 			if (changed)
 			{
@@ -292,6 +305,18 @@ void MapEditor::GuiProcess()
 			DeleteSelectedObjects();
 		}
 
+		ImGui::Separator();
+
+		if (ImGui::Button(U8("元に戻す (Ctrl+Z)")))
+		{
+			Undo();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("やり直し (Ctrl+Y)")))
+		{
+			Redo();
+		}
+
 		//===========================================================
 		// 読み込み確認ポップアップ
 		//===========================================================
@@ -362,7 +387,10 @@ void MapEditor::GuiProcess()
 		// ドラッグ開始前は毎フレーム最新の状態でスナップショットを更新し続ける
 		// (IsUsing()がtrueになった瞬間の値がそのまま「ドラッグ開始時点」として固定される)
 		//===========================================================
-		if (!ImGuizmo::IsUsing())
+		// このフレーム開始時点で、まだドラッグ中でなかったかどうか
+		bool wasUsing = ImGuizmo::IsUsing();
+
+		if (!wasUsing)
 		{
 			Math::Vector3 pivotPos = Math::Vector3::Zero;
 			for (int idx : m_selectedIndices)
@@ -391,6 +419,12 @@ void MapEditor::GuiProcess()
 			nullptr,
 			snapPtr))
 		{
+			// ドラッグが今フレームから始まった場合のみ、変更前の状態を記録
+			if (!wasUsing)
+			{
+				PushUndoSnapshot();
+			}
+
 			// 「ドラッグ開始時点」からの絶対的な変化量を毎フレーム計算し直す(累積させない)
 			Math::Matrix delta = m_gizmoDragStartPivot.Invert() * m_gizmoPivotMatrix;
 
@@ -507,6 +541,9 @@ void MapEditor::LoadJson(const std::string& path)
 		return;
 	}
 
+	// 読み込みで上書きされる前の状態を記録
+	PushUndoSnapshot();
+
 	// 現在配置中のオブジェクトをクリアしてから読み込む
 	m_mapObjects.clear();
 	ClearSelection();
@@ -579,6 +616,9 @@ void MapEditor::OnFileDrop(const std::string& path)
 
 void MapEditor::LoadGltf(const std::string& path)
 {
+	// 変更前の状態を記録
+	PushUndoSnapshot();
+
 	auto spObj = std::make_shared<MapObject>();
 	spObj->SetAsset(path);
 
@@ -699,6 +739,8 @@ void MapEditor::DeleteSelectedObjects()
 {
 	if (m_selectedIndices.empty()) { return; }
 
+	PushUndoSnapshot();
+
 	// インデックスの大きい順にソートしてから削除(前から消すと後続のインデックスがずれるため)
 	std::vector<int> sorted = m_selectedIndices;
 	std::sort(sorted.begin(), sorted.end(), std::greater<int>());
@@ -713,6 +755,94 @@ void MapEditor::DeleteSelectedObjects()
 	}
 
 	ClearSelection();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 現在のシーン状態をスナップショットとして取得
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
+{
+	SceneSnapshot snapshot;
+	snapshot.reserve(m_mapObjects.size());
+
+	for (auto&& obj : m_mapObjects)
+	{
+		ObjectState state;
+		state.fileName = obj->GetFileName();
+		state.objectName = obj->GetObjectName();
+		state.worldMatrix = obj->GetMatrix();
+		state.collisionType = obj->GetCollisionType();
+		snapshot.push_back(state);
+	}
+
+	return snapshot;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// スナップショットからシーンを復元
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
+{
+	m_mapObjects.clear();
+	ClearSelection();
+
+	for (auto&& state : snapshot)
+	{
+		auto spObj = std::make_shared<MapObject>();
+		spObj->SetAsset(state.fileName);
+
+		if (!spObj->WorkModel().GetData()) { continue; }
+
+		spObj->SetObjectName(state.objectName);
+		spObj->SetWorldMatrix(state.worldMatrix);
+		spObj->SetCollisionType(state.collisionType);
+
+		m_mapObjects.push_back(spObj);
+	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 変更直前の状態を履歴に積む(新しい操作をしたらRedo履歴は破棄)
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::PushUndoSnapshot()
+{
+	m_undoStack.push_back(CaptureSnapshot());
+	m_redoStack.clear();
+
+	if (m_uqLog) m_uqLog->AddLog(U8("Undo履歴を追加(現在%d件)\n"), (int)m_undoStack.size());
+
+	// 履歴の上限(メモリ対策：古いものから捨てる)
+	const size_t kMaxHistory = 50;
+	if (m_undoStack.size() > kMaxHistory)
+	{
+		m_undoStack.erase(m_undoStack.begin());
+	}
+}
+
+void MapEditor::Undo()
+{
+	if (m_undoStack.empty()) { return; }
+
+	m_redoStack.push_back(CaptureSnapshot());
+
+	SceneSnapshot prev = m_undoStack.back();
+	m_undoStack.pop_back();
+	RestoreSnapshot(prev);
+
+	if (m_uqLog) m_uqLog->AddLog(U8("元に戻しました\n"));
+}
+
+void MapEditor::Redo()
+{
+	if (m_redoStack.empty()) { return; }
+
+	m_undoStack.push_back(CaptureSnapshot());
+
+	SceneSnapshot next = m_redoStack.back();
+	m_redoStack.pop_back();
+	RestoreSnapshot(next);
+
+	if (m_uqLog) m_uqLog->AddLog(U8("やり直しました\n"));
 }
 
 // 3D描画(SceneManager::Draw相当のタイミングで呼び出す)

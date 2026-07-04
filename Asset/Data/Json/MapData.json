@@ -79,6 +79,26 @@
                 1.0,
                 1.0
             ]
+        },
+        {
+            "asset": "C:\\3D\\3DAction\\Asset\\Models\\Fruit\\@Fruit.gltf",
+            "collisionType": 1,
+            "name": "@Fruit",
+            "pos": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "rot": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ]
         }
     ]
 }
