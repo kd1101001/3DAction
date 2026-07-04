@@ -165,19 +165,24 @@ void MapEditor::GuiProcess()
 
 			bool changed = false;
 			bool anyActivated = false;
+			bool anyDeactivatedAfterEdit = false;
+
 			changed |= ImGui::DragFloat3(U8("座標"), t, 0.1f);
 			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			changed |= ImGui::DragFloat3(U8("回転"), r, 1.0f);
 			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			changed |= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
 			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
+			// 触れ始めた瞬間：まだ履歴には積まず、下書きとして保持するだけ
 			if (anyActivated)
 			{
-				// 編集開始時の状態を記録
-				PushUndoSnapshot();
+				m_pendingPanelSnapshot = CaptureSnapshot();
 			}
 
 			if (changed)
@@ -185,6 +190,21 @@ void MapEditor::GuiProcess()
 				Math::Matrix newMat;
 				ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &newMat.m[0][0]);
 				spObj->SetWorldMatrix(newMat);
+			}
+
+			// 実際に値が変わった状態で操作が終わった瞬間だけ、下書きを履歴として確定登録
+			if (anyDeactivatedAfterEdit)
+			{
+				m_undoStack.push_back(m_pendingPanelSnapshot);
+				m_redoStack.clear();
+
+				if (m_uqLog) m_uqLog->AddLog(U8("Undo履歴を追加(現在%d件)\n"), (int)m_undoStack.size());
+
+				const size_t kMaxHistory = 50;
+				if (m_undoStack.size() > kMaxHistory)
+				{
+					m_undoStack.erase(m_undoStack.begin());
+				}
 			}
 
 			ImGui::Separator();
@@ -392,6 +412,9 @@ void MapEditor::GuiProcess()
 
 		if (!wasUsing)
 		{
+			// ドラッグしていない間(=次のドラッグ待機中)は毎回フラグをリセットしておく
+			m_isGizmoUndoPushed = false;
+
 			Math::Vector3 pivotPos = Math::Vector3::Zero;
 			for (int idx : m_selectedIndices)
 			{
@@ -419,10 +442,11 @@ void MapEditor::GuiProcess()
 			nullptr,
 			snapPtr))
 		{
-			// ドラッグが今フレームから始まった場合のみ、変更前の状態を記録
-			if (!wasUsing)
+			// このドラッグ操作でまだ記録していなければ、ここで初めて記録する
+			if (!m_isGizmoUndoPushed)
 			{
 				PushUndoSnapshot();
+				m_isGizmoUndoPushed = true;     // 記録済み
 			}
 
 			// 「ドラッグ開始時点」からの絶対的な変化量を毎フレーム計算し直す(累積させない)

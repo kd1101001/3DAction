@@ -191,11 +191,17 @@ private:
 	void Undo();
 	void Redo();
 
+	// パネル編集用の一時スナップショット(確定前の下書き)
+	SceneSnapshot m_pendingPanelSnapshot;
+
 	std::vector<SceneSnapshot> m_undoStack;
 	std::vector<SceneSnapshot> m_redoStack;
 
 	// ギズモドラッグの開始検出用(前フレームの使用状態)
 	bool m_wasGizmoUsing = false;
+
+	// 現在のドラッグ操作で、既にUndo履歴を積んだかどうか
+	bool m_isGizmoUndoPushed = false;
 
 private:
 	MapEditor();
