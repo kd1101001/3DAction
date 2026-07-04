@@ -173,14 +173,38 @@ private:
 	Math::Matrix				m_gizmoDragStartPivot	= Math::Matrix::Identity;	// ドラッグ開始時のピボット行列
 	std::vector<Math::Matrix>	m_gizmoDragStartMatrices;							// ドラッグ開始時の各オブジェクトの行列
 
-	//=====================================================
-	// シングルトンパターン
-	//=====================================================
+	//===========================================================
+	// Undo/Redo用
+	//===========================================================
+	struct ObjectState
+	{
+		std::string   fileName;
+		std::string   objectName;
+		Math::Matrix  worldMatrix;
+		UINT          collisionType;
+	};
+	using SceneSnapshot = std::vector<ObjectState>;
+
+	SceneSnapshot CaptureSnapshot() const;
+	void RestoreSnapshot(const SceneSnapshot& snapshot);
+	void PushUndoSnapshot();   // 変更直前に呼ぶ：現在の状態を履歴に積む
+	void Undo();
+	void Redo();
+
+	std::vector<SceneSnapshot> m_undoStack;
+	std::vector<SceneSnapshot> m_redoStack;
+
+	// ギズモドラッグの開始検出用(前フレームの使用状態)
+	bool m_wasGizmoUsing = false;
+
 private:
 	MapEditor();
 	~MapEditor();
 
 public:
+	//=====================================================
+	// シングルトンパターン
+	//=====================================================
 	static MapEditor& Instance() {
 		static MapEditor instance;
 		return instance;
