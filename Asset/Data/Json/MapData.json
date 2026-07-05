@@ -3,7 +3,7 @@
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
             "collisionType": 1,
-            "name": "@Fruit",
+            "name": "Apple1",
             "pos": [
                 3.9872593879699707,
                 1.1559346914291382,
@@ -23,7 +23,7 @@
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
             "collisionType": 1,
-            "name": "@Fruit",
+            "name": "Apple2",
             "pos": [
                 3.8275651931762695,
                 1.809354543685913,
@@ -43,7 +43,7 @@
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
             "collisionType": 1,
-            "name": "@Fruit",
+            "name": "Apple3",
             "pos": [
                 2.156850814819336,
                 0.8731828927993774,

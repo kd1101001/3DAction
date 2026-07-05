@@ -2,6 +2,18 @@
 
 #include "MapEditor.h"
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定した小数点以下の桁数で四捨五入する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+namespace
+{
+	float RoundToDecimal(float value, int decimalPlaces)
+	{
+		float scale = std::pow(10.0f, decimalPlaces);
+		return std::round(value * scale) / scale;
+	}
+}
+
 MapEditor::MapEditor()
 {}
 MapEditor::~MapEditor()
@@ -93,6 +105,10 @@ void MapEditor::GuiProcess()
 		// Undo / Redo
 		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z)) { Undo(); }
 		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y)) { Redo(); }
+
+		// コピー&ペースト
+		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C, false)) { CopySelectedObjects(); }
+		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V, false)) { PasteClipboard(); }
 	}
 
 	//===========================================================
@@ -101,19 +117,6 @@ void MapEditor::GuiProcess()
 	if (ImGui::Begin(U8("マップエディタ")))
 	{
 		ImGui::TextDisabled(U8("gltfファイルをウィンドウにドロップしてください"));
-		//ImGui::Separator();
-
-		//for (int i = 0; i < (int)m_mapObjects.size(); ++i)
-		//{
-		//	auto&& obj = m_mapObjects[i];
-
-		//	//bool selected = (i == m_selectedIndex);
-		//	//bool selected = i;
-		//	//if (ImGui::Selectable(obj->GetFileName().c_str(), selected))
-		//	//{
-		//	//	m_selectedIndex = i;
-		//	//}
-		//}
 
 		ImGui::Separator();
 
@@ -145,6 +148,9 @@ void MapEditor::GuiProcess()
 		{
 			auto&& spObj = m_mapObjects[m_selectedIndices[0]];
 
+			bool anyActivated			 = false;
+			bool anyDeactivatedAfterEdit = false;
+
 			//===========================================================
 			// 名前編集
 			//===========================================================
@@ -155,6 +161,9 @@ void MapEditor::GuiProcess()
 				spObj->SetObjectName(nameBuf);
 			}
 
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
 			//===========================================================
 			// トランスフォーム編集(座標・回転・スケール)
 			//===========================================================
@@ -164,20 +173,23 @@ void MapEditor::GuiProcess()
 			ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 			bool changed = false;
-			bool anyActivated = false;
-			changed |= ImGui::DragFloat3(U8("座標"), t, 0.1f);
-			anyActivated |= ImGui::IsItemActivated();
 
-			changed |= ImGui::DragFloat3(U8("回転"), r, 1.0f);
-			anyActivated |= ImGui::IsItemActivated();
+			changed					|= ImGui::DragFloat3(U8("座標"), t, 0.1f);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			changed |= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
-			anyActivated |= ImGui::IsItemActivated();
+			changed					|= ImGui::DragFloat3(U8("回転"), r, 1.0f);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
+			changed					|= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			// 触れ始めた瞬間：まだ履歴には積まず、下書きとして保持するだけ
 			if (anyActivated)
 			{
-				// 編集開始時の状態を記録
-				PushUndoSnapshot();
+				m_pendingPanelSnapshot = CaptureSnapshot();
 			}
 
 			if (changed)
@@ -186,7 +198,7 @@ void MapEditor::GuiProcess()
 				ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &newMat.m[0][0]);
 				spObj->SetWorldMatrix(newMat);
 			}
-
+						
 			ImGui::Separator();
 
 			//===========================================================
@@ -203,15 +215,33 @@ void MapEditor::GuiProcess()
 			bool event		=  flags & KdCollider::TypeEvent;
 
 			bool flagChanged = false;
-			flagChanged |= ImGui::Checkbox(U8("地形 　 "), &ground);
+
+			flagChanged				|= ImGui::Checkbox(U8("地形 　 "), &ground);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 			ImGui::SameLine();
-			flagChanged |= ImGui::Checkbox(U8("衝突"), &bump);
-			flagChanged |= ImGui::Checkbox(U8("攻撃(球)"), &damage);
+
+			flagChanged				|= ImGui::Checkbox(U8("衝突"), &bump);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			flagChanged				|= ImGui::Checkbox(U8("攻撃(球)"), &damage);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 			ImGui::SameLine();
-			flagChanged |= ImGui::Checkbox(U8("攻撃(線)"), &damageLine);
-			flagChanged |= ImGui::Checkbox(U8("視界 　 "), &sight);
+
+			flagChanged				|= ImGui::Checkbox(U8("攻撃(線)"), &damageLine);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			flagChanged				|= ImGui::Checkbox(U8("視界 　 "), &sight);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 			ImGui::SameLine();
-			flagChanged |= ImGui::Checkbox(U8("イベント"), &event);
+
+			flagChanged				|= ImGui::Checkbox(U8("イベント"), &event);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			if (flagChanged)
 			{
@@ -223,6 +253,19 @@ void MapEditor::GuiProcess()
 				if (sight)      newFlags |= KdCollider::TypeSight;
 				if (event)      newFlags |= KdCollider::TypeEvent;
 				spObj->SetCollisionType(newFlags);
+			}
+
+			// 実際に値が変わった状態で操作が終わった瞬間だけ、下書きを履歴として確定登録
+			if (anyDeactivatedAfterEdit)
+			{
+				m_undoStack.push_back(m_pendingPanelSnapshot);
+				m_redoStack.clear();
+
+				const size_t kMaxHistory = 50;
+				if (m_undoStack.size() > kMaxHistory)
+				{
+					m_undoStack.erase(m_undoStack.begin());
+				}
 			}
 		}
 		else if (m_selectedIndices.size() > 1)
@@ -236,7 +279,8 @@ void MapEditor::GuiProcess()
 		//===========================================================
 		// 保存
 		//===========================================================
-		static char savePathBuf[256] = "Asset/Data/Json/MapData.json";
+		static char savePathBuf[128] = "Asset/Data/Json/MapData.json";
+		ImGui::SetNextItemWidth(210.0f);
 		ImGui::InputText(U8("保存先/読み込み元"), savePathBuf, sizeof(savePathBuf));
 
 		if (ImGui::Button(U8("保存")))
@@ -299,6 +343,15 @@ void MapEditor::GuiProcess()
 		{
 			ClearSelection();
 		}
+		if (ImGui::Button(U8("コピー (Ctrl+C)")))
+		{
+			CopySelectedObjects();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("貼り付け (Ctrl+V)")))
+		{
+			PasteClipboard();
+		}
 		ImGui::SameLine();
 		if (ImGui::Button(U8("削除 (Del)")))
 		{
@@ -349,17 +402,6 @@ void MapEditor::GuiProcess()
 	//===========================================================
 	if (!m_selectedIndices.empty())
 	{
-		// 選択オブジェクトの重心をピボットとする
-		//Math::Vector3 pivotPos = Math::Vector3::Zero;
-		//for (int idx : m_selectedIndices)
-		//{
-		//	pivotPos += m_mapObjects[idx]->GetPos();
-		//}
-		//pivotPos /= (float)m_selectedIndices.size();
-
-		//Math::Matrix pivotOld = Math::Matrix::CreateTranslation(pivotPos);
-		//Math::Matrix pivotNew = pivotOld;
-
 		const auto& cb = KdShaderManager::Instance().GetCameraCB();
 
 		ImGuizmo::SetOrthographic(false);
@@ -392,6 +434,45 @@ void MapEditor::GuiProcess()
 
 		if (!wasUsing)
 		{
+			//===========================================================
+			// 直前までドラッグ中だった場合(=ちょうど今、ドラッグが終わった瞬間)
+			// 最終的な数値だけを1回だけ四捨五入して確定する
+			//===========================================================
+			if (m_isGizmoUndoPushed && m_wasSnapUsedThisDrag)
+			{
+				for (size_t i = 0; i < m_selectedIndices.size(); ++i)
+				{
+					int idx = m_selectedIndices[i];
+
+					Math::Matrix m = m_mapObjects[idx]->GetMatrix();
+
+					// ドラッグ開始時点の値(比較用)
+					float startT[3], startR[3], startS[3];
+					ImGuizmo::DecomposeMatrixToComponents(&m_gizmoDragStartMatrices[i].m[0][0], startT, startR, startS);
+
+					// ドラッグ終了時点の値
+					float t[3], r[3], s[3];
+					ImGuizmo::DecomposeMatrixToComponents(&m.m[0][0], t, r, s);
+
+					const float kEpsilon = 0.0001f; // 誤差レベルの微小変化は「変化なし」とみなす
+
+					for (int j = 0; j < 3; ++j)
+					{
+						if (std::abs(t[j] - startT[j]) > kEpsilon) { t[j] = RoundToDecimal(t[j], 1); }
+						if (std::abs(r[j] - startR[j]) > kEpsilon) { r[j] = RoundToDecimal(r[j], 1); }
+						if (std::abs(s[j] - startS[j]) > kEpsilon) { s[j] = RoundToDecimal(s[j], 1); }
+					}
+
+					Math::Matrix rounded;
+					ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &rounded.m[0][0]);
+					m_mapObjects[idx]->SetWorldMatrix(rounded);
+				}
+			}
+
+			m_isGizmoUndoPushed = false;
+			m_wasSnapUsedThisDrag = false;	// 次のドラッグに備えてリセット
+
+			// ドラッグ開始に備えたスナップショット更新(既存のまま)
 			Math::Vector3 pivotPos = Math::Vector3::Zero;
 			for (int idx : m_selectedIndices)
 			{
@@ -403,7 +484,6 @@ void MapEditor::GuiProcess()
 			m_gizmoDragStartPivot = m_gizmoPivotMatrix;
 
 			m_gizmoDragStartMatrices.clear();
-
 			for (int idx : m_selectedIndices)
 			{
 				m_gizmoDragStartMatrices.push_back(m_mapObjects[idx]->GetMatrix());
@@ -419,13 +499,17 @@ void MapEditor::GuiProcess()
 			nullptr,
 			snapPtr))
 		{
-			// ドラッグが今フレームから始まった場合のみ、変更前の状態を記録
-			if (!wasUsing)
+			// このドラッグ操作でまだ記録していなければ、ここで初めて記録する
+			if (!m_isGizmoUndoPushed)
 			{
 				PushUndoSnapshot();
+				m_isGizmoUndoPushed = true;		// 記録済み
 			}
 
-			// 「ドラッグ開始時点」からの絶対的な変化量を毎フレーム計算し直す(累積させない)
+			// このドラッグ中に一度でもCtrlが押されたかを記録し続ける
+			m_wasSnapUsedThisDrag |= isSnapEnable;
+
+			// ドラッグ中は丸め処理をせず、そのまま反映する(なめらかさ優先)
 			Math::Matrix delta = m_gizmoDragStartPivot.Invert() * m_gizmoPivotMatrix;
 
 			for (size_t i = 0; i < m_selectedIndices.size(); ++i)
@@ -758,6 +842,107 @@ void MapEditor::DeleteSelectedObjects()
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 選択中オブジェクトをクリップボードにコピー
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::CopySelectedObjects()
+{
+	if (m_selectedIndices.empty()) { return; }
+
+	m_clipboard.clear();
+
+	for (int idx : m_selectedIndices)
+	{
+		auto&& obj = m_mapObjects[idx];
+
+		ObjectState state;
+		state.fileName = obj->GetFileName();
+		state.objectName = obj->GetObjectName();
+		state.worldMatrix = obj->GetMatrix();
+		state.collisionType = obj->GetCollisionType();
+
+		m_clipboard.push_back(state);
+	}
+
+	if (m_uqLog) m_uqLog->AddLog(U8("%d個コピーしました\n"), (int)m_clipboard.size());
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// クリップボードの内容を新規オブジェクトとして貼り付け
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::PasteClipboard()
+{
+	if (m_clipboard.empty()) { return; }
+
+	PushUndoSnapshot();   // 貼り付け前の状態を記録
+
+	std::vector<int> newIndices;
+
+	for (auto&& state : m_clipboard)
+	{
+		auto spObj = std::make_shared<MapObject>();
+		spObj->SetAsset(state.fileName);
+
+		if (!spObj->WorkModel().GetData()) { continue; }
+
+		// 連番付きの一意な名前を生成
+		spObj->SetObjectName(GenerateUniqueCopyName(state.objectName));
+
+		// 元の位置と完全に重ならないよう、少しだけずらして配置する
+		Math::Matrix mat = state.worldMatrix;
+		mat.Translation(mat.Translation() + Math::Vector3(1.0f, 0.0f, 1.0f));
+		spObj->SetWorldMatrix(mat);
+
+		spObj->SetCollisionType(state.collisionType);
+
+		m_mapObjects.push_back(spObj);
+		newIndices.push_back((int)m_mapObjects.size() - 1);
+	}
+
+	// 貼り付けたオブジェクトをまとめて選択状態にする(位置調整をすぐ続けられるように)
+	m_selectedIndices = newIndices;
+
+	if (m_uqLog) m_uqLog->AddLog(U8("%d個貼り付けました\n"), (int)newIndices.size());
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// "名前_copy(n)"形式で、現在使われていない最小のnを持つ名前を生成する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::string MapEditor::GenerateUniqueCopyName(const std::string& baseName) const
+{
+	// 既に"_copy(n)"が付いている場合、元の名前(ベース名)を取り出す
+	// 例：「りんご_copy(2)」→「りんご」
+	std::string pureBase = baseName;
+	size_t copyPos = pureBase.find(U8("_copy("));
+	if (copyPos != std::string::npos)
+	{
+		pureBase = pureBase.substr(0, copyPos);
+	}
+
+	const std::string prefix = pureBase + U8("_copy(");
+
+	// 既存オブジェクトの中から、同じベース名を持つものの最大番号を探す
+	int maxN = 0;
+	for (auto&& obj : m_mapObjects)
+	{
+		const std::string& name = obj->GetObjectName();
+
+		if (name.size() > prefix.size() && name.compare(0, prefix.size(), prefix) == 0)
+		{
+			size_t numStart = prefix.size();
+			size_t numEnd = name.find(')', numStart);
+
+			if (numEnd != std::string::npos)
+			{
+				int n = atoi(name.substr(numStart, numEnd - numStart).c_str());
+				maxN = std::max(maxN, n);
+			}
+		}
+	}
+
+	return pureBase + U8("_copy(") + std::to_string(maxN + 1) + U8(")");
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 現在のシーン状態をスナップショットとして取得
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
@@ -784,7 +969,6 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 {
 	m_mapObjects.clear();
-	ClearSelection();
 
 	for (auto&& state : snapshot)
 	{
@@ -799,6 +983,13 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 
 		m_mapObjects.push_back(spObj);
 	}
+
+	// 選択中インデックスのうち、復元後に存在しなくなった番号だけを取り除く
+	// (選択自体はできる限り維持する)
+	m_selectedIndices.erase(
+		std::remove_if(m_selectedIndices.begin(), m_selectedIndices.end(),
+			[this](int idx) { return idx < 0 || idx >= (int)m_mapObjects.size(); }),
+		m_selectedIndices.end());
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
