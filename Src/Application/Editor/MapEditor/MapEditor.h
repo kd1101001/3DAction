@@ -128,6 +128,17 @@ public:
 	void OnFileDrop(const std::string& path);
 
 private:
+	//===========================================================
+	// オブジェクトの情報
+	//===========================================================
+	struct ObjectState
+	{
+		std::string   fileName;
+		std::string   objectName;
+		Math::Matrix  worldMatrix;
+		UINT          collisionType;
+	};
+
 	void GuiRelease();
 
 	void LoadGltf(const std::string& path);
@@ -157,6 +168,16 @@ private:
 	// 削除処理
 	void DeleteSelectedObjects();
 
+	// コピー&ペースト
+	void CopySelectedObjects();
+	void PasteClipboard();
+
+	// "名前_copy(n)"形式の一意な名前を生成する
+	std::string GenerateUniqueCopyName(const std::string& baseName) const;
+
+	// クリップボード(コピー中のデータ)
+	std::vector<ObjectState> m_clipboard;
+
 	// 画面サイズ
 	int m_screenW = 0;
 	int m_screenH = 0;
@@ -173,16 +194,6 @@ private:
 	Math::Matrix				m_gizmoDragStartPivot	= Math::Matrix::Identity;	// ドラッグ開始時のピボット行列
 	std::vector<Math::Matrix>	m_gizmoDragStartMatrices;							// ドラッグ開始時の各オブジェクトの行列
 
-	//===========================================================
-	// Undo/Redo用
-	//===========================================================
-	struct ObjectState
-	{
-		std::string   fileName;
-		std::string   objectName;
-		Math::Matrix  worldMatrix;
-		UINT          collisionType;
-	};
 	using SceneSnapshot = std::vector<ObjectState>;
 
 	SceneSnapshot CaptureSnapshot() const;
@@ -202,6 +213,9 @@ private:
 
 	// 現在のドラッグ操作で、既にUndo履歴を積んだかどうか
 	bool m_isGizmoUndoPushed = false;
+
+	// このドラッグ中に一度でもCtrl(スナップ)が使われたか
+	bool m_wasSnapUsedThisDrag = false;
 
 private:
 	MapEditor();
