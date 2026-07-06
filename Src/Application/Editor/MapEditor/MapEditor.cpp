@@ -3,6 +3,44 @@
 #include "MapEditor.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+namespace
+{
+	bool ComputeModelBoundingBox(const std::shared_ptr<KdModelData>& spModelData, DirectX::BoundingBox& outBox)
+	{
+		if (!spModelData) { return false; }
+
+		bool hasAny = false;
+		DirectX::BoundingBox merged;
+
+		for (int nodeIdx : spModelData->GetDrawMeshNodeIndices())
+		{
+			auto&& node = spModelData->GetOriginalNodes()[nodeIdx];
+			if (!node.m_spMesh) { continue; }
+
+			DirectX::BoundingBox localBox = node.m_spMesh->GetBoundingBox();
+
+			DirectX::BoundingBox worldBox;
+			localBox.Transform(worldBox, node.m_worldTransform);
+
+			if (!hasAny)
+			{
+				merged = worldBox;
+				hasAny = true;
+			}
+			else
+			{
+				DirectX::BoundingBox::CreateMerged(merged, merged, worldBox);
+			}
+		}
+
+		outBox = merged;
+		return hasAny;
+	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 指定した小数点以下の桁数で四捨五入する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 namespace
@@ -1262,16 +1300,37 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPa
 	devContext->ClearRenderTargetView(rtv, clearCol);
 	devContext->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
 
-	float modelHeight = 1.0f;   // モデルのだいたいの高さ
+	//===========================================================
+	// モデルのバウンディングボックスから、ちょうどいいカメラ距離・注視点を自動計算
+	//===========================================================
+	DirectX::BoundingBox bbox;
+	bool hasBBox = ComputeModelBoundingBox(spModelData, bbox);
 
-	Math::Vector3 lookTarget(0.0f, modelHeight * 0.5f, 0.0f);        // 注視点をモデルの中央あたりに設定
-	Math::Vector3 eyePos(0.0f, modelHeight * 0.5f, -3.0f);           // カメラも同じ高さに合わせて正面(-Z側)へ配置
+	Math::Vector3 center = Math::Vector3::Zero;
+	float radius = 2.0f; // バウンディングボックスが取れなかった場合のフォールバック値
 
-	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, lookTarget, Math::Vector3::Up);
+	if (hasBBox)
+	{
+		center = Math::Vector3(bbox.Center.x, bbox.Center.y, bbox.Center.z);
+		Math::Vector3 extents(bbox.Extents.x, bbox.Extents.y, bbox.Extents.z);
+		radius = extents.Length(); // バウンディングボックスの対角半分の長さ
+	}
+
+	const float fovY = DirectX::XMConvertToRadians(45.0f);
+	const float marginRate = 1.3f; // 余白の余裕分(大きいほどモデルが小さく写る)
+
+	float distance = (radius / sinf(fovY * 0.5f)) * marginRate;
+
+	// カメラの見る角度(斜め上から見下ろす方向ベクトル)
+	Math::Vector3 dir(1.0f, 0.6f, -1.0f);
+	dir.Normalize();
+
+	Math::Vector3 eyePos = center + dir * distance;
+
+	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, center, Math::Vector3::Up);
 	Math::Matrix camWorldForThumbnail = desiredView.Invert();
 
-	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(
-		DirectX::XMConvertToRadians(30.0f), 1.0f, 0.1f, 100.0f);
+	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(fovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
 
 	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
 
