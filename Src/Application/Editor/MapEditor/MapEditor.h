@@ -217,6 +217,20 @@ private:
 	// このドラッグ中に一度でもCtrl(スナップ)が使われたか
 	bool m_wasSnapUsedThisDrag = false;
 
+	// 追加：アセットブラウザ
+	struct AssetEntry
+	{
+		std::string fileName;   // 表示名(拡張子なし)
+		std::string filePath;   // フルパス(SetAssetにそのまま渡す用)
+		std::shared_ptr<KdTexture> thumbnail = nullptr; // 後日、サムネイル対応時に使用
+	};
+
+	std::vector<AssetEntry> m_assetEntries;
+	std::string m_assetFolderPath = "Asset/Models/";
+
+	void ScanAssetFolder();
+	void PlaceAssetAt(const std::string& path, const Math::Vector3& worldPos);
+
 private:
 	MapEditor();
 	~MapEditor();
