@@ -229,7 +229,12 @@ private:
 	std::string m_assetFolderPath = "Asset/Models/";
 
 	void ScanAssetFolder();
+	void GenerateThumbnails();   // 全アセット分まとめて生成
+	std::shared_ptr<KdTexture> RenderThumbnail(const std::string& modelPath, int size);	// 1体分の生成本体
 	void PlaceAssetAt(const std::string& path, const Math::Vector3& worldPos);
+
+	// ScanAssetFolder()の初期実行遅延フラグ
+	bool m_isAssetsScanned = false;
 
 private:
 	MapEditor();

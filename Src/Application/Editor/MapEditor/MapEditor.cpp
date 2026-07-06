@@ -47,14 +47,22 @@ void MapEditor::GuiInit(int w, int h)
 	// 日本語対応
 	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
 	m_uqLog = std::make_unique<ImGuiAppLog>();
-
-	ScanAssetFolder();
 }
 
 void MapEditor::GuiProcess()
 {
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
+
+	//===========================================================
+	// 初回フレームでのみ、アセットスキャン&サムネイル生成を実行
+	// (KdShaderManager::Init()など、他の初期化が全て完了した後に実行するため)
+	//===========================================================
+	if (!m_isAssetsScanned)
+	{
+		ScanAssetFolder();
+		m_isAssetsScanned = true;
+	}
 
 	//===========================================================
 	// ImGui開始
@@ -495,9 +503,18 @@ void MapEditor::GuiProcess()
 			ImGui::PushID(i);
 
 			//===========================================================
-			// サムネイル代わりのボタン(実装後は画像ボタンに差し替え)
+			// サムネイル画像ボタン(生成済みならアイコン、無ければ仮ボタン)
 			//===========================================================
-			ImGui::Button(asset.fileName.c_str(), ImVec2(thumbnailSize, thumbnailSize));
+			if (asset.thumbnail)
+			{
+				ImGui::ImageButton(asset.fileName.c_str(),
+					(ImTextureID)(intptr_t)asset.thumbnail->WorkSRView(),
+					ImVec2(thumbnailSize, thumbnailSize));
+			}
+			else
+			{
+				ImGui::Button(asset.fileName.c_str(), ImVec2(thumbnailSize, thumbnailSize));
+			}
 
 			//===========================================================
 			// ドラッグ開始:このアセットのパスをペイロードとして渡す
@@ -513,11 +530,7 @@ void MapEditor::GuiProcess()
 
 			ImGui::PopID();
 
-			// 同じ行に収まる分だけ横に並べる
-			if ((i + 1) % columnCount != 0 && i != (int)m_assetEntries.size() - 1)
-			{
-				ImGui::SameLine();
-			}
+			ImGui::Separator();
 		}
 	}
 	ImGui::End();
@@ -810,7 +823,7 @@ void MapEditor::OnFileDrop(const std::string& path)
 	std::string ext = path.substr(path.find_last_of('.') + 1);
 	std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-	if (ext == "gltf" || ext == "glb")
+	if (ext == "gltf")
 	{
 		m_droppedGltfPath = path;
 		m_isNewDrop = true;
@@ -1170,7 +1183,8 @@ void MapEditor::ScanAssetFolder()
 
 	if (!std::filesystem::exists(m_assetFolderPath)) { return; }
 
-	for (auto&& entry : std::filesystem::directory_iterator(m_assetFolderPath))
+	// recursive_directory_iteratorでサブフォルダの中も探索する
+	for (auto&& entry : std::filesystem::recursive_directory_iterator(m_assetFolderPath))
 	{
 		if (!entry.is_regular_file()) { continue; }
 
@@ -1185,6 +1199,105 @@ void MapEditor::ScanAssetFolder()
 
 		m_assetEntries.push_back(asset);
 	}
+
+	GenerateThumbnails();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 全アセット分のサムネイルをまとめて生成する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::GenerateThumbnails()
+{
+	const int kThumbnailSize = 128;
+
+	for (auto&& asset : m_assetEntries)
+	{
+		asset.thumbnail = RenderThumbnail(asset.filePath, kThumbnailSize);
+	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定モデルをオフスクリーンレンダリングし、サムネイル画像として返す
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPath, int size)
+{
+	std::shared_ptr<KdModelData> spModelData = KdAssets::Instance().m_modeldatas.GetData(modelPath);
+	if (!spModelData) { return nullptr; }
+
+	KdModelWork work;
+	work.SetModelData(spModelData);
+
+	auto colorTex = std::make_shared<KdTexture>();
+	if (!colorTex->CreateRenderTarget(size, size, DXGI_FORMAT_R8G8B8A8_UNORM)) { return nullptr; }
+
+	auto depthTex = std::make_shared<KdTexture>();
+	if (!depthTex->CreateDepthStencil(size, size)) { return nullptr; }
+
+	auto* devContext = KdDirect3D::Instance().WorkDevContext();
+
+	//===========================================================
+	// 変更する「前」に、元のビューポート・カメラ設定を退避しておく
+	//===========================================================
+	Math::Viewport orgViewport;
+	KdDirect3D::Instance().CopyViewportInfo(orgViewport);   // ← 一番最初に取得するよう移動
+
+	auto		 prevCameraCB = KdShaderManager::Instance().GetCameraCB();
+	Math::Matrix prevCamWorld = prevCameraCB.mView.Invert();
+
+	//===========================================================
+	// 描画先をサムネイル用テクスチャに切り替え
+	//===========================================================
+	ID3D11RenderTargetView* rtv = colorTex->WorkRTView();
+	ID3D11DepthStencilView* dsv = depthTex->WorkDSView();
+	devContext->OMSetRenderTargets(1, &rtv, dsv);
+
+	D3D11_VIEWPORT vp = {};
+	vp.Width	= (float)size;
+	vp.Height	= (float)size;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	devContext->RSSetViewports(1, &vp);
+
+	float clearCol[4] = { 0.15f, 0.15f, 0.15f, 1.0f };
+	devContext->ClearRenderTargetView(rtv, clearCol);
+	devContext->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+	float modelHeight = 1.0f;   // モデルのだいたいの高さ
+
+	Math::Vector3 lookTarget(0.0f, modelHeight * 0.5f, 0.0f);        // 注視点をモデルの中央あたりに設定
+	Math::Vector3 eyePos(0.0f, modelHeight * 0.5f, -3.0f);           // カメラも同じ高さに合わせて正面(-Z側)へ配置
+
+	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, lookTarget, Math::Vector3::Up);
+	Math::Matrix camWorldForThumbnail = desiredView.Invert();
+
+	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(
+		DirectX::XMConvertToRadians(30.0f), 1.0f, 0.1f, 100.0f);
+
+	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
+
+	KdShaderManager::Instance().m_StandardShader.BeginLit();
+	KdShaderManager::Instance().m_StandardShader.DrawModel(work, Math::Matrix::Identity);
+	KdShaderManager::Instance().m_StandardShader.EndLit();
+
+	//===========================================================
+	// 描画先・ビューポート・カメラ設定を「退避しておいた値」に戻す
+	//===========================================================
+	ID3D11RenderTargetView* backRTV = KdDirect3D::Instance().WorkBackBuffer()->WorkRTView();
+	ID3D11DepthStencilView* backDSV = KdDirect3D::Instance().WorkZBuffer()->WorkDSView();
+	devContext->OMSetRenderTargets(1, &backRTV, backDSV);
+
+	D3D11_VIEWPORT restoreVp = {};
+	restoreVp.TopLeftX		 = orgViewport.x;
+	restoreVp.TopLeftY		 = orgViewport.y;
+	restoreVp.Width			 = orgViewport.width;
+	restoreVp.Height		 = orgViewport.height;
+	restoreVp.MinDepth		 = orgViewport.minDepth;
+	restoreVp.MaxDepth		 = orgViewport.maxDepth;
+	devContext->RSSetViewports(1, &restoreVp);
+
+	KdShaderManager::Instance().WriteCBCamera(prevCamWorld, prevCameraCB.mProj);
+
+	return colorTex;
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
