@@ -3,6 +3,44 @@
 #include "MapEditor.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+namespace
+{
+	bool ComputeModelBoundingBox(const std::shared_ptr<KdModelData>& spModelData, DirectX::BoundingBox& outBox)
+	{
+		if (!spModelData) { return false; }
+
+		bool hasAny = false;
+		DirectX::BoundingBox merged;
+
+		for (int nodeIdx : spModelData->GetDrawMeshNodeIndices())
+		{
+			auto&& node = spModelData->GetOriginalNodes()[nodeIdx];
+			if (!node.m_spMesh) { continue; }
+
+			DirectX::BoundingBox localBox = node.m_spMesh->GetBoundingBox();
+
+			DirectX::BoundingBox worldBox;
+			localBox.Transform(worldBox, node.m_worldTransform);
+
+			if (!hasAny)
+			{
+				merged = worldBox;
+				hasAny = true;
+			}
+			else
+			{
+				DirectX::BoundingBox::CreateMerged(merged, merged, worldBox);
+			}
+		}
+
+		outBox = merged;
+		return hasAny;
+	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 指定した小数点以下の桁数で四捨五入する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 namespace
@@ -55,6 +93,16 @@ void MapEditor::GuiProcess()
 	if (!m_uqLog) return;
 
 	//===========================================================
+	// 初回フレームでのみ、アセットスキャン&サムネイル生成を実行
+	// (KdShaderManager::Init()など、他の初期化が全て完了した後に実行するため)
+	//===========================================================
+	if (!m_isAssetsScanned)
+	{
+		ScanAssetFolder();
+		m_isAssetsScanned = true;
+	}
+
+	//===========================================================
 	// ImGui開始
 	//===========================================================
 	ImGui_ImplDX11_NewFrame();
@@ -91,6 +139,77 @@ void MapEditor::GuiProcess()
 	}
 
 	//===========================================================
+	// アセットのドラッグ&ドロップによる3D空間への配置
+	// (ドラッグ中のみ、画面全体を透明なドロップ受付ウィンドウにする)
+	//===========================================================
+	if (const ImGuiPayload* activePayload = ImGui::GetDragDropPayload())
+	{
+		if (activePayload->IsDataType("ASSET_MODEL_PATH"))
+		{
+			ImGui::SetNextWindowPos(ImVec2(0, 0));
+			ImGui::SetNextWindowSize(ImVec2((float)m_screenW, (float)m_screenH));
+			ImGui::SetNextWindowBgAlpha(0.0f);
+
+			ImGui::Begin("##ViewportDropTarget", nullptr,
+				ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+				ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
+				ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNav);
+
+			ImGui::InvisibleButton("##DropArea", ImGui::GetWindowSize());
+
+			if (ImGui::BeginDragDropTarget())
+			{
+				if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ASSET_MODEL_PATH"))
+				{
+					std::string droppedPath(static_cast<const char*>(payload->Data));
+
+					//===========================================================
+					// ドロップされた画面座標からレイを飛ばし、Y=0の地面平面と交差する位置を求める
+					//===========================================================
+					ImVec2 mousePos = ImGui::GetMousePos();
+
+					float ndcX = (2.0f * mousePos.x / m_screenW) - 1.0f;
+					float ndcY = 1.0f - (2.0f * mousePos.y / m_screenH);
+
+					const auto& cb = KdShaderManager::Instance().GetCameraCB();
+					Math::Matrix invVP = (cb.mView * cb.mProj).Invert();
+
+					Math::Vector3 nearPos = Math::Vector3::Transform(Math::Vector3(ndcX, ndcY, 0.0f), invVP);
+					Math::Vector3 farPos = Math::Vector3::Transform(Math::Vector3(ndcX, ndcY, 1.0f), invVP);
+
+					Math::Vector3 rayDir = farPos - nearPos;
+					rayDir.Normalize();
+
+					Math::Vector3 dropPos;
+
+					// Y=0平面との交差を計算(ほぼ平行な場合はカメラ前方一定距離に配置)
+					if (std::abs(rayDir.y) > 0.0001f)
+					{
+						float t = -nearPos.y / rayDir.y;
+						if (t > 0.0f)
+						{
+							dropPos = nearPos + rayDir * t;
+						}
+						else
+						{
+							dropPos = nearPos + rayDir * 10.0f;
+						}
+					}
+					else
+					{
+						dropPos = nearPos + rayDir * 10.0f;
+					}
+
+					PlaceAssetAt(droppedPath, dropPos);
+				}
+				ImGui::EndDragDropTarget();
+			}
+
+			ImGui::End();
+		}
+	}
+
+	//===========================================================
 	// ギズモ操作モードのショートカットキー
 	//===========================================================
 	if (!ImGui::GetIO().WantCaptureKeyboard)
@@ -112,7 +231,7 @@ void MapEditor::GuiProcess()
 	}
 
 	//===========================================================
-	// オブジェクト一覧・編集パネル
+	// マップエディタ本体(一覧・保存/読込・操作系)
 	//===========================================================
 	if (ImGui::Begin(U8("マップエディタ")))
 	{
@@ -142,13 +261,132 @@ void MapEditor::GuiProcess()
 		ImGui::Separator();
 
 		//===========================================================
-		// 選択中オブジェクトのトランスフォーム編集
+		// 保存
 		//===========================================================
+		static char savePathBuf[256] = "Asset/Data/Json/MapData.json";
+		ImGui::InputText(U8("保存先/読み込み元"), savePathBuf, sizeof(savePathBuf));
+
+		if (ImGui::Button(U8("保存")))
+		{
+			SaveJson(savePathBuf);
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("読み込み")))
+		{
+			if (m_mapObjects.empty())
+			{
+				LoadJson(savePathBuf);
+			}
+			else
+			{
+				m_pendingLoadPath = savePathBuf;
+				m_isPendingLoadConfirm = true;
+				ImGui::OpenPopup(U8("読み込み確認"));
+			}
+		}
+
+		ImGui::Separator();
+
+		//===========================================================
+		// オブジェクト一覧
+		//===========================================================
+		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+		{
+			auto&& obj = m_mapObjects[i];
+
+			ImGui::PushID(i);
+
+			bool selected = IsSelected(i);
+
+			if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
+			{
+				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
+				else { SelectOnly(i); }
+			}
+
+			ImGui::PopID();
+		}
+
+		ImGui::Separator();
+
+		// 選択操作の補助ボタン
+		if (ImGui::Button(U8("全選択")))
+		{
+			m_selectedIndices.clear();
+			for (int i = 0; i < (int)m_mapObjects.size(); ++i) { m_selectedIndices.push_back(i); }
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("選択解除")))
+		{
+			ClearSelection();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("削除 (Del)")))
+		{
+			DeleteSelectedObjects();
+		}
+
+		ImGui::Separator();
+
+		if (ImGui::Button(U8("元に戻す (Ctrl+Z)")))
+		{
+			Undo();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("やり直し (Ctrl+Y)")))
+		{
+			Redo();
+		}
+
+		ImGui::Separator();
+
+		if (ImGui::Button(U8("コピー (Ctrl+C)")))
+		{
+			CopySelectedObjects();
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(U8("貼り付け (Ctrl+V)")))
+		{
+			PasteClipboard();
+		}
+
+		//===========================================================
+		// 読み込み確認ポップアップ
+		//===========================================================
+		if (ImGui::BeginPopupModal(U8("読み込み確認"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		{
+			ImGui::Text(U8("現在配置中のオブジェクト(%d個)は\n保存していない場合失われます。"), (int)m_mapObjects.size());
+			ImGui::Text(U8("読み込みを実行しますか？"));
+			ImGui::Separator();
+
+			if (ImGui::Button(U8("はい"), ImVec2(120, 0)))
+			{
+				LoadJson(m_pendingLoadPath);
+				m_isPendingLoadConfirm = false;
+				ImGui::CloseCurrentPopup();
+			}
+			ImGui::SameLine();
+			if (ImGui::Button(U8("キャンセル"), ImVec2(120, 0)))
+			{
+				m_isPendingLoadConfirm = false;
+				ImGui::CloseCurrentPopup();
+			}
+
+			ImGui::EndPopup();
+		}
+	}
+	ImGui::End();
+
+	//===========================================================
+	// インスペクタ(選択中オブジェクトの詳細編集)
+	//===========================================================
+	if (ImGui::Begin(U8("インスペクタ")))
+	{
 		if (m_selectedIndices.size() == 1)
 		{
 			auto&& spObj = m_mapObjects[m_selectedIndices[0]];
 
-			bool anyActivated			 = false;
+			bool anyActivated = false;
 			bool anyDeactivatedAfterEdit = false;
 
 			//===========================================================
@@ -186,7 +424,6 @@ void MapEditor::GuiProcess()
 			anyActivated			|= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			// 触れ始めた瞬間：まだ履歴には積まず、下書きとして保持するだけ
 			if (anyActivated)
 			{
 				m_pendingPanelSnapshot = CaptureSnapshot();
@@ -198,7 +435,7 @@ void MapEditor::GuiProcess()
 				ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &newMat.m[0][0]);
 				spObj->SetWorldMatrix(newMat);
 			}
-						
+
 			ImGui::Separator();
 
 			//===========================================================
@@ -206,13 +443,13 @@ void MapEditor::GuiProcess()
 			//===========================================================
 			ImGui::Text(U8("当たり判定タイプ"));
 
-			UINT flags		=  spObj->GetCollisionType();
-			bool ground		=  flags & KdCollider::TypeGround;
-			bool bump		=  flags & KdCollider::TypeBump;
-			bool damage		=  flags & KdCollider::TypeDamage;
-			bool damageLine =  flags & KdCollider::TypeDamageLine;
-			bool sight		=  flags & KdCollider::TypeSight;
-			bool event		=  flags & KdCollider::TypeEvent;
+			UINT flags		= spObj->GetCollisionType();
+			bool ground		= flags & KdCollider::TypeGround;
+			bool bump		= flags & KdCollider::TypeBump;
+			bool damage		= flags & KdCollider::TypeDamage;
+			bool damageLine = flags & KdCollider::TypeDamageLine;
+			bool sight		= flags & KdCollider::TypeSight;
+			bool event		= flags & KdCollider::TypeEvent;
 
 			bool flagChanged = false;
 
@@ -255,7 +492,6 @@ void MapEditor::GuiProcess()
 				spObj->SetCollisionType(newFlags);
 			}
 
-			// 実際に値が変わった状態で操作が終わった瞬間だけ、下書きを履歴として確定登録
 			if (anyDeactivatedAfterEdit)
 			{
 				m_undoStack.push_back(m_pendingPanelSnapshot);
@@ -273,126 +509,66 @@ void MapEditor::GuiProcess()
 			ImGui::Text(U8("%d個のオブジェクトを選択中"), (int)m_selectedIndices.size());
 			ImGui::TextDisabled(U8("(複数選択時はギズモでの一括移動/回転/拡縮のみ可能)"));
 		}
+		else
+		{
+			ImGui::TextDisabled(U8("オブジェクトが選択されていません"));
+		}
+	}
+	ImGui::End();
+
+	//===========================================================
+	// アセットブラウザ
+	//===========================================================
+	if (ImGui::Begin(U8("アセットブラウザ")))
+	{
+		if (ImGui::Button(U8("更新")))
+		{
+			ScanAssetFolder();
+		}
+		ImGui::TextDisabled(U8("(%s 配下 / %d件)"), m_assetFolderPath.c_str(), (int)m_assetEntries.size());
 
 		ImGui::Separator();
 
-		//===========================================================
-		// 保存
-		//===========================================================
-		static char savePathBuf[128] = "Asset/Data/Json/MapData.json";
-		ImGui::SetNextItemWidth(210.0f);
-		ImGui::InputText(U8("保存先/読み込み元"), savePathBuf, sizeof(savePathBuf));
+		const float thumbnailSize = 64.0f;
+		const float cellPadding = 8.0f;
+		float panelWidth = ImGui::GetContentRegionAvail().x;
+		int columnCount = std::max(1, (int)(panelWidth / (thumbnailSize + cellPadding)));
 
-		if (ImGui::Button(U8("保存")))
+		for (int i = 0; i < (int)m_assetEntries.size(); ++i)
 		{
-			SaveJson(savePathBuf);
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(U8("読み込み")))
-		{
-			// 配置済みオブジェクトが無ければ確認なしでそのまま読み込む
-			if (m_mapObjects.empty())
+			auto&& asset = m_assetEntries[i];
+
+			ImGui::PushID(i);
+
+			//===========================================================
+			// サムネイル画像ボタン(生成済みならアイコン、無ければ仮ボタン)
+			//===========================================================
+			if (asset.thumbnail)
 			{
-				LoadJson(savePathBuf);
+				ImGui::ImageButton(asset.fileName.c_str(),
+					(ImTextureID)(intptr_t)asset.thumbnail->WorkSRView(),
+					ImVec2(thumbnailSize, thumbnailSize));
 			}
 			else
 			{
-				m_pendingLoadPath = savePathBuf;
-				m_isPendingLoadConfirm = true;
-				ImGui::OpenPopup(U8("読み込み確認"));
+				ImGui::Button(asset.fileName.c_str(), ImVec2(thumbnailSize, thumbnailSize));
 			}
-		}
 
-		ImGui::Separator();
-
-		//===========================================================
-		// 複数選択処理
-		//===========================================================
-		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
-		{
-			auto&& obj = m_mapObjects[i];
-
-			// インデックスでIDを分離
-			ImGui::PushID(i);
-
-			bool selected = IsSelected(i);
-
-			// オブジェクト名を表示
-			if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
+			//===========================================================
+			// ドラッグ開始:このアセットのパスをペイロードとして渡す
+			//===========================================================
+			if (ImGui::BeginDragDropSource())
 			{
-				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
-				else { SelectOnly(i); }
+				ImGui::SetDragDropPayload("ASSET_MODEL_PATH", asset.filePath.c_str(), asset.filePath.size() + 1);
+				ImGui::Text(U8("%s を配置"), asset.fileName.c_str());
+				ImGui::EndDragDropSource();
 			}
 
-			//ImGui::SameLine();
-			//ImGui::TextDisabled("(ptr: %p)", (void*)obj.get());
+			ImGui::TextWrapped("%s", asset.fileName.c_str());
 
 			ImGui::PopID();
-		}
 
-		ImGui::Separator();
-
-		// 選択操作の補助ボタン
-		if (ImGui::Button(U8("全選択")))
-		{
-			m_selectedIndices.clear();
-			for (int i = 0; i < (int)m_mapObjects.size(); ++i) { m_selectedIndices.push_back(i); }
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(U8("選択解除")))
-		{
-			ClearSelection();
-		}
-		if (ImGui::Button(U8("コピー (Ctrl+C)")))
-		{
-			CopySelectedObjects();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(U8("貼り付け (Ctrl+V)")))
-		{
-			PasteClipboard();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(U8("削除 (Del)")))
-		{
-			DeleteSelectedObjects();
-		}
-
-		ImGui::Separator();
-
-		if (ImGui::Button(U8("元に戻す (Ctrl+Z)")))
-		{
-			Undo();
-		}
-		ImGui::SameLine();
-		if (ImGui::Button(U8("やり直し (Ctrl+Y)")))
-		{
-			Redo();
-		}
-
-		//===========================================================
-		// 読み込み確認ポップアップ
-		//===========================================================
-		if (ImGui::BeginPopupModal(U8("読み込み確認"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-		{
-			ImGui::Text(U8("現在配置中のオブジェクト(%d個)は\n保存していない場合失われます。"), (int)m_mapObjects.size());
-			ImGui::Text(U8("読み込みを実行しますか？"));
 			ImGui::Separator();
-
-			if (ImGui::Button(U8("はい"), ImVec2(120, 0)))
-			{
-				LoadJson(m_pendingLoadPath);
-				m_isPendingLoadConfirm = false;
-				ImGui::CloseCurrentPopup();
-			}
-			ImGui::SameLine();
-			if (ImGui::Button(U8("キャンセル"), ImVec2(120, 0)))
-			{
-				m_isPendingLoadConfirm = false;
-				ImGui::CloseCurrentPopup();
-			}
-
-			ImGui::EndPopup();
 		}
 	}
 	ImGui::End();
@@ -640,7 +816,7 @@ void MapEditor::LoadJson(const std::string& path)
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(assetPath); // KdAssetsのキャッシュ経由なので同一ファイルの再ロードは軽量
 
-		if (!spObj->WorkModel().GetData())
+		if (!spObj->GetModel())
 		{
 			if (m_uqLog) m_uqLog->AddLog(U8("モデル読み込み失敗: %s\n"), assetPath.c_str());
 			continue;
@@ -685,7 +861,7 @@ void MapEditor::OnFileDrop(const std::string& path)
 	std::string ext = path.substr(path.find_last_of('.') + 1);
 	std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-	if (ext == "gltf" || ext == "glb")
+	if (ext == "gltf")
 	{
 		m_droppedGltfPath = path;
 		m_isNewDrop = true;
@@ -706,7 +882,7 @@ void MapEditor::LoadGltf(const std::string& path)
 	auto spObj = std::make_shared<MapObject>();
 	spObj->SetAsset(path);
 
-	if (!spObj->WorkModel().GetData())
+	if (!spObj->GetModel())
 	{
 		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗: %s\n"), path.c_str());
 		return;
@@ -882,7 +1058,7 @@ void MapEditor::PasteClipboard()
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(state.fileName);
 
-		if (!spObj->WorkModel().GetData()) { continue; }
+		if (!spObj->GetModel()) { continue; }
 
 		// 連番付きの一意な名前を生成
 		spObj->SetObjectName(GenerateUniqueCopyName(state.objectName));
@@ -953,9 +1129,9 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 	for (auto&& obj : m_mapObjects)
 	{
 		ObjectState state;
-		state.fileName = obj->GetFileName();
-		state.objectName = obj->GetObjectName();
-		state.worldMatrix = obj->GetMatrix();
+		state.fileName		= obj->GetFileName();
+		state.objectName	= obj->GetObjectName();
+		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetCollisionType();
 		snapshot.push_back(state);
 	}
@@ -975,7 +1151,7 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(state.fileName);
 
-		if (!spObj->WorkModel().GetData()) { continue; }
+		if (!spObj->GetModel()) { continue; }
 
 		spObj->SetObjectName(state.objectName);
 		spObj->SetWorldMatrix(state.worldMatrix);
@@ -1034,6 +1210,205 @@ void MapEditor::Redo()
 	RestoreSnapshot(next);
 
 	if (m_uqLog) m_uqLog->AddLog(U8("やり直しました\n"));
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// モデルデータの検索
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::shared_ptr<KdModelData> MapEditor::FindCachedModelData(const std::string& path) const
+{
+	for (auto&& asset : m_assetEntries)
+	{
+		if (asset.filePath == path) { return asset.spModel; }
+	}
+
+	return nullptr;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定フォルダ直下のgltfファイルを一覧化する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::ScanAssetFolder()
+{
+	m_assetEntries.clear();
+
+	if (!std::filesystem::exists(m_assetFolderPath)) { return; }
+
+	// recursive_directory_iteratorでサブフォルダの中も探索する
+	for (auto&& entry : std::filesystem::recursive_directory_iterator(m_assetFolderPath))
+	{
+		if (!entry.is_regular_file()) { continue; }
+
+		std::string ext = entry.path().extension().string();
+		std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+		if (ext != ".gltf") { continue; }
+
+		AssetEntry asset;
+		asset.fileName = entry.path().stem().string();
+		asset.filePath = entry.path().string();
+		asset.spModel  = KdAssets::Instance().m_modeldatas.GetData(asset.filePath);
+
+		m_assetEntries.push_back(asset);
+	}
+
+	GenerateThumbnails();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 全アセット分のサムネイルをまとめて生成する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::GenerateThumbnails()
+{
+	const int kThumbnailSize = 128;
+
+	for (auto&& asset : m_assetEntries)
+	{
+		asset.thumbnail = RenderThumbnail(asset.spModel, kThumbnailSize);
+	}
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定モデルをオフスクリーンレンダリングし、サムネイル画像として返す
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdModelData>& spModelData, int size)
+{
+	if (!spModelData) { return nullptr; }
+
+	auto colorTex = std::make_shared<KdTexture>();
+	if (!colorTex->CreateRenderTarget(size, size, DXGI_FORMAT_R8G8B8A8_UNORM)) { return nullptr; }
+
+	auto depthTex = std::make_shared<KdTexture>();
+	if (!depthTex->CreateDepthStencil(size, size)) { return nullptr; }
+
+	auto* devContext = KdDirect3D::Instance().WorkDevContext();
+
+	//===========================================================
+	// 変更する「前」に、元のビューポート・カメラ設定を退避しておく
+	//===========================================================
+	Math::Viewport orgViewport;
+	KdDirect3D::Instance().CopyViewportInfo(orgViewport);   // ← 一番最初に取得するよう移動
+
+	auto		 prevCameraCB = KdShaderManager::Instance().GetCameraCB();
+	Math::Matrix prevCamWorld = prevCameraCB.mView.Invert();
+
+	//===========================================================
+	// 描画先をサムネイル用テクスチャに切り替え
+	//===========================================================
+	ID3D11RenderTargetView* rtv = colorTex->WorkRTView();
+	ID3D11DepthStencilView* dsv = depthTex->WorkDSView();
+	devContext->OMSetRenderTargets(1, &rtv, dsv);
+
+	D3D11_VIEWPORT vp = {};
+	vp.Width	= (float)size;
+	vp.Height	= (float)size;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	devContext->RSSetViewports(1, &vp);
+
+	float clearCol[4] = { 0.15f, 0.15f, 0.15f, 1.0f };
+	devContext->ClearRenderTargetView(rtv, clearCol);
+	devContext->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0f, 0);
+
+	//===========================================================
+	// モデルのバウンディングボックスから、ちょうどいいカメラ距離・注視点を自動計算
+	//===========================================================
+	DirectX::BoundingBox bbox;
+	bool hasBBox = ComputeModelBoundingBox(spModelData, bbox);
+
+	Math::Vector3 center = Math::Vector3::Zero;
+	float radius = 2.0f; // バウンディングボックスが取れなかった場合のフォールバック値
+
+	if (hasBBox)
+	{
+		center = Math::Vector3(bbox.Center.x, bbox.Center.y, bbox.Center.z);
+		Math::Vector3 extents(bbox.Extents.x, bbox.Extents.y, bbox.Extents.z);
+		radius = extents.Length(); // バウンディングボックスの対角半分の長さ
+	}
+
+	const float fovY = DirectX::XMConvertToRadians(45.0f);
+	const float marginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
+
+	float distance = (radius / sinf(fovY * 0.5f)) * marginRate;
+
+	// カメラの見る角度(斜め上から見下ろす方向ベクトル)
+	Math::Vector3 dir(0.8f, 0.8f, -0.8f);
+	dir.Normalize();
+
+	Math::Vector3 eyePos = center + dir * distance;
+
+	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, center, Math::Vector3::Up);
+	Math::Matrix camWorldForThumbnail = desiredView.Invert();
+
+	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(fovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
+
+	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
+
+	//===========================================================
+	// カリング設定を明示的に指定する(直前の描画設定を引き継がないようにする)
+	//===========================================================
+	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullFront);
+
+	KdShaderManager::Instance().m_StandardShader.BeginLit();
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*spModelData, Math::Matrix::Identity);
+	KdShaderManager::Instance().m_StandardShader.EndLit();
+
+	KdShaderManager::Instance().UndoRasterizerState();
+
+	//===========================================================
+	// 描画先・ビューポート・カメラ設定を「退避しておいた値」に戻す
+	//===========================================================
+	ID3D11RenderTargetView* backRTV = KdDirect3D::Instance().WorkBackBuffer()->WorkRTView();
+	ID3D11DepthStencilView* backDSV = KdDirect3D::Instance().WorkZBuffer()->WorkDSView();
+	devContext->OMSetRenderTargets(1, &backRTV, backDSV);
+
+	D3D11_VIEWPORT restoreVp =  {};
+	restoreVp.TopLeftX		 =  orgViewport.x;
+	restoreVp.TopLeftY		 =  orgViewport.y;
+	restoreVp.Width			 =  orgViewport.width;
+	restoreVp.Height		 =  orgViewport.height;
+	restoreVp.MinDepth		 =  orgViewport.minDepth;
+	restoreVp.MaxDepth		 =  orgViewport.maxDepth;
+	devContext->RSSetViewports(1, &restoreVp);
+
+	KdShaderManager::Instance().WriteCBCamera(prevCamWorld, prevCameraCB.mProj);
+
+	return colorTex;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 指定ワールド座標に新規オブジェクトを配置する(アセットブラウザからのドロップ用)
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void MapEditor::PlaceAssetAt(const std::string& path, const Math::Vector3& worldPos)
+{
+	PushUndoSnapshot();
+
+	auto spObj = std::make_shared<MapObject>();
+
+	std::shared_ptr<KdModelData> cached = FindCachedModelData(path);
+	if (cached)
+	{
+		spObj->SetAsset(cached, path);	// ← キャッシュ済みなので再ロードなし
+	}
+	else
+	{
+		spObj->SetAsset(path);			// ← 念のためのフォールバック(通常ここには来ない)
+	}
+
+	if (!spObj->GetModel())
+	{
+		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗: %s\n"), path.c_str());
+		return;
+	}
+
+	std::string stem = std::filesystem::path(path).stem().string();
+	spObj->SetObjectName(stem);
+	spObj->SetPos(worldPos);
+
+	m_mapObjects.push_back(spObj);
+	SelectOnly((int)m_mapObjects.size() - 1);
+
+	if (m_uqLog) m_uqLog->AddLog(U8("配置しました: %s\n"), path.c_str());
 }
 
 // 3D描画(SceneManager::Draw相当のタイミングで呼び出す)

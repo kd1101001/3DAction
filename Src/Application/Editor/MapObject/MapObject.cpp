@@ -1,0 +1,29 @@
+﻿#include "MapObject.h"
+
+void MapObject::SetAsset(const std::string& fileName)
+{
+	m_fileName = fileName;
+	m_spModel = std::make_shared<KdModelData>();
+	m_spModel->Load(fileName);
+
+	// クリック選択用の当たり判定登録(モデル形状そのまま使用)
+	m_pCollider = std::make_unique<KdCollider>();
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, KdCollider::TypeEditorPick);
+}
+
+void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName)
+{
+	m_fileName = fileName;
+	m_spModel = std::make_shared<KdModelData>();
+	m_spModel = modelData;
+
+	m_pCollider = std::make_unique<KdCollider>();
+	m_pCollider->RegisterCollisionShape("Pick", modelData, KdCollider::TypeEditorPick);
+}
+
+void MapObject::DrawLit()
+{
+	if (!m_spModel) return;
+
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}

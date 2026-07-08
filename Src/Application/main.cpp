@@ -158,7 +158,7 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	// ウィンドウ作成
 	//===================================================================
-	if (m_window.Create(w, h, "3D GameProgramming", "Window") == false) {
+	if (m_window.Create(w, h, "3Dアクション", "Window") == false) {
 		MessageBoxA(nullptr, "ウィンドウ作成に失敗", "エラー", MB_OK);
 		return false;
 	}
@@ -335,7 +335,7 @@ void Application::Execute()
 
 		m_fpsController.Update();
 
-		std::string titleBar = "黒崎授業 FPS:" + std::to_string(m_fpsController.m_nowfps);
+		std::string titleBar = "3Dアクション FPS:" + std::to_string(m_fpsController.m_nowfps);
 		SetWindowTextA(m_window.GetWndHandle(), titleBar.c_str());
 	}
 

@@ -1,27 +1,17 @@
 ﻿#pragma once
-//#include "../MapEditor/MapEditor.h"
 
 class MapObject : public KdGameObject
 {
 public:
 	void Init() override {}
 
-	void SetAsset(const std::string& fileName) override
-	{
-		m_fileName = fileName;
-		m_modelWork.SetModelData(fileName);
+	// ファイルパスから読み込む版、仮想関数のオーバーライド
+	void SetAsset(const std::string& fileName) override;
 
-		// クリック選択用の当たり判定登録(モデル形状そのまま使用)
-		m_pCollider = std::make_unique<KdCollider>();
-		m_pCollider->RegisterCollisionShape("Pick", m_modelWork.GetData(), KdCollider::TypeEditorPick);
-	}
+	// 既に読み込み済みのモデルデータを直接受け取る版(再ロードなし)
+	void SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName);
 
-	void DrawLit() override
-	{
-		if (!m_modelWork.IsEnable()) { return; }
-
-		KdShaderManager::Instance().m_StandardShader.DrawModel(m_modelWork, m_mWorld);
-	}
+	void DrawLit() override;
 
 	void SetRotation(const Math::Vector3& _rot)
 	{
@@ -39,7 +29,12 @@ public:
 	}
 
 	const std::string& GetFileName() const { return m_fileName; }
-	KdModelWork& WorkModel() { return m_modelWork; }
+	std::shared_ptr<KdModelData> GetModel()
+	{
+		if (!m_spModel) return nullptr;
+
+		return m_spModel;
+	}
 
 	// ImGuizmoでの操作結果をそのまま反映するため、行列を直接書き込む関数
 	void SetWorldMatrix(const Math::Matrix& mat) { m_mWorld = mat; }
@@ -55,7 +50,7 @@ public:
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
-	KdModelWork  m_modelWork;
+	std::shared_ptr<KdModelData> m_spModel = nullptr;
 
 	UINT m_collisionType = KdCollider::TypeGround; // 当たり判定タイプフラグ
 
