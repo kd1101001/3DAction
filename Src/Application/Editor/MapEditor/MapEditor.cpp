@@ -816,7 +816,7 @@ void MapEditor::LoadJson(const std::string& path)
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(assetPath); // KdAssetsのキャッシュ経由なので同一ファイルの再ロードは軽量
 
-		if (!spObj->WorkModel().GetData())
+		if (!spObj->GetModel())
 		{
 			if (m_uqLog) m_uqLog->AddLog(U8("モデル読み込み失敗: %s\n"), assetPath.c_str());
 			continue;
@@ -882,7 +882,7 @@ void MapEditor::LoadGltf(const std::string& path)
 	auto spObj = std::make_shared<MapObject>();
 	spObj->SetAsset(path);
 
-	if (!spObj->WorkModel().GetData())
+	if (!spObj->GetModel())
 	{
 		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗: %s\n"), path.c_str());
 		return;
@@ -1058,7 +1058,7 @@ void MapEditor::PasteClipboard()
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(state.fileName);
 
-		if (!spObj->WorkModel().GetData()) { continue; }
+		if (!spObj->GetModel()) { continue; }
 
 		// 連番付きの一意な名前を生成
 		spObj->SetObjectName(GenerateUniqueCopyName(state.objectName));
@@ -1129,9 +1129,9 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 	for (auto&& obj : m_mapObjects)
 	{
 		ObjectState state;
-		state.fileName = obj->GetFileName();
-		state.objectName = obj->GetObjectName();
-		state.worldMatrix = obj->GetMatrix();
+		state.fileName		= obj->GetFileName();
+		state.objectName	= obj->GetObjectName();
+		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetCollisionType();
 		snapshot.push_back(state);
 	}
@@ -1151,7 +1151,7 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 		auto spObj = std::make_shared<MapObject>();
 		spObj->SetAsset(state.fileName);
 
-		if (!spObj->WorkModel().GetData()) { continue; }
+		if (!spObj->GetModel()) { continue; }
 
 		spObj->SetObjectName(state.objectName);
 		spObj->SetWorldMatrix(state.worldMatrix);
@@ -1213,6 +1213,19 @@ void MapEditor::Redo()
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// モデルデータの検索
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+std::shared_ptr<KdModelData> MapEditor::FindCachedModelData(const std::string& path) const
+{
+	for (auto&& asset : m_assetEntries)
+	{
+		if (asset.filePath == path) { return asset.spModel; }
+	}
+
+	return nullptr;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 指定フォルダ直下のgltfファイルを一覧化する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void MapEditor::ScanAssetFolder()
@@ -1234,6 +1247,7 @@ void MapEditor::ScanAssetFolder()
 		AssetEntry asset;
 		asset.fileName = entry.path().stem().string();
 		asset.filePath = entry.path().string();
+		asset.spModel  = KdAssets::Instance().m_modeldatas.GetData(asset.filePath);
 
 		m_assetEntries.push_back(asset);
 	}
@@ -1250,20 +1264,16 @@ void MapEditor::GenerateThumbnails()
 
 	for (auto&& asset : m_assetEntries)
 	{
-		asset.thumbnail = RenderThumbnail(asset.filePath, kThumbnailSize);
+		asset.thumbnail = RenderThumbnail(asset.spModel, kThumbnailSize);
 	}
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 指定モデルをオフスクリーンレンダリングし、サムネイル画像として返す
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPath, int size)
+std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdModelData>& spModelData, int size)
 {
-	std::shared_ptr<KdModelData> spModelData = KdAssets::Instance().m_modeldatas.GetData(modelPath);
 	if (!spModelData) { return nullptr; }
-
-	KdModelWork work;
-	work.SetModelData(spModelData);
 
 	auto colorTex = std::make_shared<KdTexture>();
 	if (!colorTex->CreateRenderTarget(size, size, DXGI_FORMAT_R8G8B8A8_UNORM)) { return nullptr; }
@@ -1317,12 +1327,12 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPa
 	}
 
 	const float fovY = DirectX::XMConvertToRadians(45.0f);
-	const float marginRate = 1.3f; // 余白の余裕分(大きいほどモデルが小さく写る)
+	const float marginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
 
 	float distance = (radius / sinf(fovY * 0.5f)) * marginRate;
 
 	// カメラの見る角度(斜め上から見下ろす方向ベクトル)
-	Math::Vector3 dir(1.0f, 0.6f, -1.0f);
+	Math::Vector3 dir(0.8f, 0.8f, -0.8f);
 	dir.Normalize();
 
 	Math::Vector3 eyePos = center + dir * distance;
@@ -1334,9 +1344,16 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPa
 
 	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
 
+	//===========================================================
+	// カリング設定を明示的に指定する(直前の描画設定を引き継がないようにする)
+	//===========================================================
+	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullFront);
+
 	KdShaderManager::Instance().m_StandardShader.BeginLit();
-	KdShaderManager::Instance().m_StandardShader.DrawModel(work, Math::Matrix::Identity);
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*spModelData, Math::Matrix::Identity);
 	KdShaderManager::Instance().m_StandardShader.EndLit();
+
+	KdShaderManager::Instance().UndoRasterizerState();
 
 	//===========================================================
 	// 描画先・ビューポート・カメラ設定を「退避しておいた値」に戻す
@@ -1345,13 +1362,13 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::string& modelPa
 	ID3D11DepthStencilView* backDSV = KdDirect3D::Instance().WorkZBuffer()->WorkDSView();
 	devContext->OMSetRenderTargets(1, &backRTV, backDSV);
 
-	D3D11_VIEWPORT restoreVp = {};
-	restoreVp.TopLeftX		 = orgViewport.x;
-	restoreVp.TopLeftY		 = orgViewport.y;
-	restoreVp.Width			 = orgViewport.width;
-	restoreVp.Height		 = orgViewport.height;
-	restoreVp.MinDepth		 = orgViewport.minDepth;
-	restoreVp.MaxDepth		 = orgViewport.maxDepth;
+	D3D11_VIEWPORT restoreVp =  {};
+	restoreVp.TopLeftX		 =  orgViewport.x;
+	restoreVp.TopLeftY		 =  orgViewport.y;
+	restoreVp.Width			 =  orgViewport.width;
+	restoreVp.Height		 =  orgViewport.height;
+	restoreVp.MinDepth		 =  orgViewport.minDepth;
+	restoreVp.MaxDepth		 =  orgViewport.maxDepth;
 	devContext->RSSetViewports(1, &restoreVp);
 
 	KdShaderManager::Instance().WriteCBCamera(prevCamWorld, prevCameraCB.mProj);
@@ -1367,9 +1384,18 @@ void MapEditor::PlaceAssetAt(const std::string& path, const Math::Vector3& world
 	PushUndoSnapshot();
 
 	auto spObj = std::make_shared<MapObject>();
-	spObj->SetAsset(path);
 
-	if (!spObj->WorkModel().GetData())
+	std::shared_ptr<KdModelData> cached = FindCachedModelData(path);
+	if (cached)
+	{
+		spObj->SetAsset(cached, path);	// ← キャッシュ済みなので再ロードなし
+	}
+	else
+	{
+		spObj->SetAsset(path);			// ← 念のためのフォールバック(通常ここには来ない)
+	}
+
+	if (!spObj->GetModel())
 	{
 		if (m_uqLog) m_uqLog->AddLog(U8("読み込み失敗: %s\n"), path.c_str());
 		return;

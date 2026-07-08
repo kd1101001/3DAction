@@ -222,15 +222,19 @@ private:
 	{
 		std::string fileName;   // 表示名(拡張子なし)
 		std::string filePath;   // フルパス(SetAssetにそのまま渡す用)
-		std::shared_ptr<KdTexture> thumbnail = nullptr; // 後日、サムネイル対応時に使用
+		std::shared_ptr<KdTexture>	 thumbnail = nullptr; // サムネイル対応時に使用
+		std::shared_ptr<KdModelData> spModel   = nullptr;
 	};
+
+	// 同じパスがないか検索する
+	std::shared_ptr<KdModelData> FindCachedModelData(const std::string& path) const;
 
 	std::vector<AssetEntry> m_assetEntries;
 	std::string m_assetFolderPath = "Asset/Models/";
 
 	void ScanAssetFolder();
 	void GenerateThumbnails();   // 全アセット分まとめて生成
-	std::shared_ptr<KdTexture> RenderThumbnail(const std::string& modelPath, int size);	// 1体分の生成本体
+	std::shared_ptr<KdTexture> RenderThumbnail(const std::shared_ptr<KdModelData>& spModelData, int size);	// 1体分の生成本体
 	void PlaceAssetAt(const std::string& path, const Math::Vector3& worldPos);
 
 	// ScanAssetFolder()の初期実行遅延フラグ
