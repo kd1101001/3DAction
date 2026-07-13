@@ -135,7 +135,7 @@ public:
 	virtual void Update() = 0;
 
 	// 強制的に入力無しの状態にする
-	void NoInput() { m_state = Free; }
+	inline void NoInput() { m_state = Free; }
 
 	short GetState() const { return m_state; }
 

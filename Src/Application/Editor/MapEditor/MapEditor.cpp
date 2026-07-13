@@ -71,7 +71,7 @@ void MapEditor::GuiInit(int w, int h)
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	// Setup Dear ImGui style
-	// ImGui::StyleColorsDark();
+	//ImGui::StyleColorsDark();
 	ImGui::StyleColorsClassic();
 	// Setup Platform/Renderer bindings
 	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2(w, h));
@@ -287,28 +287,6 @@ void MapEditor::GuiProcess()
 
 		ImGui::Separator();
 
-		//===========================================================
-		// オブジェクト一覧
-		//===========================================================
-		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
-		{
-			auto&& obj = m_mapObjects[i];
-
-			ImGui::PushID(i);
-
-			bool selected = IsSelected(i);
-
-			if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
-			{
-				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
-				else { SelectOnly(i); }
-			}
-
-			ImGui::PopID();
-		}
-
-		ImGui::Separator();
-
 		// 選択操作の補助ボタン
 		if (ImGui::Button(U8("全選択")))
 		{
@@ -512,6 +490,28 @@ void MapEditor::GuiProcess()
 		else
 		{
 			ImGui::TextDisabled(U8("オブジェクトが選択されていません"));
+
+			ImGui::Separator();
+
+			//===========================================================
+			// オブジェクト一覧
+			//===========================================================
+			for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+			{
+				auto&& obj = m_mapObjects[i];
+
+				ImGui::PushID(i);
+
+				bool selected = IsSelected(i);
+
+				if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
+				{
+					if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
+					else { SelectOnly(i); }
+				}
+
+				ImGui::PopID();
+			}
 		}
 	}
 	ImGui::End();
@@ -745,6 +745,7 @@ void MapEditor::SaveJson(const std::string& path)
 		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 		nlohmann::json objJson;
+		objJson["type"]		= spObj->GetType();
 		objJson["name"]		= spObj->GetObjectName();
 		objJson["asset"]	= spObj->GetFileName();
 
@@ -1031,9 +1032,9 @@ void MapEditor::CopySelectedObjects()
 		auto&& obj = m_mapObjects[idx];
 
 		ObjectState state;
-		state.fileName = obj->GetFileName();
-		state.objectName = obj->GetObjectName();
-		state.worldMatrix = obj->GetMatrix();
+		state.fileName		= obj->GetFileName();
+		state.objectName	= obj->GetObjectName();
+		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetCollisionType();
 
 		m_clipboard.push_back(state);

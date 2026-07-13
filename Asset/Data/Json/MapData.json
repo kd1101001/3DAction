@@ -18,7 +18,8 @@
                 1.0,
                 1.0,
                 1.0
-            ]
+            ],
+            "type": "StaticProp"
         },
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
@@ -38,7 +39,8 @@
                 1.4920324087142944,
                 1.784946322441101,
                 1.9217509031295776
-            ]
+            ],
+            "type": "StaticProp"
         },
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\Fruit\\@Fruit.gltf",
@@ -58,7 +60,8 @@
                 1.0,
                 1.0,
                 1.0
-            ]
+            ],
+            "type": "StaticProp"
         },
         {
             "asset": "C:\\3D\\Editor\\Asset\\Models\\GrassGround\\@GrassGround.gltf",
@@ -78,7 +81,8 @@
                 1.0,
                 1.0,
                 1.0
-            ]
+            ],
+            "type": "StaticProp"
         },
         {
             "asset": "C:\\3D\\3DAction\\Asset\\Models\\Fruit\\@Fruit.gltf",
@@ -98,7 +102,8 @@
                 1.0,
                 1.0,
                 1.0
-            ]
+            ],
+            "type": "StaticProp"
         }
     ]
 }

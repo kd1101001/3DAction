@@ -43,6 +43,13 @@ public:
 	const std::string& GetObjectName() const { return m_objectName; }
 	void SetObjectName(const std::string& name) { m_objectName = name; }
 
+	// オブジェクトの種類を返す
+	const std::string& GetType() const
+	{
+		static const std::string kType = "StaticProp";
+		return kType;
+	}
+
 	// 当たり判定タイプ
 	UINT GetCollisionType() const { return m_collisionType; }
 	void SetCollisionType(UINT _type) { m_collisionType = _type; }
