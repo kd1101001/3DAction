@@ -109,6 +109,9 @@
     <Filter Include="Src\Application\GameObject\Character\Player">
       <UniqueIdentifier>{cbdc9666-d841-486f-9832-20fc3d1fbb1a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Resource">
+      <UniqueIdentifier>{2b98e5b3-0f79-41ce-b44f-35a9665cf124}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -309,6 +312,9 @@
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h">
       <Filter>Src\Application\GameObject\Character\Player</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h">
+      <Filter>Src\Application\Resource</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -478,6 +484,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp">
       <Filter>Src\Application\GameObject\Character\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp">
+      <Filter>Src\Application\Resource</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

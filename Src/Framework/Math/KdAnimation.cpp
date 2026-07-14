@@ -159,34 +159,86 @@ void KdAnimator::AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed
 {
 	if (!m_spAnimation) { return; }
 
+	// ブレンド開始直後なら、まだ新アニメーションで上書きする前の姿勢(＝旧アニメーションの最終姿勢)を保存しておく
+	if (m_needBlendCapture)
+	{
+		m_blendSrcTransforms.resize(rNodes.size());
+		for (size_t i = 0; i < rNodes.size(); i++)
+		{
+			m_blendSrcTransforms[i] = rNodes[i].m_localTransform;
+		}
+		m_needBlendCapture = false;
+	}
+
 	// 全てのアニメーションノード（モデルの行列を補間する情報）の行列補間を実行する
 	for (auto& rAnimNode : m_spAnimation->m_nodes)
 	{
 		// 対応するモデルノードのインデックス
 		UINT idx = rAnimNode.m_nodeOffset;
 
-		auto prev = rNodes[idx].m_localTransform;
-
-		// アニメーションデータによる行列補間
+		// アニメーションデータによる行列補間(この時点でrNodes[idx]は新アニメーションのポーズになる)
 		rAnimNode.Interpolate(rNodes[idx].m_localTransform, m_time);
+	}
 
-		prev = rNodes[idx].m_localTransform;
+	// ブレンド中なら、「旧アニメーションの最終姿勢」と「新アニメーションの現在の姿勢」を
+	// 時間経過とともに滑らかに混ぜ合わせる
+	if (m_isBlending)
+	{
+		// 0.0(旧ポーズ) ～ 1.0(新ポーズ) の割合
+		float blendRate = (m_blendDuration > 0.0f) ? (m_blendTime / m_blendDuration) : 1.0f;
+
+		if (blendRate >= 1.0f)
+		{
+			blendRate = 1.0f;
+			m_isBlending = false;	// ブレンド完了
+		}
+
+		for (auto& rAnimNode : m_spAnimation->m_nodes)
+		{
+			UINT idx = rAnimNode.m_nodeOffset;
+
+			// 旧アニメーション側にこのノードの姿勢が存在しない場合はブレンドできないのでスキップ
+			if (idx >= m_blendSrcTransforms.size()) { continue; }
+
+			// 行列のままLerpすると拡縮・回転が歪むため、SRTに分解してから補間する
+			Math::Vector3    srcScale, dstScale;
+			Math::Quaternion srcRot, dstRot;
+			Math::Vector3    srcTrans, dstTrans;
+
+			m_blendSrcTransforms[idx].Decompose(srcScale, srcRot, srcTrans);
+			rNodes[idx].m_localTransform.Decompose(dstScale, dstRot, dstTrans);
+
+			Math::Vector3    blendScale = Math::Vector3::Lerp(srcScale, dstScale, blendRate);
+			Math::Vector3    blendTrans = Math::Vector3::Lerp(srcTrans, dstTrans, blendRate);
+			Math::Quaternion blendRot;
+			Math::Quaternion::Slerp(srcRot, dstRot, blendRate, blendRot);
+
+			rNodes[idx].m_localTransform =
+				Math::Matrix::CreateScale(blendScale) *
+				Math::Matrix::CreateFromQuaternion(blendRot) *
+				Math::Matrix::CreateTranslation(blendTrans);
+		}
+
+		m_blendTime += speed;
 	}
 
 	// アニメーションのフレームを進める
-	m_time += speed;
-
-	// アニメーションデータの最後のフレームを超えたら
-	if (m_time >= m_spAnimation->m_maxLength)
+	if (!m_isBlending)
 	{
-		if (m_isLoop)
+		m_time += speed;
+
+		// アニメーションデータの最後のフレームを超えたら
+		if (m_time >= m_spAnimation->m_maxLength)
 		{
-			// アニメーションの最初に戻る（ループさせる
-			m_time = 0.0f;
-		}
-		else
-		{
-			m_time = m_spAnimation->m_maxLength;
+			if (m_isLoop)
+			{
+				// アニメーションの最初に戻る（ループさせる
+				m_time = m_loopStartTime;
+			}
+			else
+			{
+				m_time = m_spAnimation->m_maxLength;
+			}
 		}
 	}
 }
