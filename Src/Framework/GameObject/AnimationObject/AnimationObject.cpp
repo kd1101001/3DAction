@@ -1,0 +1,21 @@
+﻿#include "AnimationObject.h"
+
+// アニメーション名で再生
+void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, float blendTime, float startTime, float loopStartTime)
+{
+	if (!m_spModel) return;
+
+	const auto& spAnimData = m_spModel->GetAnimation(animName);
+
+	if (!spAnimData) return;
+
+	// Blender のフレーム数 を Visual Studio のフレーム数に変換
+	const float FrameChange = 1 / 24.0f * 60.0f;
+
+	// 変換
+	float _blendTime = blendTime * FrameChange;
+	float _startTime = startTime * FrameChange;
+	float _loopStartTime = loopStartTime * FrameChange;
+
+	m_animator.SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime);
+}

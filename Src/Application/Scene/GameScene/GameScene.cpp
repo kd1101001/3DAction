@@ -2,8 +2,11 @@
 #include"../SceneManager.h"
 
 #include "../../GameObject/Camera/FPSCamera/FPSCamera.h"
+#include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../GameObject/Character/Player/Player.h"
+
+#include "../../GameObject/Weapon/Sword/Sword.h"
 
 void GameScene::Event()
 {
@@ -12,12 +15,39 @@ void GameScene::Event()
 
 void GameScene::Init()
 {
+	// =================================================
+	// カメラ（エディタ用）
+	// =================================================
 	auto camera = std::make_shared<FPSCamera>();
 	camera->Init();
 	camera->SetPos(Math::Vector3(0, 5, -10));
 	m_objList.push_back(camera);
 
+	// =================================================
+	// カメラ（ゲーム：プレイヤー追尾）
+	// =================================================
+	auto tpsCamera = std::make_shared<TPSCamera>();
+	tpsCamera->Init();
+	m_objList.push_back(tpsCamera);
+
+	// =================================================
+	// プレイヤー
+	// =================================================
 	auto player = std::make_shared<Player>();
 	player->Init();
 	m_objList.push_back(player);
+
+	// =================================================
+	// 刀
+	// =================================================
+	auto sword = std::make_shared<Sword>();
+	sword->Init();
+	m_objList.push_back(sword);
+
+	// =================================================
+	// 「ターゲット情報」をセットする
+	// =================================================
+	player->SetCamera(tpsCamera);
+	sword->SetPlayer(player);
+	tpsCamera->SetTarget(player);
 }

@@ -85,10 +85,34 @@ void MapEditor::GuiInit(int w, int h)
 	// 日本語対応
 	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
 	m_uqLog = std::make_unique<ImGuiAppLog>();
+
+	// 初回実行時にモデルを読み込む
+	if (m_mapObjects.empty())
+	{
+		LoadJson("Asset/Data/Json/MapData.json");
+	}
 }
 
 void MapEditor::GuiProcess()
 {
+	//===========================================================
+	// 表示フラグ
+	// ----------------------------------------------------------
+	// 実行中：false	有効期限切れ：true
+	//===========================================================
+	if (GetAsyncKeyState(VK_SPACE) & 0x8000)
+	{
+		if (!m_isKeyFlg)
+		{
+			m_isExpired = !m_isExpired;
+		}
+		m_isKeyFlg = true;
+	}
+	else { m_isKeyFlg = false; }
+
+	if (m_isExpired) { return; }
+	// ----------------------------------------------------------
+
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
 

@@ -127,6 +127,9 @@ public:
 
 	void OnFileDrop(const std::string& path);
 
+	// 有効期限フラグ false：実行中
+	bool IsExpired()const { return m_isExpired; }
+
 private:
 	//===========================================================
 	// オブジェクトの情報
@@ -240,6 +243,12 @@ private:
 
 	// ScanAssetFolder()の初期実行遅延フラグ
 	bool m_isAssetsScanned = false;
+
+	// ====================================================
+	// エディター表示フラグ
+	// ====================================================
+	bool m_isExpired = true;
+	bool m_isKeyFlg = false;
 
 private:
 	MapEditor();

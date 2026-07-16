@@ -2,47 +2,91 @@
 
 #include "AssetManager.h"
 
+#include "../../Camera/TPSCamera/TPSCamera.h"
+
 void Player::Init()
 {
-	m_spModelWork = std::make_shared<KdModelWork>();
-	m_spModelWork->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+	m_spModel = std::make_shared<KdModelWork>();
+	m_spModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
 
 	//PlayAnimation("Run", true, 0, 0, 5.0f);
-	PlayAnimation("HappyJump", true, 5.0f);
+	//PlayAnimation("HappyJump", true, 5.0f);
 }
 
 void Player::Update()
 {
-	static int cnt = 0;
+	// アニメーション更新処理
+	{
+		// ノードの行列処理
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_spModel->CalcNodeMatrices();
+	}
 
-	cnt++;
-	if (cnt == 160)PlayAnimation("Run", true, 10.0f, 0, 5.0f);
+	Control();
 
-	// 更新処理の中に
-	m_animator.AdvanceTime(m_spModelWork->WorkNodes(), m_animSpeed);
-	m_spModelWork->CalcNodeMatrices();
+	// 座標更新処理
+	m_pos += m_moveDir * m_MoveSpeed;
+
+	// ===========================================
+	// 行列処理
+	// ===========================================
+
+	// 回転
+	Math::Matrix mRote = Math::Matrix::Identity;
+	if (!m_wpCamera.expired())
+	{
+		mRote = m_wpCamera.lock()->GetRotationYMatrix();
+	}
+	
+	// 座標
+	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
+
+	// 行列合成
+	m_mWorld = mRote * mTrans;
 }
 
 void Player::DrawLit()
 {
-	if (!m_spModelWork) return;
+	if (!m_spModel) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModelWork);
+	// モデルの描画
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
 
-// アニメーション名で再生
-void Player::PlayAnimation(const std::string& animName, bool isLoop, float blendTime, float startTime, float loopStartTime)
+void Player::Control()
 {
-	if (!m_spModelWork) return;
+	// 回転行列（Y軸）
+	Math::Matrix camRotYMat;
 
-	const auto& spAnimData = m_spModelWork->GetAnimation(animName);
+	if (!m_wpCamera.expired())
+	{
+		// カメラの回転座標（Y軸）を取得
+		camRotYMat = m_wpCamera.lock()->GetRotationYMatrix();
+	}
 
-	if (!spAnimData) return;
+	// 移動ベクトルの初期化
+	m_moveDir = Math::Vector3::Zero;
 
-	// Blender のフレーム数 を Visual Studio のフレーム数に変換
-	float _blendTime	 = blendTime	 / 24.0f * 60.0f;
-	float _startTime	 = startTime	 / 24.0f * 60.0f;
-	float _loopStartTime = loopStartTime / 24.0f * 60.0f;
+	// =======================================================================
+	// 移動処理：キー操作
+	// =======================================================================
+	if (GetAsyncKeyState('W') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, 1 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('S') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, -1 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('A') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ -1, 0, 0 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('D') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 1, 0, 0 }, camRotYMat);
+	}
 
-	m_animator.SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime);
+	// 移動ベクトルの正規化
+	m_moveDir.Normalize();
 }

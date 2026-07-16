@@ -1,6 +1,8 @@
 ﻿#pragma once
 
-class Player : public KdGameObject
+class TPSCamera;
+
+class Player : public AnimationObject
 {
 public:
 	Player()				 {}
@@ -10,15 +12,26 @@ public:
 	void Update()	override;
 	void DrawLit()	override;
 
+	void Control();
+
+	void SetCamera(const std::shared_ptr<TPSCamera>& _camera)
+	{
+		m_wpCamera = _camera;
+	}
+	
+	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
+
 private:
 
-	// アニメーション名で再生
-	void PlayAnimation(const std::string& animName, bool isLoop = false, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f);
+	std::weak_ptr<TPSCamera> m_wpCamera;
 
-	std::shared_ptr<KdModelWork> m_spModelWork	 = nullptr;
-	KdAnimator                   m_animator;
-	float                        m_animSpeed	 = 1.0f;
-	float 						 m_loopStartTime = 0.0f;
+	// 方向ベクトル
+	Math::Vector3 m_moveDir = {};
+
+	// 座標
+	Math::Vector3 m_pos = {};
 
 
+	// 移動量
+	const float m_MoveSpeed = 0.1f;
 };
