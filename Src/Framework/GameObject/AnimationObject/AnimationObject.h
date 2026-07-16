@@ -14,10 +14,15 @@ public:
 protected:
 
 	// モデルデータ
-	std::shared_ptr<KdModelWork> m_spModel		 = nullptr;
+	std::shared_ptr<KdModelWork> m_spModel		 = nullptr;	
 
-	KdAnimator                   m_animator;				// アニメーション用変数
-	float                        m_animSpeed	 = 1.0f;	// 再生速度
-	float 						 m_loopStartTime = 0.0f;	// ループ開始タイム
+	// アニメーション用変数
+	KdAnimator                   m_animator;
+
+	// 再生速度
+	float                        m_animSpeed	 = 1.0f;
+
+	// ループ開始タイム
+	float 						 m_loopStartTime = 0.0f;
 
 };

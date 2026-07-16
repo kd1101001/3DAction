@@ -124,6 +124,12 @@
     <Filter Include="Src\Framework\GameObject\AnimationObject">
       <UniqueIdentifier>{b5da5730-e308-4fa0-84fc-540957edd65d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action">
+      <UniqueIdentifier>{e4cd0176-c1e9-4a90-81c0-ce4f3b9b616a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Attack">
+      <UniqueIdentifier>{1a0a4265-7ad2-4f62-af9d-f7f4987c4fe7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -336,6 +342,9 @@
     <ClInclude Include="Src\Framework\GameObject\AnimationObject\AnimationObject.h">
       <Filter>Src\Framework\GameObject\AnimationObject</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Action\Attack\Attack.h">
+      <Filter>Src\Application\Action\Attack</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -517,6 +526,9 @@
     </ClCompile>
     <ClCompile Include="Src\Framework\GameObject\AnimationObject\AnimationObject.cpp">
       <Filter>Src\Framework\GameObject\AnimationObject</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Attack\Attack.cpp">
+      <Filter>Src\Application\Action\Attack</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -4,6 +4,8 @@
 
 #include "../../Camera/TPSCamera/TPSCamera.h"
 
+#include "../../../Action/Attack/Attack.h"
+
 void Player::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
@@ -15,6 +17,29 @@ void Player::Init()
 
 void Player::Update()
 {
+	// 攻撃処理
+	{
+		if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+		{
+			if (!m_spAttack)
+			{
+				Math::Vector3 targetPos = m_mWorld.Right();
+				targetPos.Normalize();
+				targetPos *= 5.0f;
+
+				// 攻撃の生成
+				m_spAttack = std::make_shared<Attack>();
+				m_spAttack->Init();
+				m_spAttack->SetPos(targetPos);
+			}
+		}
+
+		if (m_spAttack)
+		{
+			m_spAttack->Update();
+		}
+	}
+
 	// アニメーション更新処理
 	{
 		// ノードの行列処理
@@ -35,7 +60,9 @@ void Player::Update()
 	Math::Matrix mRote = Math::Matrix::Identity;
 	if (!m_wpCamera.expired())
 	{
-		mRote = m_wpCamera.lock()->GetRotationYMatrix();
+		mRote =
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270.0f)) *
+			m_wpCamera.lock()->GetRotationYMatrix();
 	}
 	
 	// 座標
@@ -45,12 +72,27 @@ void Player::Update()
 	m_mWorld = mRote * mTrans;
 }
 
+void Player::PostUpdate()
+{
+	if (m_spAttack)
+	{
+		m_spAttack->PostUpdate();
+	}
+}
+
 void Player::DrawLit()
 {
 	if (!m_spModel) return;
 
 	// モデルの描画
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}
+
+void Player::DrawDebug()
+{
+	if (!m_spAttack)return;
+
+	m_spAttack->DrawDebug();
 }
 
 void Player::Control()
@@ -72,18 +114,22 @@ void Player::Control()
 	// =======================================================================
 	if (GetAsyncKeyState('W') & 0x8000)
 	{
+		// 前
 		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, 1 }, camRotYMat);
 	}
 	if (GetAsyncKeyState('S') & 0x8000)
 	{
+		// 後ろ
 		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, -1 }, camRotYMat);
 	}
 	if (GetAsyncKeyState('A') & 0x8000)
 	{
+		// 左
 		m_moveDir += Math::Vector3::TransformNormal({ -1, 0, 0 }, camRotYMat);
 	}
 	if (GetAsyncKeyState('D') & 0x8000)
 	{
+		// 右
 		m_moveDir += Math::Vector3::TransformNormal({ 1, 0, 0 }, camRotYMat);
 	}
 

@@ -9,4 +9,5 @@ public:
 
 	void Init()				override;
 	void PostUpdate()		override;
+	void PreDraw()			override;
 };

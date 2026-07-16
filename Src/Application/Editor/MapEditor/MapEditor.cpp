@@ -2,6 +2,8 @@
 
 #include "MapEditor.h"
 
+#include "../../Scene/SceneManager.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -111,7 +113,7 @@ void MapEditor::GuiProcess()
 	else { m_isKeyFlg = false; }
 
 	if (m_isExpired) { return; }
-	// ----------------------------------------------------------
+	// ==========================================================
 
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
@@ -872,6 +874,8 @@ void MapEditor::LoadJson(const std::string& path)
 		spObj->SetCollisionType(collisionFlags);
 
 		m_mapObjects.push_back(spObj);
+
+		SceneManager::Instance().AddObject(spObj);
 	}
 
 	if (m_uqLog) m_uqLog->AddLog(U8("読み込みました: %s (%d個)\n"), path.c_str(), (int)m_mapObjects.size());
@@ -1436,20 +1440,6 @@ void MapEditor::PlaceAssetAt(const std::string& path, const Math::Vector3& world
 	if (m_uqLog) m_uqLog->AddLog(U8("配置しました: %s\n"), path.c_str());
 }
 
-// 3D描画(SceneManager::Draw相当のタイミングで呼び出す)
-void MapEditor::Draw()
-{
-	if (m_mapObjects.empty()) { return; }
-
-	KdShaderManager::Instance().m_StandardShader.BeginLit();
-
-	for (auto&& spObj : m_mapObjects)
-	{
-		spObj->DrawLit();
-	}
-
-	KdShaderManager::Instance().m_StandardShader.EndLit();
-}
 void MapEditor::GuiRelease()
 {
 	// 初期化されてないなら動作させない

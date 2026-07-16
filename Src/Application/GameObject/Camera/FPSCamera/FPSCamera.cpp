@@ -2,6 +2,8 @@
 
 #include "../../../main.h"
 
+#include "../../../Editor/MapEditor/MapEditor.h"
+
 void FPSCamera::Init()
 {
 	// 親クラスの初期化呼び出し
@@ -15,6 +17,11 @@ void FPSCamera::Init()
 
 void FPSCamera::PostUpdate()
 {
+	// ==================================================
+	// エディターデバッグ
+	// ==================================================
+	if (MapEditor::Instance().IsExpired()) { return; }
+
 	// ターゲットの行列(有効な場合利用する)
 	Math::Matrix								_targetMat	= Math::Matrix::Identity;
 	const std::shared_ptr<const KdGameObject>	_spTarget	= m_wpTarget.lock();	
@@ -28,70 +35,78 @@ void FPSCamera::PostUpdate()
 	// ====================================================
 	// 今向いている方向ベクトル
 	
-
-	// エディターモード
-	if (Application::Instance().IsEditorMode())
+	// マウスの中ボタンが押されている間だけ回転する
+	if (GetAsyncKeyState(VK_MBUTTON) & 0x8000)
 	{
-		// マウスの中ボタンが押されている間だけ回転する
-		if (GetAsyncKeyState(VK_MBUTTON) & 0x8000)
-		{
-			if (!m_isMButtonOnce)
-			{
-				// ↓マウスを中心座標へ
-				m_FixMousePos.x = 640;
-				m_FixMousePos.y = 360;
-
-				// マウス座標をセットする
-				SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
-
-				m_isMButtonOnce = true;
-			}
-
-			// =====================================
-			// カメラの回転
-			// =====================================
-			UpdateRotateByMouse();
-		}
-		else
-		{
-			m_isMButtonOnce = false;
-		}
-
-		// パン・ドリーの方向計算に使うため、ここで一旦回転行列を更新
-		m_mRotation = GetRotationMatrix();
-
-		// =====================================
-		// カメラの平行移動(右クリックドラッグ)
-		// =====================================
-		if (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
-		{
-			if (!m_isRButtonOnce)
-			{
-				m_FixMousePos.x = 640;
-				m_FixMousePos.y = 360;
-				SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
-				m_isRButtonOnce = true;
-			}
-
-			UpdatePanByMouse();
-		}
-		else
-		{
-			m_isRButtonOnce = false;
-		}
-
-		// =====================================
-		// カメラの前後移動(ホイール)
-		// =====================================
-		// カメラ回転中はホイールでの前後移動を無効化する
 		if (!m_isMButtonOnce)
 		{
-			UpdateDollyByWheel();
+			// ↓マウスを中心座標へ
+			m_FixMousePos.x = 640;
+			m_FixMousePos.y = 360;
+
+			// マウス座標をセットする
+			SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+
+			m_isMButtonOnce = true;
 		}
+
+		// =====================================
+		// カメラの回転
+		// =====================================
+		UpdateRotateByMouse();
+	}
+	else
+	{
+		m_isMButtonOnce = false;
+	}
+
+	// パン・ドリーの方向計算に使うため、ここで一旦回転行列を更新
+	m_mRotation = GetRotationMatrix();
+
+	// =====================================
+	// カメラの平行移動(右クリックドラッグ)
+	// =====================================
+	if (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
+	{
+		if (!m_isRButtonOnce)
+		{
+			m_FixMousePos.x = 640;
+			m_FixMousePos.y = 360;
+			SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+			m_isRButtonOnce = true;
+		}
+
+		UpdatePanByMouse();
+	}
+	else
+	{
+		m_isRButtonOnce = false;
+	}
+
+	// =====================================
+	// カメラの前後移動(ホイール)
+	// =====================================
+	// カメラ回転中はホイールでの前後移動を無効化する
+	if (!m_isMButtonOnce)
+	{
+		UpdateDollyByWheel();
 	}
 
 	m_mRotation = GetRotationMatrix();
 	m_mWorld	= m_mRotation * m_mLocalPos * _targetMat;
+}
+
+void FPSCamera::PreDraw()
+{
+	if (!m_spCamera) { return; }
+
+	// ==================================================
+	// エディターデバッグ
+	// ==================================================
+	if (MapEditor::Instance().IsExpired()) { return; }
+
+	m_spCamera->SetCameraMatrix(m_mWorld);
+	m_spCamera->SetToShader();
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

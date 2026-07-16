@@ -32,12 +32,13 @@ void Sword::Update()
 	// ④ボーンのワールド行列(モデル内階層基準) × キャラクター自身のワールド行列
 	Math::Matrix boneWorldMatrix = pHandNode->m_worldTransform * mPlayerWorld;
 
-	// ⑤刀を握らせるための位置・回転の微調整(数値は仮、実際に見ながら調整が必要)
+	// ⑤刀を握らせるための位置・回転の微調整
 	Math::Matrix weaponOffset =
 		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(90.0f)) *
 		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
-		Math::Matrix::CreateTranslation(0.05f, 0.5f, 0.0f);
+		Math::Matrix::CreateTranslation(0.0f, 0.5f, 0.0f);
 
+	// 行列の合成
 	m_mWorld = weaponOffset * boneWorldMatrix;
 }
 
