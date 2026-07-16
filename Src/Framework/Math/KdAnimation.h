@@ -48,12 +48,33 @@ class KdAnimator
 {
 public:
 
-	inline void SetAnimation(const std::shared_ptr<KdAnimationData>& rData, bool isLoop = true)
+	// rData		 … 再生するアニメーションデータ
+	// isLoop		 … ループ再生するか
+	// blendTime	 … 前のアニメーションから何時間かけて滑らかに繋げるか(0ならブレンドなし・即切り替え)
+	// startTime	 … アニメーション開始フレーム
+	// loopStartTime … ループ開始フレーム
+	inline void SetAnimation(const std::shared_ptr<KdAnimationData>& rData, bool isLoop = true, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f)
 	{
-		m_spAnimation = rData;
-		m_isLoop = isLoop;
+		// 同じアニメーションを指定された場合は何もしない(ブレンドが途切れて逆にガクつくため)
+		if (m_spAnimation == rData) { return; }
 
-		m_time = 0.0f;
+		// 既に何かのアニメーションを再生中 かつ ブレンド時間が指定されている場合のみブレンド開始
+		if (m_spAnimation && blendTime > 0.0f)
+		{
+			m_isBlending		= true;
+			m_needBlendCapture	= true;		// 次のAdvanceTimeで現在の姿勢をスナップショットする
+			m_blendTime			= 0.0f;
+			m_blendDuration		= blendTime;
+		}
+		else
+		{
+			m_isBlending = false;
+		}
+
+		m_spAnimation	= rData;			// モデルデータ
+		m_isLoop		= isLoop;			// ループフラグ
+		m_loopStartTime	= loopStartTime;	// ループ開始時間セット
+		m_time			= startTime;		// 初期再生時間セット
 	}
 
 	// アニメーションが終了してる？
@@ -72,7 +93,18 @@ private:
 
 	std::shared_ptr<KdAnimationData>	m_spAnimation = nullptr;	// 再生するアニメーションデータ
 
-	float m_time = 0.0f;
+	float m_time			= 0.0f;
+	float m_loopStartTime	= 0.0f;
+	bool  m_isLoop			= false;
 
-	bool m_isLoop = false;
+	//====================
+	// ブレンド用パラメータ
+	//====================
+	bool  m_isBlending		 = false;	// ブレンド中か
+	bool  m_needBlendCapture = false;	// 次のAdvanceTimeで旧ポーズをキャプチャする必要があるか
+	float m_blendTime		 = 0.0f;	// ブレンド開始からの経過時間
+	float m_blendDuration	 = 0.0f;	// ブレンドにかける時間
+
+	std::vector<Math::Matrix> m_blendSrcTransforms;	// ブレンド開始時点(旧アニメーションの最終姿勢)の各ノードのローカル行列
+
 };

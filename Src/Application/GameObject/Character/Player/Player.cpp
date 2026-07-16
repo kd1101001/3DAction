@@ -1,0 +1,92 @@
+﻿#include "Player.h"
+
+#include "AssetManager.h"
+
+#include "../../Camera/TPSCamera/TPSCamera.h"
+
+void Player::Init()
+{
+	m_spModel = std::make_shared<KdModelWork>();
+	m_spModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+
+	//PlayAnimation("Run", true, 0, 0, 5.0f);
+	//PlayAnimation("HappyJump", true, 5.0f);
+}
+
+void Player::Update()
+{
+	// アニメーション更新処理
+	{
+		// ノードの行列処理
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_spModel->CalcNodeMatrices();
+	}
+
+	Control();
+
+	// 座標更新処理
+	m_pos += m_moveDir * m_MoveSpeed;
+
+	// ===========================================
+	// 行列処理
+	// ===========================================
+
+	// 回転
+	Math::Matrix mRote = Math::Matrix::Identity;
+	if (!m_wpCamera.expired())
+	{
+		mRote = m_wpCamera.lock()->GetRotationYMatrix();
+	}
+	
+	// 座標
+	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
+
+	// 行列合成
+	m_mWorld = mRote * mTrans;
+}
+
+void Player::DrawLit()
+{
+	if (!m_spModel) return;
+
+	// モデルの描画
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}
+
+void Player::Control()
+{
+	// 回転行列（Y軸）
+	Math::Matrix camRotYMat;
+
+	if (!m_wpCamera.expired())
+	{
+		// カメラの回転座標（Y軸）を取得
+		camRotYMat = m_wpCamera.lock()->GetRotationYMatrix();
+	}
+
+	// 移動ベクトルの初期化
+	m_moveDir = Math::Vector3::Zero;
+
+	// =======================================================================
+	// 移動処理：キー操作
+	// =======================================================================
+	if (GetAsyncKeyState('W') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, 1 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('S') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 0, 0, -1 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('A') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ -1, 0, 0 }, camRotYMat);
+	}
+	if (GetAsyncKeyState('D') & 0x8000)
+	{
+		m_moveDir += Math::Vector3::TransformNormal({ 1, 0, 0 }, camRotYMat);
+	}
+
+	// 移動ベクトルの正規化
+	m_moveDir.Normalize();
+}

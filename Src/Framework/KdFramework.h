@@ -73,6 +73,7 @@
 // ゲームオブジェクト関連
 #include "GameObject/KdGameObject.h"
 #include "GameObject/KdGameObjectFactory.h"
+#include "GameObject/AnimationObject/AnimationObject.h"		// アニメーションオブジェクト
 
 // Effekseer管理クラス
 #include "Effekseer/KdEffekseerManager.h"

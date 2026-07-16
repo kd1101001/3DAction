@@ -100,6 +100,30 @@
     <Filter Include="Src\Framework\ImGuizmo">
       <UniqueIdentifier>{50d85c8b-211f-45a5-a7df-e8830e812a76}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Framework\GameObject\Component">
+      <UniqueIdentifier>{978f0a76-3a1f-496a-bb63-f4f1ed5f40b3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character">
+      <UniqueIdentifier>{5a2cceff-af03-4c4e-a9ab-12b9b418e58b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Player">
+      <UniqueIdentifier>{cbdc9666-d841-486f-9832-20fc3d1fbb1a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Resource">
+      <UniqueIdentifier>{2b98e5b3-0f79-41ce-b44f-35a9665cf124}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Framework\Input\Controller">
+      <UniqueIdentifier>{cf9f8b5a-16cc-48a4-8c8c-d86f54789d0b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon">
+      <UniqueIdentifier>{8ceb8cd9-f607-4fb7-b841-30f9dda5e924}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon\Sword">
+      <UniqueIdentifier>{203683fb-bec3-48ee-a962-47167b8fc3f5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Framework\GameObject\AnimationObject">
+      <UniqueIdentifier>{b5da5730-e308-4fa0-84fc-540957edd65d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -294,6 +318,24 @@
     <ClInclude Include="Src\Framework\ImGuizmo\ImGuizmo.h">
       <Filter>Src\Framework\ImGuizmo</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Framework\GameObject\Component\Component.h">
+      <Filter>Src\Framework\GameObject\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h">
+      <Filter>Src\Application\GameObject\Character\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h">
+      <Filter>Src\Application\Resource</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Framework\Input\Controller\Controller.h">
+      <Filter>Src\Framework\Input\Controller</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Framework\GameObject\AnimationObject\AnimationObject.h">
+      <Filter>Src\Framework\GameObject\AnimationObject</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -457,6 +499,24 @@
     </ClCompile>
     <ClCompile Include="Src\Framework\ImGuizmo\ImGuizmo.cpp">
       <Filter>Src\Framework\ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\GameObject\Component\Component.cpp">
+      <Filter>Src\Framework\GameObject\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp">
+      <Filter>Src\Application\GameObject\Character\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp">
+      <Filter>Src\Application\Resource</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\Input\Controller\Controller.cpp">
+      <Filter>Src\Framework\Input\Controller</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\GameObject\AnimationObject\AnimationObject.cpp">
+      <Filter>Src\Framework\GameObject\AnimationObject</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

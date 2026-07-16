@@ -1,5 +1,7 @@
 ﻿#include "main.h"
 
+#include "AssetManager.h"
+
 #include "Scene/SceneManager.h"
 
 #include "Editor/MapEditor/MapEditor.h"
@@ -199,6 +201,11 @@ bool Application::Init(int w, int h)
 			return false;
 		}
 	}
+
+	//===================================================================
+	// アセットマネージャー初期化
+	//===================================================================
+	ASSET_MGR.Init();
 
 	//===================================================================
 	// imgui初期化

@@ -71,7 +71,7 @@ void MapEditor::GuiInit(int w, int h)
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	// Setup Dear ImGui style
-	// ImGui::StyleColorsDark();
+	//ImGui::StyleColorsDark();
 	ImGui::StyleColorsClassic();
 	// Setup Platform/Renderer bindings
 	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2(w, h));
@@ -85,10 +85,34 @@ void MapEditor::GuiInit(int w, int h)
 	// 日本語対応
 	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
 	m_uqLog = std::make_unique<ImGuiAppLog>();
+
+	// 初回実行時にモデルを読み込む
+	if (m_mapObjects.empty())
+	{
+		LoadJson("Asset/Data/Json/MapData.json");
+	}
 }
 
 void MapEditor::GuiProcess()
 {
+	//===========================================================
+	// 表示フラグ
+	// ----------------------------------------------------------
+	// 実行中：false	有効期限切れ：true
+	//===========================================================
+	if (GetAsyncKeyState(VK_SPACE) & 0x8000)
+	{
+		if (!m_isKeyFlg)
+		{
+			m_isExpired = !m_isExpired;
+		}
+		m_isKeyFlg = true;
+	}
+	else { m_isKeyFlg = false; }
+
+	if (m_isExpired) { return; }
+	// ----------------------------------------------------------
+
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
 
@@ -283,28 +307,6 @@ void MapEditor::GuiProcess()
 				m_isPendingLoadConfirm = true;
 				ImGui::OpenPopup(U8("読み込み確認"));
 			}
-		}
-
-		ImGui::Separator();
-
-		//===========================================================
-		// オブジェクト一覧
-		//===========================================================
-		for (int i = 0; i < (int)m_mapObjects.size(); ++i)
-		{
-			auto&& obj = m_mapObjects[i];
-
-			ImGui::PushID(i);
-
-			bool selected = IsSelected(i);
-
-			if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
-			{
-				if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
-				else { SelectOnly(i); }
-			}
-
-			ImGui::PopID();
 		}
 
 		ImGui::Separator();
@@ -512,6 +514,28 @@ void MapEditor::GuiProcess()
 		else
 		{
 			ImGui::TextDisabled(U8("オブジェクトが選択されていません"));
+
+			ImGui::Separator();
+
+			//===========================================================
+			// オブジェクト一覧
+			//===========================================================
+			for (int i = 0; i < (int)m_mapObjects.size(); ++i)
+			{
+				auto&& obj = m_mapObjects[i];
+
+				ImGui::PushID(i);
+
+				bool selected = IsSelected(i);
+
+				if (ImGui::Selectable(obj->GetObjectName().c_str(), selected))
+				{
+					if (ImGui::GetIO().KeyCtrl) { ToggleSelect(i); }
+					else { SelectOnly(i); }
+				}
+
+				ImGui::PopID();
+			}
 		}
 	}
 	ImGui::End();
@@ -745,6 +769,7 @@ void MapEditor::SaveJson(const std::string& path)
 		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 		nlohmann::json objJson;
+		objJson["type"]		= spObj->GetType();
 		objJson["name"]		= spObj->GetObjectName();
 		objJson["asset"]	= spObj->GetFileName();
 
@@ -1031,9 +1056,9 @@ void MapEditor::CopySelectedObjects()
 		auto&& obj = m_mapObjects[idx];
 
 		ObjectState state;
-		state.fileName = obj->GetFileName();
-		state.objectName = obj->GetObjectName();
-		state.worldMatrix = obj->GetMatrix();
+		state.fileName		= obj->GetFileName();
+		state.objectName	= obj->GetObjectName();
+		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetCollisionType();
 
 		m_clipboard.push_back(state);
