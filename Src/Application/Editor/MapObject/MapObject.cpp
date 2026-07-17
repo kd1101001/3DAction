@@ -6,9 +6,11 @@ void MapObject::SetAsset(const std::string& fileName)
 	m_spModel = std::make_shared<KdModelData>();
 	m_spModel->Load(fileName);
 
+	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeEditorPick;
+
 	// クリック選択用の当たり判定登録(モデル形状そのまま使用)
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", m_spModel, KdCollider::TypeEditorPick);
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType);
 }
 
 void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName)
@@ -17,8 +19,10 @@ void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const st
 	m_spModel = std::make_shared<KdModelData>();
 	m_spModel = modelData;
 
+	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeEditorPick;
+
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", modelData, KdCollider::TypeEditorPick);
+	m_pCollider->RegisterCollisionShape("Pick", modelData, m_hitType);
 }
 
 void MapObject::DrawLit()

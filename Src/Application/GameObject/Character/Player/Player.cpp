@@ -23,9 +23,8 @@ void Player::Update()
 		{
 			if (!m_spAttack)
 			{
-				Math::Vector3 targetPos = m_mWorld.Right();
-				targetPos.Normalize();
-				targetPos *= 5.0f;
+				// 座標の算術
+				Math::Vector3 targetPos = m_pos + m_mWorld.Right() * 5.0f;
 
 				// 攻撃の生成
 				m_spAttack = std::make_shared<Attack>();
@@ -36,7 +35,14 @@ void Player::Update()
 
 		if (m_spAttack)
 		{
+			// 攻撃更新処理
 			m_spAttack->Update();
+
+			// 有効期限が切れた場合
+			if (m_spAttack->IsExpired())
+			{
+				m_spAttack = nullptr;
+			}
 		}
 	}
 
@@ -76,6 +82,7 @@ void Player::PostUpdate()
 {
 	if (m_spAttack)
 	{
+		// 攻撃の後更新処理
 		m_spAttack->PostUpdate();
 	}
 }

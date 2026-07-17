@@ -5,6 +5,7 @@
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../GameObject/Character/Player/Player.h"
+#include "../../GameObject/Character/Enemy/EvilSpirit/EvilSpiri.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
@@ -36,6 +37,13 @@ void GameScene::Init()
 	auto player = std::make_shared<Player>();
 	player->Init();
 	m_objList.push_back(player);
+
+	// =================================================
+	// 敵：悪霊
+	// =================================================
+	auto evilSpirit = std::make_shared<EvilSpirit>();
+	evilSpirit->Init();
+	m_objList.push_back(evilSpirit);
 
 	// =================================================
 	// 刀

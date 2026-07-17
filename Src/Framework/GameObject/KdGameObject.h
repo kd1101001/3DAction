@@ -37,6 +37,9 @@ public:
 	virtual void DrawSprite() {}
 	virtual void DrawDebug();
 
+	// ヒット関数
+	virtual void OnHit(){}
+
 	virtual void SetAsset(const std::string&) {}
 
 	virtual void SetPos(const Math::Vector3& pos) { m_mWorld.Translation(pos); }
@@ -63,6 +66,19 @@ public:
 	float GetDistSqrFromCamera() const { return m_distSqrFromCamera; }
 
 	UINT GetDrawType() const { return m_drawType; }
+
+	// 当たり判定の種類
+	void SetHitType(const UINT _hitType);
+
+	// 特定の当たり判定タイプを有効/無効にする(m_hitTypeとm_pColliderの両方に反映)
+	void SetHitTypeEnable(UINT type, bool enable = true)
+	{
+		if (enable) { m_hitType |= type; }
+		else { m_hitType &= ~type; }
+
+		if (m_pCollider) { m_pCollider->SetEnable(static_cast<int>(type), enable); }
+	}
+	UINT GetHitType()const { return m_hitType; }
 
 	bool Intersects(const KdCollider::SphereInfo& targetShape, std::list<KdCollider::CollisionResult>* pResults);
 	bool Intersects(const KdCollider::BoxInfo& targetBox, std::list<KdCollider::CollisionResult>* pResults);
@@ -152,6 +168,9 @@ protected:
 
 	// 描画タイプ・何の描画を行うのかを決める / 最適な描画リスト作成用
 	UINT m_drawType = 0;
+
+	// 当たり判定の種類
+	UINT m_hitType = KdCollider::Type::TypeNone;
 
 	// カメラからの距離
 	float m_distSqrFromCamera = 0;

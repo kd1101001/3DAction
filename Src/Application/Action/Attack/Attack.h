@@ -17,6 +17,8 @@ public:
 		m_pos = _pos;
 	}
 
+	bool IsExpired()const { return m_isExpired; }
+
 private:
 
 	// 当たり判定クラス
@@ -29,5 +31,11 @@ private:
 	Math::Vector3 m_pos = {};
 
 	// 半径の設定
-	float m_radius = 2.0f;
+	float m_radius = 5.0f;
+
+	// 攻撃有効時間
+	int m_enableCnt = 0;
+
+	// 有効期限フラグ
+	bool m_isExpired = false;
 };

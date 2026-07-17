@@ -130,6 +130,12 @@
     <Filter Include="Src\Application\Action\Attack">
       <UniqueIdentifier>{1a0a4265-7ad2-4f62-af9d-f7f4987c4fe7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy">
+      <UniqueIdentifier>{a8dd80c1-9857-46f0-a886-f1d67fadc0f5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\EvilSpirit">
+      <UniqueIdentifier>{db2e9da3-257f-4027-9aac-614964978b15}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -345,6 +351,12 @@
     <ClInclude Include="Src\Application\Action\Attack\Attack.h">
       <Filter>Src\Application\Action\Attack</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\EvilSpirit</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyBase.h">
+      <Filter>Src\Application\GameObject\Character\Enemy</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -529,6 +541,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Action\Attack\Attack.cpp">
       <Filter>Src\Application\Action\Attack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\EvilSpirit</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyBase.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
