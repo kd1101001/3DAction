@@ -1,6 +1,8 @@
 ﻿#include "GameScene.h"
 #include"../SceneManager.h"
 
+#include "AssetManager.h"
+
 #include "../../GameObject/Camera/FPSCamera/FPSCamera.h"
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
@@ -9,6 +11,8 @@
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
+#include "../../Editor/MapEditor/MapEditor.h"
+
 void GameScene::Event()
 {
 	
@@ -16,6 +20,12 @@ void GameScene::Event()
 
 void GameScene::Init()
 {
+	// =================================================
+	// モデルの描画
+	// =================================================
+	auto enemyModel = std::make_shared<KdModelWork>();
+	enemyModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+
 	// =================================================
 	// カメラ（エディタ用）
 	// =================================================
@@ -41,9 +51,16 @@ void GameScene::Init()
 	// =================================================
 	// 敵：悪霊
 	// =================================================
-	auto evilSpirit = std::make_shared<EvilSpirit>();
-	evilSpirit->Init();
-	m_objList.push_back(evilSpirit);
+	for (int i = 0;i < 20;++i)
+	{
+		Math::Vector3 pos = { (float)i,0,0 };
+		auto evilSpirit = std::make_shared<EvilSpirit>();
+		evilSpirit->SetModel(enemyModel);
+		evilSpirit->Init();
+		evilSpirit->SetPos(pos);
+		evilSpirit->SetTarget(player);
+		m_objList.push_back(evilSpirit);
+	}
 
 	// =================================================
 	// 刀
