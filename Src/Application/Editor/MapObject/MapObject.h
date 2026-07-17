@@ -50,16 +50,10 @@ public:
 		return kType;
 	}
 
-	// 当たり判定タイプ
-	UINT GetCollisionType() const { return m_collisionType; }
-	void SetCollisionType(UINT _type) { m_collisionType = _type; }
-
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
 	std::shared_ptr<KdModelData> m_spModel = nullptr;
-
-	UINT m_collisionType = KdCollider::TypeGround; // 当たり判定タイプフラグ
 
 	Math::Vector3 m_rot = Math::Vector3::Zero;
 

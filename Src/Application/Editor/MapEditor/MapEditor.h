@@ -123,8 +123,6 @@ public:
 	void AddLog(const char* fmt, ...);
 	void ClearLog();
 
-	void Draw();
-
 	void OnFileDrop(const std::string& path);
 
 	// 有効期限フラグ false：実行中

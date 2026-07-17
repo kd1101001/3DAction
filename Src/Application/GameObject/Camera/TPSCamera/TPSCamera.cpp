@@ -1,18 +1,25 @@
 ﻿#include "TPSCamera.h"
 
+#include "../../../Editor/MapEditor/MapEditor.h"
+
 void TPSCamera::Init()
 {
 	// 親クラスの初期化呼び出し
 	CameraBase::Init();
 
 	// 注視点
-	m_mLocalPos = Math::Matrix::CreateTranslation(0, 1.5f, -10.0f);
+	m_mLocalPos = Math::Matrix::CreateTranslation(0, 3.0f, -10.0f);
 
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 }
 
 void TPSCamera::PostUpdate()
 {
+	// ==================================================
+	// エディターデバッグ
+	// ==================================================
+	if (!MapEditor::Instance().IsExpired()) { return; }
+
 	// ターゲットの行列(有効な場合利用する)
 	Math::Matrix								_targetMat = Math::Matrix::Identity;
 	const std::shared_ptr<const KdGameObject>	_spTarget = m_wpTarget.lock();
@@ -82,4 +89,17 @@ void TPSCamera::PostUpdate()
 			}
 		}
 	}
+}
+
+void TPSCamera::PreDraw()
+{
+	if (!m_spCamera) { return; }
+
+	// ==================================================
+	// エディターデバッグ
+	// ==================================================
+	if (!MapEditor::Instance().IsExpired()) { return; }
+
+	m_spCamera->SetCameraMatrix(m_mWorld);
+	m_spCamera->SetToShader();
 }

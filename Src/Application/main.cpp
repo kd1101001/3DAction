@@ -125,11 +125,6 @@ void Application::PreDraw()
 void Application::Draw()
 {
 	SceneManager::Instance().Draw();
-
-	if (m_isEditorMode)
-	{
-		MapEditor::Instance().Draw();
-	}
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

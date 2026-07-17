@@ -13,10 +13,10 @@ void CameraBase::Init()
 
 void CameraBase::PreDraw()
 {
-	if (!m_spCamera) { return; }
+	//if (!m_spCamera) { return; }
 
-	m_spCamera->SetCameraMatrix(m_mWorld);
-	m_spCamera->SetToShader();
+	//m_spCamera->SetCameraMatrix(m_mWorld);
+	//m_spCamera->SetToShader();
 }
 
 void CameraBase::SetTarget(const std::shared_ptr<KdGameObject>& target)

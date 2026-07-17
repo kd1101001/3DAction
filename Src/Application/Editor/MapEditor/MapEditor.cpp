@@ -2,6 +2,8 @@
 
 #include "MapEditor.h"
 
+#include "../../Scene/SceneManager.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -111,7 +113,7 @@ void MapEditor::GuiProcess()
 	else { m_isKeyFlg = false; }
 
 	if (m_isExpired) { return; }
-	// ----------------------------------------------------------
+	// ==========================================================
 
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
@@ -445,7 +447,7 @@ void MapEditor::GuiProcess()
 			//===========================================================
 			ImGui::Text(U8("当たり判定タイプ"));
 
-			UINT flags		= spObj->GetCollisionType();
+			UINT flags		= spObj->GetHitType();
 			bool ground		= flags & KdCollider::TypeGround;
 			bool bump		= flags & KdCollider::TypeBump;
 			bool damage		= flags & KdCollider::TypeDamage;
@@ -484,14 +486,14 @@ void MapEditor::GuiProcess()
 
 			if (flagChanged)
 			{
-				UINT newFlags = 0;
+				UINT newFlags = KdCollider::TypeEditorPick;
 				if (ground)     newFlags |= KdCollider::TypeGround;
 				if (bump)       newFlags |= KdCollider::TypeBump;
 				if (damage)     newFlags |= KdCollider::TypeDamage;
 				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
 				if (sight)      newFlags |= KdCollider::TypeSight;
 				if (event)      newFlags |= KdCollider::TypeEvent;
-				spObj->SetCollisionType(newFlags);
+				spObj->SetHitType(newFlags);
 			}
 
 			if (anyDeactivatedAfterEdit)
@@ -777,7 +779,7 @@ void MapEditor::SaveJson(const std::string& path)
 		objJson["rot"]		= { r[0], r[1], r[2] }; // 度数法(degree)
 		objJson["scale"]	= { s[0], s[1], s[2] };
 
-		objJson["collisionType"] = spObj->GetCollisionType();
+		objJson["collisionType"] = spObj->GetHitType();
 
 		objArray.push_back(objJson);
 	}
@@ -868,10 +870,11 @@ void MapEditor::LoadJson(const std::string& path)
 		ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &mat.m[0][0]);
 		spObj->SetWorldMatrix(mat);
 
-		UINT collisionFlags = objJson.value("collisionType", (UINT)KdCollider::TypeGround);
-		spObj->SetCollisionType(collisionFlags);
+		spObj->SetHitType(objJson.value("collisionType", (UINT)(KdCollider::TypeGround | KdCollider::TypeEditorPick)));
 
 		m_mapObjects.push_back(spObj);
+
+		SceneManager::Instance().AddObject(spObj);
 	}
 
 	if (m_uqLog) m_uqLog->AddLog(U8("読み込みました: %s (%d個)\n"), path.c_str(), (int)m_mapObjects.size());
@@ -1059,7 +1062,7 @@ void MapEditor::CopySelectedObjects()
 		state.fileName		= obj->GetFileName();
 		state.objectName	= obj->GetObjectName();
 		state.worldMatrix	= obj->GetMatrix();
-		state.collisionType = obj->GetCollisionType();
+		state.collisionType = obj->GetHitType();
 
 		m_clipboard.push_back(state);
 	}
@@ -1093,12 +1096,12 @@ void MapEditor::PasteClipboard()
 		mat.Translation(mat.Translation() + Math::Vector3(1.0f, 0.0f, 1.0f));
 		spObj->SetWorldMatrix(mat);
 
-		spObj->SetCollisionType(state.collisionType);
+		spObj->SetHitType(state.collisionType);
 
 		m_mapObjects.push_back(spObj);
 		newIndices.push_back((int)m_mapObjects.size() - 1);
 	}
-
+	
 	// 貼り付けたオブジェクトをまとめて選択状態にする(位置調整をすぐ続けられるように)
 	m_selectedIndices = newIndices;
 
@@ -1157,7 +1160,7 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 		state.fileName		= obj->GetFileName();
 		state.objectName	= obj->GetObjectName();
 		state.worldMatrix	= obj->GetMatrix();
-		state.collisionType = obj->GetCollisionType();
+		state.collisionType = obj->GetHitType();
 		snapshot.push_back(state);
 	}
 
@@ -1180,7 +1183,7 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 
 		spObj->SetObjectName(state.objectName);
 		spObj->SetWorldMatrix(state.worldMatrix);
-		spObj->SetCollisionType(state.collisionType);
+		spObj->SetHitType(state.collisionType);
 
 		m_mapObjects.push_back(spObj);
 	}
@@ -1436,20 +1439,6 @@ void MapEditor::PlaceAssetAt(const std::string& path, const Math::Vector3& world
 	if (m_uqLog) m_uqLog->AddLog(U8("配置しました: %s\n"), path.c_str());
 }
 
-// 3D描画(SceneManager::Draw相当のタイミングで呼び出す)
-void MapEditor::Draw()
-{
-	if (m_mapObjects.empty()) { return; }
-
-	KdShaderManager::Instance().m_StandardShader.BeginLit();
-
-	for (auto&& spObj : m_mapObjects)
-	{
-		spObj->DrawLit();
-	}
-
-	KdShaderManager::Instance().m_StandardShader.EndLit();
-}
 void MapEditor::GuiRelease()
 {
 	// 初期化されてないなら動作させない

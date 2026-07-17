@@ -1,16 +1,19 @@
 ﻿#pragma once
 
 class TPSCamera;
+class Attack;
 
 class Player : public AnimationObject
 {
 public:
-	Player()				 {}
-	~Player()		override {}
+	Player(){}
+	~Player()			override{}
 
-	void Init()		override;
-	void Update()	override;
-	void DrawLit()	override;
+	void Init()			override;
+	void Update()		override;
+	void PostUpdate()	override;
+	void DrawLit()		override;
+	void DrawDebug()	override;
 
 	void Control();
 
@@ -22,6 +25,8 @@ public:
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 private:
+
+	std::shared_ptr<Attack> m_spAttack = nullptr;
 
 	std::weak_ptr<TPSCamera> m_wpCamera;
 

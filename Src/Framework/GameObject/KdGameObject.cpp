@@ -40,6 +40,25 @@ void KdGameObject::CalcDistSqrFromCamera(const Math::Vector3& camPos)
 	m_distSqrFromCamera = (m_mWorld.Translation() - camPos).LengthSquared();
 }
 
+void KdGameObject::SetHitType(const UINT _hitType)
+{
+	m_hitType = _hitType;
+
+	if (!m_pCollider) return;
+
+	// KdColliderが認識している全タイプを、m_hitTypeの状態に同期する
+	constexpr UINT kAllTypes =
+		KdCollider::TypeGround | KdCollider::TypeBump | KdCollider::TypeDamage |
+		KdCollider::TypeDamageLine | KdCollider::TypeSight | KdCollider::TypeEvent |
+		KdCollider::TypeEditorPick;
+
+	for (UINT remain = kAllTypes; remain; remain &= (remain - 1))
+	{
+		UINT bit = remain & (~remain + 1); // 最下位ビットを取り出す
+		m_pCollider->SetEnable(static_cast<int>(bit), (m_hitType & bit) != 0);
+	}
+}
+
 bool KdGameObject::Intersects(const KdCollider::SphereInfo& targetShape, std::list<KdCollider::CollisionResult>* pResults)
 {
 	if (!m_pCollider) { return false; }
