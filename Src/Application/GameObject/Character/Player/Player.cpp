@@ -17,42 +17,17 @@ void Player::Init()
 
 void Player::Update()
 {
+	if (!m_spModel) return;
+
 	// 攻撃処理
-	{
-		if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
-		{
-			if (!m_spAttack)
-			{
-				// 座標の算術
-				Math::Vector3 targetPos = m_pos + m_mWorld.Right() * 5.0f;
-
-				// 攻撃の生成
-				m_spAttack = std::make_shared<Attack>();
-				m_spAttack->Init();
-				m_spAttack->SetPos(targetPos);
-			}
-		}
-
-		if (m_spAttack)
-		{
-			// 攻撃更新処理
-			m_spAttack->Update();
-
-			// 有効期限が切れた場合
-			if (m_spAttack->IsExpired())
-			{
-				m_spAttack = nullptr;
-			}
-		}
-	}
+	UpdateAttack();
 
 	// アニメーション更新処理
-	{
-		// ノードの行列処理
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
-		m_spModel->CalcNodeMatrices();
-	}
+	// ノードの行列処理
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
 
+	// 操作
 	Control();
 
 	// 座標更新処理
@@ -97,7 +72,7 @@ void Player::DrawLit()
 
 void Player::DrawDebug()
 {
-	if (!m_spAttack)return;
+	if (!m_spAttack) return;
 
 	m_spAttack->DrawDebug();
 }
@@ -142,4 +117,48 @@ void Player::Control()
 
 	// 移動ベクトルの正規化
 	m_moveDir.Normalize();
+}
+
+void Player::UpdateAttack()
+{
+	if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+	{
+		if (m_attackCoolTime <= 0)
+		{
+			if (!m_spAttack)
+			{
+				// 座標の算術
+				Math::Vector3 targetPos = m_pos + m_mWorld.Right() * 5.0f;
+
+				// 攻撃の生成
+				m_spAttack = std::make_shared<Attack>();
+				m_spAttack->Init();
+				m_spAttack->SetPos(targetPos);
+				m_spAttack->SetPlayerPos(m_pos);
+
+				// クールタイムをセットする
+				m_attackCoolTime = m_AttackCoolTimeMax;
+			}
+		}
+	}
+
+	if (m_spAttack)
+	{
+		// 攻撃更新処理
+		m_spAttack->Update();
+
+		// 有効期限が切れた場合
+		if (m_spAttack->IsExpired())
+		{
+			m_spAttack = nullptr;
+		}
+	}
+	else
+	{
+		if (m_attackCoolTime > 0)
+		{
+			// クールタイムを減らす
+			--m_attackCoolTime;
+		}
+	}
 }

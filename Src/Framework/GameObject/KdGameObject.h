@@ -67,6 +67,9 @@ public:
 
 	UINT GetDrawType() const { return m_drawType; }
 
+	// 方向をセット
+	virtual void SetDir(const Math::Vector3& _dir) {}
+
 	// 当たり判定の種類
 	void SetHitType(const UINT _hitType);
 
@@ -84,85 +87,7 @@ public:
 	bool Intersects(const KdCollider::BoxInfo& targetBox, std::list<KdCollider::CollisionResult>* pResults);
 	bool Intersects(const KdCollider::RayInfo& targetShape, std::list<KdCollider::CollisionResult>* pResults);
 
-	//====================================================
-	// コンポーネント関連
-	//====================================================
-
-	// コンポーネントを追加する(TはComponentを継承している必要がある)
-	template<typename T, typename... Args>
-	std::shared_ptr<T> AddComponent(Args&&... _args)
-	{
-		static_assert(std::is_base_of<Component, T>::value, "T must inherit Component");
-
-		auto spComponent = std::make_shared<T>(std::forward<Args>(_args)...);
-		spComponent->SetOwner(this);
-		spComponent->Init();
-
-		m_spComponents.push_back(spComponent);
-
-		return spComponent;
-	}
-
-	// 指定した型のコンポーネントを取得する(無ければnullptr)
-	template<typename T>
-	std::shared_ptr<T> GetComponent() const
-	{
-		for (auto&& spComponent : m_spComponents)
-		{
-			auto spCasted = std::dynamic_pointer_cast<T>(spComponent);
-			if (spCasted) { return spCasted; }
-		}
-		return nullptr;
-	}
-
-	// 指定した型のコンポーネントを全て取得する
-	template<typename T>
-	std::vector<std::shared_ptr<T>> GetComponents() const
-	{
-		std::vector<std::shared_ptr<T>> result;
-
-		for (auto&& spComponent : m_spComponents)
-		{
-			auto spCasted = std::dynamic_pointer_cast<T>(spComponent);
-			if (spCasted) { result.push_back(spCasted); }
-		}
-		return result;
-	}
-
-	// 指定した型のコンポーネントを削除する(最初に見つかった1つだけ)
-	template<typename T>
-	void RemoveComponent()
-	{
-		for (auto it = m_spComponents.begin(); it != m_spComponents.end(); ++it)
-		{
-			if (std::dynamic_pointer_cast<T>(*it))
-			{
-				m_spComponents.erase(it);
-				return;
-			}
-		}
-	}
-
-private:
-	// 保有しているコンポーネントのリスト
-	std::vector<std::shared_ptr<Component>> m_spComponents;
-
 protected:
-
-	//==========================================================================
-	// 保持している全コンポーネントの対応関数を、継承先から必要な時だけ呼び出す
-	// (使いたいタイミングで、継承先のUpdate()やDrawLit()などから呼ぶ)
-	//==========================================================================
-	void PreUpdateComponents()	{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->PreUpdate(); } }
-	void UpdateComponents()		{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->Update(); } }
-	void PostUpdateComponents() { for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->PostUpdate(); } }
-
-	void PreDrawComponents()	{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->PreDraw(); } }
-	void DrawLitComponents()	{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->DrawLit(); } }
-	void DrawUnLitComponents()	{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->DrawUnLit(); } }
-	void DrawEffectComponents() { for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->DrawBright(); } }
-	void DrawSpriteComponents() { for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->DrawSprite(); } }
-	void DrawDebugComponents()	{ for (auto&& c : m_spComponents) { if (!c->IsExpired()) c->DrawDebug(); } }
 
 	void Release() {}
 

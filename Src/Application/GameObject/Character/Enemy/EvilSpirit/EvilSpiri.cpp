@@ -13,9 +13,43 @@ void EvilSpirit::Init()
 
 	// アニメーションの再生
 	PlayAnimation("Run", true, 0, 0, 5);
+
+	m_isKnockBack = false;
+}
+
+void EvilSpirit::Update()
+{
+	if (!m_isKnockBack)
+	{
+		ChaseTarget();
+	}
+	else
+	{
+		m_pos += m_dir * 0.5f;
+	}
+
+	EnemyBase::Update();
 }
 
 void EvilSpirit::PostUpdate()
+{
+	EnemyBase::PostUpdate();
+}
+
+void EvilSpirit::OnHit()
+{
+	m_gravity -= 0.07f;
+
+	// ノックバックしている
+	m_isKnockBack = true;
+}
+
+void EvilSpirit::SetDir(const Math::Vector3& _dir)
+{
+	m_dir = _dir;
+}
+
+void EvilSpirit::ChaseTarget()
 {
 	if (!m_wpTarget.expired())
 	{
@@ -23,18 +57,40 @@ void EvilSpirit::PostUpdate()
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 
-		if (targetDistance.Length() < 20)
+		float speed = 0.1f;
+
+		if (targetDistance.Length() < 30)
+		{
+			if (m_searchRangeCnt <= 0)
+			{
+				// アニメーションの再生
+				PlayAnimation("Run", true, 5, 0, 5);
+			}
+			m_searchRangeCnt++;
+		}
+		else
+		{
+			// 方向リセット
+			m_dir = {};
+
+			// 探索範囲カウントのリセット
+			m_searchRangeCnt = 0;
+
+			// アニメーションの再生
+			PlayAnimation("HoldHead", true, 7, 0, 18);
+		}
+
+		if (m_searchRangeCnt > 30)
 		{
 			m_dir = targetDistance;
 			m_dir.Normalize();
-			m_pos += m_dir * 0.3f;
+
+			if (speed > m_dir.Length())
+			{
+				speed = m_dir.Length();
+			}
 		}
+
+		m_pos += m_dir * speed;
 	}
-
-	EnemyBase::PostUpdate();
-}
-
-void EvilSpirit::OnHit()
-{
-	m_gravity -= 0.1f;
 }

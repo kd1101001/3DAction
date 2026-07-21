@@ -35,4 +35,7 @@ protected:
 
 	// 重力
 	float m_gravity = 0.0f;
+
+	// ノックバックフラグ
+	bool m_isKnockBack = false;
 };

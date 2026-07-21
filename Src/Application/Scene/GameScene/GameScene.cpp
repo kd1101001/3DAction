@@ -23,8 +23,7 @@ void GameScene::Init()
 	// =================================================
 	// モデルの描画
 	// =================================================
-	auto enemyModel = std::make_shared<KdModelWork>();
-	enemyModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+	
 
 	// =================================================
 	// カメラ（エディタ用）
@@ -51,9 +50,13 @@ void GameScene::Init()
 	// =================================================
 	// 敵：悪霊
 	// =================================================
-	for (int i = 0;i < 20;++i)
+	for (int i = 0;i < 10;++i)
 	{
 		Math::Vector3 pos = { (float)i,0,0 };
+
+		auto enemyModel = std::make_shared<KdModelWork>();
+		enemyModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+
 		auto evilSpirit = std::make_shared<EvilSpirit>();
 		evilSpirit->SetModel(enemyModel);
 		evilSpirit->Init();
