@@ -8,16 +8,18 @@ void Attack::Init()
 
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
-	m_enableCnt = 60;
+	m_enableCnt = 5;
 
 	m_isExpired = false;
 }
 
 void Attack::Update()
 {
-	m_enableCnt--;
-
-	if (m_enableCnt < 0)
+	if (m_enableCnt > 0)
+	{
+		m_enableCnt--;
+	}
+	else
 	{
 		// 期限切れ
 		m_isExpired = true;
@@ -32,7 +34,7 @@ void Attack::PostUpdate()
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_radius;
-	sphere.m_type = KdCollider::Type::TypeDamage;
+	sphere.m_type = KdCollider::TypeDamage;
 
 	// ====================================================
 	// デバッグワイヤー表示処理
@@ -47,11 +49,15 @@ void Attack::PostUpdate()
 		// 当たり判定
 		if (obj->Intersects(sphere, nullptr))
 		{
-			if (obj->GetHitType() == static_cast<UINT>(KdCollider::Type::TypeDamage))
-			{
-				// 当たった！！
-				obj->OnHit();
-			}
+			// 当たった！！
+			obj->OnHit();
+
+			Math::Vector3 knockBackDir = {};
+			knockBackDir = obj->GetPos() - m_playerPos;
+			knockBackDir.Normalize();
+			
+			// 敵を吹き飛ばす方向をセット
+			obj->SetDir(knockBackDir);
 		}
 	}
 }

@@ -17,6 +17,11 @@ public:
 		m_pos = _pos;
 	}
 
+	void SetPlayerPos(const Math::Vector3& _playerPos)
+	{
+		m_playerPos = _playerPos;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
 
 private:
@@ -29,6 +34,9 @@ private:
 
 	// 座標
 	Math::Vector3 m_pos = {};
+
+	// プレイヤーの座標
+	Math::Vector3 m_playerPos = {};
 
 	// 半径の設定
 	float m_radius = 5.0f;

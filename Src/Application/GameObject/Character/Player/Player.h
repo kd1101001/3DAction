@@ -2,6 +2,7 @@
 
 class TPSCamera;
 class Attack;
+class Player;
 
 class Player : public AnimationObject
 {
@@ -26,6 +27,8 @@ public:
 
 private:
 
+	void UpdateAttack();
+
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
 	std::weak_ptr<TPSCamera> m_wpCamera;
@@ -38,5 +41,11 @@ private:
 
 
 	// 移動量
-	const float m_MoveSpeed = 0.1f;
+	const float m_MoveSpeed = 0.3f;
+
+
+	// クールタイム最大値
+	const int m_AttackCoolTimeMax = 30;
+	// クールタイム
+	int m_attackCoolTime = 0;
 };

@@ -11,6 +11,12 @@ void EnemyBase::Init()
 
 void EnemyBase::Update()
 {
+	// ====================================================
+	// アニメーション更新処理：ノードの行列処理
+	// ====================================================
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
+
 	// 座標処理
 	m_pos.y -= m_gravity;
 
@@ -29,9 +35,9 @@ void EnemyBase::Update()
 
 void EnemyBase::PostUpdate()
 {
-	// =========
-	// レイ判定
-	// =========
+	// ====================================================
+	// 当たり判定：レイ
+	// ====================================================
 	// レイ判定用の変数を作成
 	KdCollider::RayInfo ray;
 	// レイの発射位置を設定
@@ -48,8 +54,10 @@ void EnemyBase::PostUpdate()
 	// 当たり判定をしたいタイプを設定
 	ray.m_type = KdCollider::TypeGround;
 
-	// デバッグ
-	m_pDebugWire->AddDebugLine(ray.m_pos, ray.m_dir, ray.m_range);
+	// ====================================================
+	// デバッグワイヤー：レイ
+	// ====================================================
+	//m_pDebugWire->AddDebugLine(ray.m_pos, ray.m_dir, ray.m_range);
 
 	// レイに当たったオブジェクト情報を格納するリスト
 	std::list<KdCollider::CollisionResult>retRayList;
@@ -75,6 +83,7 @@ void EnemyBase::PostUpdate()
 			maxOverLap = ret.m_overlapDistance;
 			hitPos = ret.m_hitPos;
 			isHit = true;
+			m_isKnockBack = false;
 		}
 	}
 
@@ -84,11 +93,45 @@ void EnemyBase::PostUpdate()
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
 		m_gravity = 0.0f;
 	}
+
+	// ====================================================
+	// 当たり判定：衝突
+	// ====================================================
+	KdCollider::SphereInfo sphere;
+	sphere.m_sphere.Center = m_pos;
+	sphere.m_sphere.Radius = 1.0f;
+	sphere.m_type = KdCollider::TypeBump;
+
+	// ====================================================
+	// デバッグワイヤー表示処理
+	// ====================================================
+	//m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
+
+	// ====================================================
+	// 全オブジェクトとの当たり判定
+	// ====================================================
+	// スフィアに当たったオブジェクト情報を格納するリスト
+	retRayList = {};
+	for (auto& obj : SceneManager::Instance().GetObjList())
+	{
+		// 自分自身は除外する
+		if (obj.get() == this) continue;
+
+		// 当たり判定
+		obj->Intersects(sphere, &retRayList);
+	}
+
+	for (auto& ret : retRayList)
+	{
+		ret.m_hitDir.y = 0;
+		ret.m_hitDir.Normalize();
+		m_pos += ret.m_hitDir * 0.1f;
+	}
 }
 
 void EnemyBase::DrawLit()
 {
-	if (!m_spModel)return;
+	if (!m_spModel) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
