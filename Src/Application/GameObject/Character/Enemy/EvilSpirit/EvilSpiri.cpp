@@ -2,6 +2,9 @@
 
 #include "AssetManager.h"
 
+#include "../../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
+#include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
+
 void EvilSpirit::Init()
 {
 	EnemyBase::Init();
@@ -13,19 +16,13 @@ void EvilSpirit::Init()
 
 	// アニメーションの再生
 	PlayAnimation("Run", true, 0, 0, 5);
-
-	m_isKnockBack = false;
 }
 
 void EvilSpirit::Update()
 {
-	if (!m_isKnockBack)
+	if (!m_spKnockBack)
 	{
 		ChaseTarget();
-	}
-	else
-	{
-		m_pos += m_dir * 0.5f;
 	}
 
 	EnemyBase::Update();
@@ -36,13 +33,15 @@ void EvilSpirit::PostUpdate()
 	EnemyBase::PostUpdate();
 }
 
-void EvilSpirit::OnHit()
-{
-	m_gravity -= 0.07f;
-
-	// ノックバックしている
-	m_isKnockBack = true;
-}
+//void EvilSpirit::OnHit()
+//{
+//	if (m_spKnockBack) return;
+//	
+//	m_spKnockBack = std::make_shared<UpwardKnockBack>();
+////	m_spKnockBack->OnHit(m_pos);
+//	m_spKnockBack->SetPos(m_pos);
+//	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
+//}
 
 void EvilSpirit::SetDir(const Math::Vector3& _dir)
 {
@@ -59,7 +58,8 @@ void EvilSpirit::ChaseTarget()
 
 		float speed = 0.1f;
 
-		if (targetDistance.Length() < 30)
+		if (targetDistance.Length() > 5 &&
+			targetDistance.Length() < 30)
 		{
 			if (m_searchRangeCnt <= 0)
 			{
