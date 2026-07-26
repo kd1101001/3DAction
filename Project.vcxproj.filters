@@ -136,6 +136,18 @@
     <Filter Include="Src\Application\GameObject\Character\Enemy\EvilSpirit">
       <UniqueIdentifier>{db2e9da3-257f-4027-9aac-614964978b15}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action\Hit">
+      <UniqueIdentifier>{8a12cc26-f5ad-4c7f-beaa-febffe601b57}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Hit\KnockBack">
+      <UniqueIdentifier>{d69ea11e-6685-426b-b830-2ea6de4a7d85}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Hit\KnockBack\KnockBackBase">
+      <UniqueIdentifier>{ae5dd07d-58bc-4092-bc64-56b527b67325}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack">
+      <UniqueIdentifier>{5e251d3f-1650-4247-aae7-42e3c65d704b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -357,6 +369,15 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyBase.h">
       <Filter>Src\Application\GameObject\Character\Enemy</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.h">
+      <Filter>Src\Application\Action\Hit\KnockBack\KnockBackBase</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack\UpwardKnockBack.h">
+      <Filter>Src\Application\Action\Hit\KnockBack\UpwardKnockBack</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h">
+      <Filter>Src\Application\Action\Hit\KnockBack</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -547,6 +568,15 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyBase.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.cpp">
+      <Filter>Src\Application\Action\Hit\KnockBack\KnockBackBase</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack\UpwardKnockBack.cpp">
+      <Filter>Src\Application\Action\Hit\KnockBack\UpwardKnockBack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.cpp">
+      <Filter>Src\Application\Action\Hit\KnockBack</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

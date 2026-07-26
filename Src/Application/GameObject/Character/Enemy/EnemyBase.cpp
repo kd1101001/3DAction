@@ -2,6 +2,9 @@
 
 #include "../../Scene/SceneManager.h"
 
+#include "../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
+#include "../../../Action/Hit/KnockBack/KnockBackManager.h"
+
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
@@ -11,6 +14,17 @@ void EnemyBase::Init()
 
 void EnemyBase::Update()
 {
+	// ====================================================
+	// ノックバックが期限切れなら nullptr
+	// ====================================================
+	if (m_spKnockBack)
+	{
+		if (m_spKnockBack->IsExpired())
+		{
+			m_spKnockBack = nullptr;
+		}
+	}
+
 	// ====================================================
 	// アニメーション更新処理：ノードの行列処理
 	// ====================================================
@@ -83,7 +97,6 @@ void EnemyBase::PostUpdate()
 			maxOverLap = ret.m_overlapDistance;
 			hitPos = ret.m_hitPos;
 			isHit = true;
-			m_isKnockBack = false;
 		}
 	}
 
@@ -99,7 +112,7 @@ void EnemyBase::PostUpdate()
 	// ====================================================
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
-	sphere.m_sphere.Radius = 1.0f;
+	sphere.m_sphere.Radius = 1.2f;
 	sphere.m_type = KdCollider::TypeBump;
 
 	// ====================================================
@@ -123,9 +136,23 @@ void EnemyBase::PostUpdate()
 
 	for (auto& ret : retRayList)
 	{
+		// めり込んでいない場合、敵同士の当たり判定をしない
+		// 多少のめり込みは許容
+		if (ret.m_overlapDistance < 0.01f)
+		{
+			// 以下の処理をスキップ
+			continue;
+		}
+
 		ret.m_hitDir.y = 0;
 		ret.m_hitDir.Normalize();
-		m_pos += ret.m_hitDir * 0.1f;
+
+		// 補正係数をかけて一気に解決しない
+		const float resolveRaito = 0.2f;
+
+		// めり込んだ分だけ、押し返す
+		// 座標 += 当たった方向 * ( めり込み距離 * 補正係数 )
+		m_pos += ret.m_hitDir * (ret.m_overlapDistance * resolveRaito);
 	}
 }
 
@@ -134,4 +161,13 @@ void EnemyBase::DrawLit()
 	if (!m_spModel) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}
+
+void EnemyBase::OnHit()
+{
+	if (m_spKnockBack) return;
+
+	m_spKnockBack = std::make_shared<UpwardKnockBack>();
+	m_spKnockBack->SetPos(m_pos);
+	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
 }

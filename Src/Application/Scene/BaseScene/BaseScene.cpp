@@ -1,5 +1,7 @@
 ﻿#include "BaseScene.h"
 
+#include "../../Action/Hit/KnockBack/KnockBackManager.h"
+
 void BaseScene::PreUpdate()
 {
 	// Updateの前の更新処理
@@ -31,6 +33,8 @@ void BaseScene::Update()
 {
 	// シーン毎のイベント処理
 	Event();
+
+	KnockBackManager::Instance().Update();
 
 	// KdGameObjectを継承した全てのオブジェクトの更新 (ポリモーフィズム)
 	for (auto& obj : m_objList)

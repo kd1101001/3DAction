@@ -2,6 +2,8 @@
 
 #include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
 
+class KnockBackBase;
+
 class EnemyBase : public AnimationObject
 {
 public:
@@ -12,6 +14,7 @@ public:
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
 	virtual void DrawLit()		override;
+	virtual void OnHit()		override;
 	virtual void SetPos(const Math::Vector3& _pos)override
 	{
 		m_pos = _pos;
@@ -27,6 +30,9 @@ private:
 
 protected:
 
+	// ノックバック
+	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
+
 	// ターゲット情報
 	std::weak_ptr<KdGameObject> m_wpTarget;
 
@@ -36,6 +42,4 @@ protected:
 	// 重力
 	float m_gravity = 0.0f;
 
-	// ノックバックフラグ
-	bool m_isKnockBack = false;
 };

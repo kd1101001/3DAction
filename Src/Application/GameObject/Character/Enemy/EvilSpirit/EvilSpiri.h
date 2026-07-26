@@ -2,6 +2,8 @@
 
 #include "../EnemyBase.h"
 
+class KnockBackBase;
+
 class EvilSpirit : public EnemyBase
 {
 public:
@@ -11,7 +13,7 @@ public:
 	void Init()			override;
 	void Update()		override;
 	void PostUpdate()	override;
-	void OnHit()		override;
+	//void OnHit()		override;
 	void SetDir(const Math::Vector3& _dir)override;
 
 	void SetModel(const std::shared_ptr<KdModelWork>& _spModel)
