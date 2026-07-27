@@ -2,7 +2,11 @@
 
 #include "../../Scene/SceneManager.h"
 
+#include "../Player/Player.h"
+#include "../../../Action/Attack/Attack.h"
+
 #include "../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
+#include "../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 void EnemyBase::Init()
@@ -14,6 +18,17 @@ void EnemyBase::Init()
 
 void EnemyBase::Update()
 {
+	// ====================================================
+	// 攻撃を一度だけするフラグ
+	// ====================================================
+	if (!m_wpTarget.expired())
+	{
+		if (!m_wpTarget.lock()->GetAttack())
+		{
+			m_isAttackOnce = false;
+		}
+	}
+
 	// ====================================================
 	// ノックバックが期限切れなら nullptr
 	// ====================================================
@@ -105,6 +120,14 @@ void EnemyBase::PostUpdate()
 		// 当たっていたら当たった座標をプレイヤー座標にセット
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
 		m_gravity = 0.0f;
+
+		if (m_spKnockBack)
+		{
+			if (m_spKnockBack->isAction())
+			{
+				m_spKnockBack->SetExpired(true);
+			}
+		}
 	}
 
 	// ====================================================
@@ -129,6 +152,10 @@ void EnemyBase::PostUpdate()
 	{
 		// 自分自身は除外する
 		if (obj.get() == this) continue;
+
+		// ノックバック中は当たり判定をしない
+		// 挙動がおかしくなるため
+		if (m_spKnockBack) continue;
 
 		// 当たり判定
 		obj->Intersects(sphere, &retRayList);
@@ -165,9 +192,37 @@ void EnemyBase::DrawLit()
 
 void EnemyBase::OnHit()
 {
-	if (m_spKnockBack) return;
+	if (m_isAttackOnce) return;
 
-	m_spKnockBack = std::make_shared<UpwardKnockBack>();
+	if (m_wpTarget.lock()->GetAttackType() == Attack::light)
+	{
+		ChangeKnockBack(std::make_shared<UpwardKnockBack>());
+	}
+	else
+	{
+		Math::Vector3 pos = {};
+		if (!m_wpTarget.expired())
+		{
+			pos = m_wpTarget.lock()->GetPos();
+		}
+
+		auto spHeavy = std::make_shared<HeavyKnockBack>();
+		spHeavy->SetAttackPos(pos);
+		ChangeKnockBack(spHeavy);
+	}
+
+	m_isAttackOnce = true;
+}
+
+void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
+{
+	if (m_spKnockBack)
+	{
+		m_spKnockBack->SetExpired(true);
+	}
+	m_spKnockBack = _newKnockBack;
 	m_spKnockBack->SetPos(m_pos);
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
+
+	m_gravity = 0.0f;
 }

@@ -2,6 +2,6 @@
 
 void KnockBackBase::Init()
 {
-
+	m_isAction = false;
 }
 

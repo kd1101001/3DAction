@@ -148,6 +148,9 @@
     <Filter Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack">
       <UniqueIdentifier>{5e251d3f-1650-4247-aae7-42e3c65d704b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack">
+      <UniqueIdentifier>{91c580aa-bde9-4e56-8294-816ff30958dc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -378,6 +381,9 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h">
       <Filter>Src\Application\Action\Hit\KnockBack</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.h">
+      <Filter>Src\Application\Action\Hit\KnockBack\HeavyKnockBack</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -577,6 +583,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.cpp">
       <Filter>Src\Application\Action\Hit\KnockBack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.cpp">
+      <Filter>Src\Application\Action\Hit\KnockBack\HeavyKnockBack</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

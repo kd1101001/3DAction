@@ -3,6 +3,7 @@
 #include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
 
 class KnockBackBase;
+class Player;
 
 class EnemyBase : public AnimationObject
 {
@@ -20,21 +21,23 @@ public:
 		m_pos = _pos;
 	}
 
-	void SetTarget(const std::shared_ptr<KdGameObject>& _target)
+	void SetTarget(const std::shared_ptr<Player>& _target)
 	{
 		m_wpTarget = _target;
 	}
 
 private:
 
+	bool m_isAttackOnce = false;
 
 protected:
-
+	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
+	
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
 
 	// ターゲット情報
-	std::weak_ptr<KdGameObject> m_wpTarget;
+	std::weak_ptr<Player> m_wpTarget;
 
 	// 座標
 	Math::Vector3 m_pos = {};

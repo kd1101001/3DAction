@@ -119,6 +119,17 @@ void Player::Control()
 	m_moveDir.Normalize();
 }
 
+int Player::GetAttackType() const
+{
+	return m_attackType;
+}
+
+bool Player::GetAttack() const
+{
+	if (m_spAttack)return true;
+	return false;
+}
+
 void Player::UpdateAttack()
 {
 	if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
@@ -129,10 +140,34 @@ void Player::UpdateAttack()
 			{
 				// 座標の算術
 				Math::Vector3 targetPos = m_pos + m_mWorld.Right() * 5.0f;
+				m_attackType = Attack::light;
 
 				// 攻撃の生成
 				m_spAttack = std::make_shared<Attack>();
 				m_spAttack->Init();
+				m_spAttack->SetType((Attack::AttackType)m_attackType);
+				m_spAttack->SetPos(targetPos);
+				m_spAttack->SetPlayerPos(m_pos);
+
+				// クールタイムをセットする
+				m_attackCoolTime = m_AttackCoolTimeMax;
+			}
+		}
+	}
+	if (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
+	{
+		if (m_attackCoolTime <= 0)
+		{
+			if (!m_spAttack)
+			{
+				// 座標の算術
+				Math::Vector3 targetPos = m_pos + m_mWorld.Right() * 5.0f;
+				m_attackType = Attack::heavy;
+
+				// 攻撃の生成
+				m_spAttack = std::make_shared<Attack>();
+				m_spAttack->Init();
+				m_spAttack->SetType((Attack::AttackType)m_attackType);
 				m_spAttack->SetPos(targetPos);
 				m_spAttack->SetPlayerPos(m_pos);
 

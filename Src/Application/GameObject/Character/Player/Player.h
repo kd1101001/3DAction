@@ -25,6 +25,9 @@ public:
 	
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
+	int GetAttackType()const;
+	bool GetAttack()const;
+
 private:
 
 	void UpdateAttack();
@@ -48,4 +51,8 @@ private:
 	const int m_AttackCoolTimeMax = 30;
 	// クールタイム
 	int m_attackCoolTime = 0;
+
+
+	// 攻撃のタイプ
+	int m_attackType = 0;
 };

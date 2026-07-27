@@ -16,8 +16,6 @@ public:
 
 	void Update()override;
 
-	void OnHit(Math::Vector3& _pos)override;
-
 private:
 
 };

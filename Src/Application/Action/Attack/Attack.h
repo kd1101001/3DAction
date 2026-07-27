@@ -4,6 +4,14 @@ class Attack
 {
 public:
 
+	enum AttackType
+	{
+		light,
+		heavy
+	};
+	void SetType(const AttackType _type) { m_type = _type; }
+	AttackType GetType()const { return m_type; }
+
 	Attack(){}
 	~Attack(){}
 
@@ -37,6 +45,9 @@ private:
 
 	// プレイヤーの座標
 	Math::Vector3 m_playerPos = {};
+
+	// 攻撃タイプ
+	AttackType m_type = light;
 
 	// 半径の設定
 	float m_radius = 5.0f;
