@@ -17,7 +17,7 @@ void EvilSpirit::Init()
 	m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
 
 	// アニメーションの再生
-	PlayAnimation("Run", true, 0, 0, 5);
+	PlayAnimation("Run", true, 0, 0);
 }
 
 void EvilSpirit::Update()
@@ -66,7 +66,7 @@ void EvilSpirit::ChaseTarget()
 			if (m_searchRangeCnt <= 0)
 			{
 				// アニメーションの再生
-				PlayAnimation("Run", true, 5, 0, 5);
+				PlayAnimation("Run", true, 5);
 			}
 			m_searchRangeCnt++;
 		}
@@ -79,7 +79,7 @@ void EvilSpirit::ChaseTarget()
 			m_searchRangeCnt = 0;
 
 			// アニメーションの再生
-			PlayAnimation("HoldHead", true, 7, 0, 18);
+			PlayAnimation("Idle", true);
 		}
 
 		if (m_searchRangeCnt > 30)

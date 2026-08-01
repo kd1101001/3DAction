@@ -23,5 +23,5 @@ private:
 	std::weak_ptr<Player>m_wpPlayer;
 
 	// プレイヤーの右腕のボーン名
-	std::string		m_weaponBoneName = "LowerArm.R.001";
+	std::string		m_weaponBoneName = "J_Bip_R_Hand";
 };

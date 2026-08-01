@@ -31,6 +31,7 @@ public:
 private:
 
 	void UpdateAttack();
+	void UpdateRotateDir();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
@@ -42,9 +43,12 @@ private:
 	// 座標
 	Math::Vector3 m_pos = {};
 
+	// 回転(Y)行列
+	Math::Matrix m_rotYMat = Math::Matrix::Identity;
+
 
 	// 移動量
-	const float m_MoveSpeed = 0.3f;
+	const float m_MoveSpeed = 0.2f;
 
 
 	// クールタイム最大値
@@ -55,4 +59,16 @@ private:
 
 	// 攻撃のタイプ
 	int m_attackType = 0;
+
+
+	// 移動中かどうか
+	bool m_isMove = false;
+	// 移動開始時の速度
+	float m_moveStartSpeed = 0.0f;
+
+	// 回転角度
+	float m_angle = 0.0f;
+
+	// 攻撃しているかどうか
+	bool m_isAttack = false;
 };

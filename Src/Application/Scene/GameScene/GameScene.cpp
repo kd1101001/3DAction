@@ -30,7 +30,6 @@ void GameScene::Init()
 	// =================================================
 	auto camera = std::make_shared<FPSCamera>();
 	camera->Init();
-	camera->SetPos(Math::Vector3(0, 5, -10));
 	m_objList.push_back(camera);
 
 	// =================================================
@@ -50,20 +49,21 @@ void GameScene::Init()
 	// =================================================
 	// 敵：悪霊
 	// =================================================
-	for (int i = 0;i < 10;++i)
-	{
-		Math::Vector3 pos = { (float)i,0,0 };
+	//for (int i = 0;i < 3;++i)
+	//{
+	//	Math::Vector3 pos = { (float)i,0,0 };
 
-		auto enemyModel = std::make_shared<KdModelWork>();
-		enemyModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+	//	auto enemyModel = std::make_shared<KdModelWork>();
+	//	//enemyModel->SetModelData(ASSET_MGR.GetFilePath("DanceTagaku"));
+	//	enemyModel->SetModelData(ASSET_MGR.GetFilePath("Player"));
 
-		auto evilSpirit = std::make_shared<EvilSpirit>();
-		evilSpirit->SetModel(enemyModel);
-		evilSpirit->Init();
-		evilSpirit->SetPos(pos);
-		evilSpirit->SetTarget(player);
-		m_objList.push_back(evilSpirit);
-	}
+	//	auto evilSpirit = std::make_shared<EvilSpirit>();
+	//	evilSpirit->SetModel(enemyModel);
+	//	evilSpirit->Init();
+	//	evilSpirit->SetPos(pos);
+	//	evilSpirit->SetTarget(player);
+	//	m_objList.push_back(evilSpirit);
+	//}
 
 	// =================================================
 	// 刀
