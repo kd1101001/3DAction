@@ -7,7 +7,7 @@
 void Sword::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
-	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Sword"));
+	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Tachi"));
 }
 
 void Sword::Update()
@@ -34,9 +34,9 @@ void Sword::Update()
 
 	// ⑤刀を握らせるための位置・回転の微調整
 	Math::Matrix weaponOffset =
-		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(90.0f)) *
+		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(180.0f)) *
 		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
-		Math::Matrix::CreateTranslation(0.0f, 0.5f, 0.0f);
+		Math::Matrix::CreateTranslation(-0.05f, -0.02f, -0.02f);
 
 	// 行列の合成
 	m_mWorld = weaponOffset * boneWorldMatrix;
