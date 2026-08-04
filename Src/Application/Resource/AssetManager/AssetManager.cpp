@@ -64,14 +64,8 @@ std::string C_AssetManager::GetFilePath(const std::string &addressableName)
 // Jsonファイルからデータを読み込む
 void C_AssetManager::LoadJson(const std::string& addressableName, nlohmann::json& json)
 {
-	// ファイル検索
-	if (m_addressables.find(addressableName) == m_addressables.end())
-	{
-		assert(0 && "指定されたAddressableNameが見つかりません！");
-	}
-	
 	// ファイルパスの取得
-	std::ifstream file(m_addressables[addressableName].filePath);
+	std::ifstream file(GetFilePath(addressableName));
 
 	// 開けない場合
 	if (!file.is_open())
@@ -99,6 +93,7 @@ void C_AssetManager::CreateMetaFileForAllFiles()
 	m_supportedExtensions.push_back(".png");
 	m_supportedExtensions.push_back(".wav");	//一旦WAVのみ対応
 	m_supportedExtensions.push_back(".gltf");	// 3Dモデル用
+	m_supportedExtensions.push_back(".json");	// Json用
 	// …more
 
 	// 指定されたアセットフォルダ以下をクロール

@@ -2,19 +2,26 @@
 
 #include "../../Scene/SceneManager.h"
 
+#include "../../GameObject/Weapon/Sword/Sword.h"
+
 void Attack::Init()
 {
 	m_pCollider = std::make_unique<KdCollider>();
 
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
-	m_enableCnt = 5;
+	m_enableCnt = 35;
 
 	m_isExpired = false;
 }
 
 void Attack::Update()
 {
+	if (!m_wpSword.expired())
+	{
+		m_pos = m_wpSword.lock()->GetTipPos();
+	}
+
 	if (m_enableCnt > 0)
 	{
 		m_enableCnt--;
@@ -55,7 +62,7 @@ void Attack::PostUpdate()
 			Math::Vector3 knockBackDir = {};
 			knockBackDir = obj->GetPos() - m_playerPos;
 			knockBackDir.Normalize();
-			
+
 			// 敵を吹き飛ばす方向をセット
 			obj->SetDir(knockBackDir);
 		}

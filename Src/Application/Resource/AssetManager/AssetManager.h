@@ -16,7 +16,9 @@ public:
 	// AddressableNameを指定してファイルパスの作成
 	std::string GetFilePath(const std::string& addressableName);
 
+	// ===========================================
 	// Jsonファイルのロード処理（拡張機能）
+	// ===========================================
 	void LoadJson(const std::string& _fileName, nlohmann::json& _json);
 
 	// Assetsフォルダ以下をクロールして、Metaファイルを更新していく

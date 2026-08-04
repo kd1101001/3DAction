@@ -17,6 +17,8 @@ public:
 		m_wpPlayer = _player;
 	}
 
+	Math::Vector3 GetTipPos() const;
+
 private:
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
 
