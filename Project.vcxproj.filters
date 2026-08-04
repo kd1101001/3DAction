@@ -151,6 +151,12 @@
     <Filter Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack">
       <UniqueIdentifier>{91c580aa-bde9-4e56-8294-816ff30958dc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Environment">
+      <UniqueIdentifier>{6a69a0a5-f8c9-44c4-b6a9-5a435ff5aa2c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Environment\Sky">
+      <UniqueIdentifier>{3f45b4d9-f423-40c5-a6cf-9b803546e6be}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -384,6 +390,12 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.h">
       <Filter>Src\Application\Action\Hit\KnockBack\HeavyKnockBack</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Editor\MapEditor\ImGuiAppLog.h">
+      <Filter>Src\Application\Editor\MapEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h">
+      <Filter>Src\Application\GameObject\Environment\Sky</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -586,6 +598,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.cpp">
       <Filter>Src\Application\Action\Hit\KnockBack\HeavyKnockBack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp">
+      <Filter>Src\Application\GameObject\Environment\Sky</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

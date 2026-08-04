@@ -10,4 +10,8 @@ public:
 	void Init()				override;
 	void PostUpdate()		override;
 	void PreDraw()			override;
+
+private:
+	// カメラのローカル座標
+	const Math::Vector3 m_LocalPos = { 0.5f, 1.25f, -2.5f };
 };

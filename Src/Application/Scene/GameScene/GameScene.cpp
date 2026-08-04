@@ -13,6 +13,8 @@
 
 #include "../../Editor/MapEditor/MapEditor.h"
 
+#include "../../GameObject/Environment/Sky/Sky.h"
+
 void GameScene::Event()
 {
 	
@@ -73,9 +75,17 @@ void GameScene::Init()
 	m_objList.push_back(sword);
 
 	// =================================================
+	// 空
+	// =================================================
+	auto sky = std::make_shared<Sky>();
+	sky->Init();
+	m_objList.push_back(sky);
+
+	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
 	player->SetCamera(tpsCamera);
+	player->SetSword(sword);
 	sword->SetPlayer(player);
 	tpsCamera->SetTarget(player);
 }

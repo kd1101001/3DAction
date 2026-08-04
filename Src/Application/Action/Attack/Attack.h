@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+class Sword;
+
 class Attack
 {
 public:
@@ -20,14 +22,19 @@ public:
 	void PostUpdate();
 	void DrawDebug();
 
-	void SetPos(const Math::Vector3& _pos)
-	{
-		m_pos = _pos;
-	}
-
 	void SetPlayerPos(const Math::Vector3& _playerPos)
 	{
 		m_playerPos = _playerPos;
+	}
+
+	void SetSword(const std::shared_ptr<Sword>& _sword)
+	{
+		m_wpSword = _sword;
+	}
+
+	void SetSwordPos(const Math::Vector3& _swordPos)
+	{
+		m_pos = _swordPos;
 	}
 
 	bool IsExpired()const { return m_isExpired; }
@@ -40,6 +47,8 @@ private:
 	// デバッグ情報クラス
 	std::unique_ptr<KdDebugWireFrame> m_pDebugWire = nullptr;
 
+	std::weak_ptr<Sword> m_wpSword;
+
 	// 座標
 	Math::Vector3 m_pos = {};
 
@@ -50,7 +59,7 @@ private:
 	AttackType m_type = light;
 
 	// 半径の設定
-	float m_radius = 5.0f;
+	float m_radius = 1.0f;
 
 	// 攻撃有効時間
 	int m_enableCnt = 0;

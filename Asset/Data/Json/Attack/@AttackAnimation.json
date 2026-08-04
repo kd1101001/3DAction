@@ -1,0 +1,12 @@
+{
+	"Path": [
+		"LightAttackCombo1",
+		"LightAttackCombo2",
+		"LightAttackCombo3"
+	],
+	"StartTime": [
+		2,
+		2,
+		5
+	]
+}

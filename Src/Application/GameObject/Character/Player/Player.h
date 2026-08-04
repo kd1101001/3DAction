@@ -2,7 +2,7 @@
 
 class TPSCamera;
 class Attack;
-class Player;
+class Sword;
 
 class Player : public AnimationObject
 {
@@ -22,7 +22,12 @@ public:
 	{
 		m_wpCamera = _camera;
 	}
-	
+
+	void SetSword(const std::shared_ptr<Sword>& _sword)
+	{
+		m_wpSword = _sword;
+	}
+
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	int GetAttackType()const;
@@ -31,11 +36,13 @@ public:
 private:
 
 	void UpdateAttack();
+	void UpdateAttackAnimation();
 	void UpdateRotateDir();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
 	std::weak_ptr<TPSCamera> m_wpCamera;
+	std::weak_ptr<Sword> m_wpSword;
 
 	// 方向ベクトル
 	Math::Vector3 m_moveDir = {};
@@ -43,16 +50,19 @@ private:
 	// 座標
 	Math::Vector3 m_pos = {};
 
+	// 剣の座標
+	Math::Vector3 m_swordPos = {};
+
 	// 回転(Y)行列
 	Math::Matrix m_rotYMat = Math::Matrix::Identity;
 
 
 	// 移動量
-	const float m_MoveSpeed = 0.2f;
+	const float m_MoveSpeed = 0.15f;
 
 
 	// クールタイム最大値
-	const int m_AttackCoolTimeMax = 30;
+	const int m_AttackCoolTimeMax = 40;
 	// クールタイム
 	int m_attackCoolTime = 0;
 
@@ -63,6 +73,8 @@ private:
 
 	// 移動中かどうか
 	bool m_isMove = false;
+	// 移動中のキー入力かどうか
+	bool m_isMoveKey = false;
 	// 移動開始時の速度
 	float m_moveStartSpeed = 0.0f;
 
@@ -71,4 +83,17 @@ private:
 
 	// 攻撃しているかどうか
 	bool m_isAttack = false;
+	// 次の攻撃をするかどうか
+	bool m_isAttackNext = false;
+
+	// 攻撃パスのjson
+	nlohmann::json m_atkJson = {};
+	// 弱攻撃の回数
+	int m_lightAttackCnt = 0;
+
+	// キーフラグ
+	bool m_isKey = false;
+
+	// 重力
+	float m_gravity = 0.0f;
 };
