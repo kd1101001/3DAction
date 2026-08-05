@@ -39,6 +39,9 @@ protected:
 	// ターゲット情報
 	std::weak_ptr<Player> m_wpTarget;
 
+	// Y軸回転行列
+	Math::Matrix m_rotYMat = Math::Matrix::Identity;
+
 	// 座標
 	Math::Vector3 m_pos = {};
 

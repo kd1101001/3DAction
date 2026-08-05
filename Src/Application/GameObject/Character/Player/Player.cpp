@@ -204,17 +204,10 @@ void Player::Control()
 			m_isMove = true;
 			m_isMoveKey = true;
 		}
-		if (GetAsyncKeyState('S') & 0x8000)
+		else if (GetAsyncKeyState('S') & 0x8000)
 		{
 			// 後ろ
 			m_moveDir += Math::Vector3::TransformNormal({ 0, 0, -1 }, camRotYMat);
-			m_isMove = true;
-			m_isMoveKey = true;
-		}
-		if (GetAsyncKeyState('A') & 0x8000)
-		{
-			// 左
-			m_moveDir += Math::Vector3::TransformNormal({ -1, 0, 0 }, camRotYMat);
 			m_isMove = true;
 			m_isMoveKey = true;
 		}
@@ -222,6 +215,13 @@ void Player::Control()
 		{
 			// 右
 			m_moveDir += Math::Vector3::TransformNormal({ 1, 0, 0 }, camRotYMat);
+			m_isMove = true;
+			m_isMoveKey = true;
+		}
+		else if (GetAsyncKeyState('A') & 0x8000)
+		{
+			// 左
+			m_moveDir += Math::Vector3::TransformNormal({ -1, 0, 0 }, camRotYMat);
 			m_isMove = true;
 			m_isMoveKey = true;
 		}
@@ -235,9 +235,6 @@ void Player::Control()
 		if (m_isMoveKey)
 		{
 			PlayAnimation("Run", true, 3);
-
-			// 移動開始時の速度を徐々に上げる
-			m_animSpeed += 0.02f;
 
 			// アニメーションの速度が1.0fを超えないように制限
 			if (m_animSpeed > 1.0f)
@@ -397,6 +394,7 @@ void Player::UpdateAttackAnimation()
 	m_spAttack->Init();
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
+	m_spAttack->SetEnableCnt(m_atkJson["EnableCnt"][m_lightAttackCnt]);
 
 	if(!m_wpSword.expired())
 	{

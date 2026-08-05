@@ -37,6 +37,11 @@ public:
 		m_pos = _swordPos;
 	}
 
+	void SetEnableCnt(const int _cnt)
+	{
+		m_enableCnt = _cnt;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
 
 private:

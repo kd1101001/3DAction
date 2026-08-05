@@ -10,8 +10,6 @@ void Attack::Init()
 
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
-	m_enableCnt = 35;
-
 	m_isExpired = false;
 }
 
