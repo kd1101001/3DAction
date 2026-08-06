@@ -47,6 +47,9 @@ protected:
 	// 方向ベクトル
 	Math::Vector3 m_dir = {};
 
+	// 攻撃の Json ファイル変数
+	nlohmann::json m_attackJson = {};
+
 	// 重力
 	float m_gravity = 0.0f;
 

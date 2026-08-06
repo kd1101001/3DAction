@@ -4,7 +4,6 @@
 
 #include "../../Player/Player.h"
 
-#include "../../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 void EvilSpirit::Init()

@@ -5,16 +5,19 @@
 #include "../Player/Player.h"
 #include "../../../Action/Attack/Attack.h"
 
-#include "../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
 #include "../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
+
+#include "AssetManager.h"
 
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
 	m_pos.y = 1.0f;
+
+	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 }
 
 void EnemyBase::Update()
@@ -200,27 +203,22 @@ void EnemyBase::DrawLit()
 
 void EnemyBase::OnHit()
 {
+	// プレイヤーが期限切れは早期リターン
+	if (m_wpTarget.expired()) return;
+
 	m_dir = m_wpTarget.lock()->GetForWardDir();
 	m_dir.Normalize();
 	m_dir *= -1;
 	UpdateRotate();
 
-	if (m_wpTarget.lock()->GetAttackType() == Attack::light)
+	if (!m_wpTarget.lock()->GetLastCombo())
 	{
 		ChangeKnockBack(std::make_shared<LightKnockBack>());
 		PlayAnimation("HitSmall", false, 3);
 	}
 	else
 	{
-		Math::Vector3 pos = {};
-		if (!m_wpTarget.expired())
-		{
-			pos = m_wpTarget.lock()->GetPos();
-		}
-
-		auto spHeavy = std::make_shared<HeavyKnockBack>();
-		spHeavy->SetPlayerPos(pos);
-		ChangeKnockBack(spHeavy);
+		ChangeKnockBack(std::make_shared<HeavyKnockBack>());
 	}
 
 	m_isHitAttack = true;
@@ -239,6 +237,27 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	{
 		m_spKnockBack->SetPlayerPos(m_wpTarget.lock()->GetPos());
 		m_spKnockBack->SetPlayerForWardDir(m_wpTarget.lock()->GetForWardDir());
+
+		// 数値設定用変数
+		float speed = 0.0f, add = 0.0f, max = 0.0f;
+		// 攻撃の回数（コンボ数）
+		int _cnt = m_wpTarget.lock()->GetAttackCnt();
+		// 攻撃データ変数
+		nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
+
+		if (m_wpTarget.lock()->GetAttackType() == Attack::AttackType::light)
+		{
+			nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
+		}
+		else
+		{
+			nlohmann::json _json = m_attackJson["Heavy"]["KnockBack"];
+		}
+		speed = _json["Init"][_cnt];
+		add = _json["Add"][_cnt];
+		max = _json["Max"][_cnt];
+
+		m_spKnockBack->SetSpeed(speed, add, max);
 	}
 
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);

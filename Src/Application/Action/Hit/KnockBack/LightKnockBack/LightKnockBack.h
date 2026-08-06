@@ -24,10 +24,4 @@ private:
 	// 方向
 	Math::Vector3 m_dir = {};
 
-	// ノックバック速度
-	float m_knockBackSpeed = 0.0f;
-
-	// ノックバックのオフセット
-	float m_offset = 1.0f;
-
 };

@@ -25,6 +25,9 @@ public:
 		m_playerForWardDir = _dir;
 	}
 
+	// ノックバック速度の設定
+	void SetSpeed(const float _InitSpeed = 0.0f, const float _speedAdd = 0.0f, const float _speedMax = 0.0f);
+
 	// 期限フラグのセット
 	inline void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
 
@@ -50,6 +53,18 @@ protected:
 
 	// 発動フラグ
 	bool m_isAction = false;
+
+	// ノックバックのオフセット
+	float m_offset = 1.0f;
+
+	// ノックバック速度
+	float m_knockBackSpeed = 0.0f;
+
+	// ノックバック速度の加算
+	float m_knockBackSpeedAdd = 0.0f;
+
+	// ノックバック速度の最大値
+	float m_knockBackSpeedMax = 0.0f;
 
 private:
 

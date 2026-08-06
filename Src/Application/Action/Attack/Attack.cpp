@@ -20,6 +20,16 @@ void Attack::Update()
 		m_pos = m_wpSword.lock()->GetTipPos();
 	}
 
+	// 最後の攻撃の場合
+	if (m_attackCnt >= m_attackCntMax)
+	{
+		m_radius = 1.5f;
+	}
+	else
+	{
+		m_radius = 1.0f;
+	}
+
 	if (m_enableCnt > 0)
 	{
 		m_enableCnt--;

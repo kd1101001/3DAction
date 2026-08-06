@@ -3,7 +3,6 @@
 void LightKnockBack::Init()
 {
 	m_isAction = false;
-	m_knockBackSpeed = 0.1f;
 	m_offset = 1.0f;
 }
 
@@ -13,7 +12,7 @@ void LightKnockBack::Update()
 	DicideDir();
 
 	// ノックバック速度を増加させる
-	m_knockBackSpeed += 0.1f;
+	m_knockBackSpeed += m_knockBackSpeedAdd;
 	
 	// プレイヤーから近いとノックバックが強くなるようにする
 	if (Math::Vector3::Distance(m_playerPos, *m_spPos) < 0.5f)
@@ -25,9 +24,15 @@ void LightKnockBack::Update()
 		m_offset = 1.0f;
 	}
 
+	// ===============================================
+	// ノックバック対象の座標確定処理
+	// ===============================================
 	*m_spPos += m_dir * m_knockBackSpeed * m_offset;
 
-	if (m_knockBackSpeed > 0.2f)
+	// ===============================================
+	// ノックバック速度の最大値を超えると期限が切れる
+	// ===============================================
+	if (m_knockBackSpeed > m_knockBackSpeedMax)
 	{
 		m_isExpired = true;
 	}
