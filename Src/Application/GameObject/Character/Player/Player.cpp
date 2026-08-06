@@ -395,6 +395,7 @@ void Player::UpdateAttackAnimation()
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
 	m_spAttack->SetEnableCnt(m_atkJson["EnableCnt"][m_lightAttackCnt]);
+	m_spAttack->SetAttackEnableTime(m_atkJson["AttackEnableTime"][m_lightAttackCnt]);
 
 	if(!m_wpSword.expired())
 	{

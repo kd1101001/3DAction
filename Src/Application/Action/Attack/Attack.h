@@ -42,6 +42,11 @@ public:
 		m_enableCnt = _cnt;
 	}
 
+	void SetAttackEnableTime(const int _time)
+	{
+		m_attackEnableTime = _time;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
 
 private:
@@ -68,6 +73,8 @@ private:
 
 	// 攻撃有効時間
 	int m_enableCnt = 0;
+	// 攻撃有効時間の初期値
+	int m_attackEnableTime = 0;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;

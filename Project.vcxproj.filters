@@ -157,6 +157,9 @@
     <Filter Include="Src\Application\GameObject\Environment\Sky">
       <UniqueIdentifier>{3f45b4d9-f423-40c5-a6cf-9b803546e6be}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action\Hit\LightKnockBack">
+      <UniqueIdentifier>{dc570edc-296c-499d-8274-cdacd30756e4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -396,6 +399,9 @@
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
+      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -601,6 +607,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
+      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

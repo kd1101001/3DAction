@@ -7,6 +7,7 @@
 
 #include "../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
 #include "../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
+#include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 void EnemyBase::Init()
@@ -25,7 +26,14 @@ void EnemyBase::Update()
 	{
 		if (!m_wpTarget.lock()->GetAttack())
 		{
-			m_isAttackOnce = false;
+			//m_isAttackOnce = false;
+		}
+	}
+	if (m_isHitAttack)
+	{
+		if (m_animator.IsAnimationEnd())
+		{
+			m_isHitAttack = false;
 		}
 	}
 
@@ -192,11 +200,15 @@ void EnemyBase::DrawLit()
 
 void EnemyBase::OnHit()
 {
-	if (m_isAttackOnce) return;
+	m_dir = m_wpTarget.lock()->GetForWardDir();
+	m_dir.Normalize();
+	m_dir *= -1;
+	UpdateRotate();
 
 	if (m_wpTarget.lock()->GetAttackType() == Attack::light)
 	{
-		ChangeKnockBack(std::make_shared<UpwardKnockBack>());
+		ChangeKnockBack(std::make_shared<LightKnockBack>());
+		PlayAnimation("HitSmall", false, 3);
 	}
 	else
 	{
@@ -207,11 +219,11 @@ void EnemyBase::OnHit()
 		}
 
 		auto spHeavy = std::make_shared<HeavyKnockBack>();
-		spHeavy->SetAttackPos(pos);
+		spHeavy->SetPlayerPos(pos);
 		ChangeKnockBack(spHeavy);
 	}
 
-	m_isAttackOnce = true;
+	m_isHitAttack = true;
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
@@ -222,7 +234,69 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	}
 	m_spKnockBack = _newKnockBack;
 	m_spKnockBack->SetPos(m_pos);
+
+	if (!m_wpTarget.expired())
+	{
+		m_spKnockBack->SetPlayerPos(m_wpTarget.lock()->GetPos());
+		m_spKnockBack->SetPlayerForWardDir(m_wpTarget.lock()->GetForWardDir());
+	}
+
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
 
 	m_gravity = 0.0f;
+}
+
+void EnemyBase::UpdateRotate()
+{
+	// 向きたい方向
+	Math::Vector3 toDir = m_dir;
+
+	// 方向ベクトルがゼロベクトルの場合は回転処理を行わない
+	if (m_dir == Math::Vector3::Zero)
+	{
+		return;
+	}
+
+	// 内積を求める（ここから！）
+	float dot = m_mWorld.Forward().Dot(toDir);
+	//	  ↑cos（なす角）
+
+	// 角度を出す（ラジアン角）
+	float angle = acos(dot);
+
+	angle = DirectX::XMConvertToDegrees(angle);
+
+	// 求めた角度が少しでもあるなら
+	if (angle >= 0.1)
+	{
+		if (angle > 8)
+		{
+			// 回転角度の上限を設定
+			angle = 8;
+		}
+
+		// 外積：２つのベクトルに対し垂直なベクトルを算出
+		Math::Vector3 cross = m_mWorld.Forward().Cross(toDir);
+
+		if (cross.y >= 0)
+		{
+			// 外積が上を向いている
+			m_angle += angle;
+			if (m_angle > 360)
+			{
+				m_angle -= 360;
+			}
+		}
+		else
+		{
+			// 外積が下を向いている
+			m_angle -= angle;
+			if (m_angle < -360)
+			{
+				m_angle += 360;
+			}
+		}
+	}
+
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
 }

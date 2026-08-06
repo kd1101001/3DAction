@@ -16,7 +16,7 @@ void HeavyKnockBack::DicideDir()
 	if (m_dir == Math::Vector3::Zero)
 	{
 		// 方向 = 対象座標 - 攻撃座標
-		m_dir = *m_spPos - m_attackPos;
+		m_dir = *m_spPos - m_playerPos;
 		m_dir.y += 2.0f;
 		m_dir.Normalize();
 	}

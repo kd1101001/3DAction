@@ -15,9 +15,14 @@ public:
 		m_spPos = std::shared_ptr<Math::Vector3>(&_spPos, [](Math::Vector3*) {});
 	}
 
-	virtual void SetAttackPos(const Math::Vector3& _attackPos)
+	virtual void SetPlayerPos(const Math::Vector3& _playerPos)
 	{
-		m_attackPos = _attackPos;
+		m_playerPos = _playerPos;
+	}
+
+	void SetPlayerForWardDir(const Math::Vector3& _dir)
+	{
+		m_playerForWardDir = _dir;
 	}
 
 	// 期限フラグのセット
@@ -35,7 +40,10 @@ protected:
 	std::shared_ptr<Math::Vector3> m_spPos = nullptr;
 
 	// 攻撃座標をセットする
-	Math::Vector3 m_attackPos = {};
+	Math::Vector3 m_playerPos = {};
+
+	// プレイヤーの前方方向をセットする
+	Math::Vector3 m_playerForWardDir = {};
 
 	// 期限フラグ
 	bool m_isExpired = false;

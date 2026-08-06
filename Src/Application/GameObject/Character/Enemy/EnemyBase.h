@@ -28,10 +28,9 @@ public:
 
 private:
 
-	bool m_isAttackOnce = false;
-
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
+	void UpdateRotate();
 	
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
@@ -45,7 +44,16 @@ protected:
 	// 座標
 	Math::Vector3 m_pos = {};
 
+	// 方向ベクトル
+	Math::Vector3 m_dir = {};
+
 	// 重力
 	float m_gravity = 0.0f;
+
+	// 回転角度Y
+	float m_angle = 0.0f;
+
+	// 攻撃に当たっているか
+	bool m_isHitAttack = false;
 
 };

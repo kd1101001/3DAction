@@ -33,6 +33,8 @@ void Attack::Update()
 
 void Attack::PostUpdate()
 {
+	if (m_enableCnt > m_attackEnableTime) return;
+
 	// ====================================================
 	// スフィアの設定
 	// ====================================================
@@ -44,7 +46,7 @@ void Attack::PostUpdate()
 	// ====================================================
 	// デバッグワイヤー表示処理
 	// ====================================================
-	m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
+	//m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
 
 	// ====================================================
 	// 全オブジェクトとの当たり判定

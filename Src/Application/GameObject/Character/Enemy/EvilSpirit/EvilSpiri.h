@@ -25,16 +25,10 @@ public:
 
 private:
 
-	void UpdateRotate();
-
-	// 方向ベクトル
-	Math::Vector3 m_dir = {};
-
 	// 探索範囲カウント
 	int m_searchRangeCnt = 0;
 
-	// 回転角度Y
-	float m_angle = 0.0f;
+	
 
 	const float m_MoveSpeed = 0.1f;
 

@@ -30,6 +30,9 @@ public:
 
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
+	// 前方方向の取得
+	inline const Math::Vector3& GetForWardDir()const { return m_mWorld.Forward(); }
+
 	int GetAttackType()const;
 	bool GetAttack()const;
 
