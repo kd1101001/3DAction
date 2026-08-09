@@ -35,6 +35,17 @@ protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
 	void UpdateRotate();
 
+	// 更新頻度の間引き段階
+	enum class LodTier { Near, Mid, Far };
+	LodTier m_lodTier = LodTier::Near;
+
+	// このフレームで「重い処理」(アニメーション計算)を行うかどうか
+	bool m_isDoFullUpdateThisFrame = true;
+
+	// LOD切り替えのしきい値(距離の2乗、㎡。sqrtを避けるため2乗のまま比較する)
+	static constexpr float m_MidDistSq = 15.0f * 15.0f;	// 15m以内：Mid
+	static constexpr float m_FarDistSq = 30.0f * 30.0f;	// 30m以内：Far、それ以遠も同じFar扱い
+
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.5f;
 	
@@ -49,6 +60,9 @@ protected:
 
 	// Y軸回転行列
 	Math::Matrix m_rotYMat = Math::Matrix::Identity;
+
+	// 敵の情報
+	nlohmann::json m_json = {};
 
 	// 座標
 	Math::Vector3 m_pos = {};
