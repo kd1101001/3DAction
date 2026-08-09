@@ -160,6 +160,9 @@
     <Filter Include="Src\Application\GameObject\Character\Enemy\EnemyManager">
       <UniqueIdentifier>{6c6da0b5-0a0c-464c-9bfb-7eeb31133721}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action\Hit\SpatialGrid">
+      <UniqueIdentifier>{c7684954-9805-4787-b881-3ec85ba98449}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -401,6 +404,9 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.h">
       <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\SpatialGrid\SpatialGrid.h">
+      <Filter>Src\Application\Action\Hit\SpatialGrid</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

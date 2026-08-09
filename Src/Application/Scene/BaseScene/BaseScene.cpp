@@ -2,6 +2,8 @@
 
 #include "../../Action/Hit/KnockBack/KnockBackManager.h"
 
+#include "../../Action/Hit/SpatialGrid/SpatialGrid.h"
+
 void BaseScene::PreUpdate()
 {
 	// Updateの前の更新処理
@@ -161,6 +163,14 @@ void BaseScene::DrawDebug()
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 }
 
+void BaseScene::GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<std::weak_ptr<KdGameObject>>& outList) const
+{
+	if (!m_spBumpGrid)return;
+
+	outList.clear();
+	m_spBumpGrid->QueryNearby(pos, outList);
+}
+
 void BaseScene::Event()
 {
 	// 各シーンで必要な内容を実装(オーバーライド)する
@@ -182,6 +192,12 @@ void BaseScene::RebuildCollisionCache()
 	m_bumpObjList.clear();
 	m_damageObjList.clear();
 
+	if (!m_spBumpGrid)
+	{
+		m_spBumpGrid = std::make_shared<SpatialGrid>();
+	}
+
+	m_spBumpGrid->Clear();
 
 	// =================================
 	// 
@@ -193,8 +209,27 @@ void BaseScene::RebuildCollisionCache()
 	{
 		UINT type = obj->GetHitType();
 
-		if (type & KdCollider::TypeGround)	{ m_groundObjList.push_back(obj); }
-		if (type & KdCollider::TypeBump)	{ m_bumpObjList.push_back(obj); }
-		if (type & KdCollider::TypeDamage)	{ m_damageObjList.push_back(obj); }
+		// 地面
+		if (type & KdCollider::TypeGround)
+		{
+			m_groundObjList.push_back(obj);
+		}
+
+		// 衝突
+		if (type & KdCollider::TypeBump)
+		{
+			m_bumpObjList.push_back(obj);
+
+			if (m_spBumpGrid)
+			{
+				m_spBumpGrid->Add(obj);
+			}
+		}
+
+		// ダメージ
+		if (type & KdCollider::TypeDamage)
+		{
+			m_damageObjList.push_back(obj);
+		}
 	}
 }

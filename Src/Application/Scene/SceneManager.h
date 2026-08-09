@@ -44,6 +44,7 @@ public :
 	const std::vector<std::shared_ptr<KdGameObject>>& GetGroundObjList();
 	const std::vector<std::shared_ptr<KdGameObject>>& GetBumpObjList();
 	const std::vector<std::shared_ptr<KdGameObject>>& GetDamageObjList();
+	void GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<std::weak_ptr<KdGameObject>>& outList);
 
 private :
 

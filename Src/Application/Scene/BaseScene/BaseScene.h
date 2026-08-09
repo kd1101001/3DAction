@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+class SpatialGrid;
+
 class BaseScene
 {
 public :
@@ -33,6 +35,11 @@ public :
 	const std::vector<std::shared_ptr<KdGameObject>>& GetBumpObjList()const { return m_bumpObjList; }
 	const std::vector<std::shared_ptr<KdGameObject>>& GetDamageObjList()const { return m_damageObjList; }
 
+	// 指定座標の周囲(3x3マス)にいるBumpオブジェクトだけを取得する
+	// outListは呼び出し側で使い回してもらう想定(clearはこの関数内で行う)
+	void GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<std::weak_ptr<KdGameObject>>& outList) const;
+	
+
 protected :
 
 	// 継承先シーンで必要ならオーバーライドする
@@ -49,4 +56,7 @@ protected :
 	std::vector<std::shared_ptr<KdGameObject>> m_groundObjList	= {};	// TypeGroundを持つオブジェクト
 	std::vector<std::shared_ptr<KdGameObject>> m_bumpObjList	= {};	// TypeBumpを持つオブジェクト
 	std::vector<std::shared_ptr<KdGameObject>> m_damageObjList	= {};	// TypeDamageを持つオブジェクト
+
+	// Bumpタイプのオブジェクトをグリッドに登録したもの
+	std::shared_ptr<SpatialGrid> m_spBumpGrid = nullptr;
 };
