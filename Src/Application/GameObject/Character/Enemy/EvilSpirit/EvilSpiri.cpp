@@ -13,7 +13,8 @@ void EvilSpirit::Init()
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypeDamage;
 
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
+	//m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
+	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, 1.0f, m_hitType);
 
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
