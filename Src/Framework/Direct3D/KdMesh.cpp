@@ -24,6 +24,37 @@ void KdMesh::SetToDevice() const
 	KdDirect3D::Instance().WorkDevContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// インスタンシング描画用の頂点バッファセット
+// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+// IASetVertexBuffers() は「複数のスロットに同時にバッファをセットできる」関数。
+// 通常描画では Slot 0(モデルの頂点データ)だけを渡しているが、
+// インスタンシングでは Slot 1 に「インスタンスごとのデータ」も同時に渡す。
+//
+// GPUの頂点シェーダーは、この2つのバッファを入力レイアウト(D3D11_INPUT_ELEMENT_DESC)の
+// 設定に従って自動的に組み合わせて読んでくれる。
+// 具体的には、
+//   Slot 0側は D3D11_INPUT_PER_VERTEX_DATA   … 頂点ごとに1つ進む
+//   Slot 1側は D3D11_INPUT_PER_INSTANCE_DATA … インスタンスごとに1つ進む(頂点が進んでも変わらない)
+// という違いをGPU側が自動でやってくれる。これがインスタンシングの仕組みの中核。
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void KdMesh::SetToDeviceInstanced(ID3D11Buffer* const* pInstanceBuffer, UINT instanceByteStride) const
+{
+	// Slot 0 = 通常の頂点データ(座標・UV・法線など、モデル1個分)
+	// Slot 1 = インスタンスデータ(ワールド行列・ボーンオフセットなど、敵の数だけ)
+	ID3D11Buffer* buffers[2] = { m_vertBuf.GetBuffer(), *pInstanceBuffer };
+	UINT strides[2] = { sizeof(KdMeshVertex), instanceByteStride };
+	UINT offsets[2] = { 0, 0 };
+
+	// 第1引数の0は「Slot 0から」の意味。2本まとめてセットしている
+	KdDirect3D::Instance().WorkDevContext()->IASetVertexBuffers(0, 2, buffers, strides, offsets);
+
+	// インデックスバッファはインスタンス間で共通(同じモデルの形なので)
+	KdDirect3D::Instance().WorkDevContext()->IASetIndexBuffer(m_indxBuf.GetBuffer(), DXGI_FORMAT_R32_UINT, 0);
+
+	KdDirect3D::Instance().WorkDevContext()->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
 //=============================================================
 // 生成
 // 頂点配列、インデックス配列、サブセット配列（マテリアルなど）の生成
@@ -106,4 +137,30 @@ void KdMesh::DrawSubset(int subsetNo) const
 
 	// 描画
 	KdDirect3D::Instance().WorkDevContext()->DrawIndexed(m_subsets[subsetNo].FaceCount * 3, m_subsets[subsetNo].FaceStart * 3, 0);
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// インスタンシング描画
+// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+// DrawIndexed() との違いは「1回の呼び出しでinstanceCount体分描画される」こと。
+//
+// DrawIndexed()の場合、10体描画したければCPU側で
+//   for (10体分) { DrawIndexed(...); }
+// と10回GPUに命令を送る必要があった(＝DrawCall 10回)。
+//
+// DrawIndexedInstanced()なら、GPUに「これを10個分描画して」と1回頼むだけで済む。
+// CPU→GPUへの命令送信コスト(DrawCallオーバーヘッド)が1回分になるのが最大のメリット。
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void KdMesh::DrawSubsetInstanced(int subsetNo, UINT instanceCount) const
+{
+	if (subsetNo >= (int)m_subsets.size())return;
+	if (m_subsets[subsetNo].FaceCount == 0)return;
+	if (instanceCount == 0)return;
+
+	KdDirect3D::Instance().WorkDevContext()->DrawIndexedInstanced(
+		m_subsets[subsetNo].FaceCount * 3,	// IndexCountPerInstance … 1インスタンスあたりのインデックス数(=普段のDrawIndexedと同じ)
+		instanceCount,						// InstanceCount		 … 何体分まとめて描画するか
+		m_subsets[subsetNo].FaceStart * 3,	// StartIndexLocation	 … インデックスバッファ内の開始位置
+		0,									// BaseVertexLocation	 … 頂点バッファ内のオフセット(通常0)
+		0);									// StartInstanceLocation … インスタンスバッファ内の開始位置(通常0)
 }

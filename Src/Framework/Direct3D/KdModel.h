@@ -70,7 +70,7 @@ public:
 	const std::vector<int>& GetDrawMeshNodeIndices() const { return m_drawMeshNodeIndices; }
 	const std::vector<int>& GetCollisionMeshNodeIndices() const { return m_collisionMeshNodeIndices; }
 
-	bool IsSkinMesh();
+	bool IsSkinMesh() const;
 
 private:
 	// 解放

@@ -18,6 +18,8 @@ public:
 
 	void OnFileDrop(const std::string& path);
 
+	void GuiRelease();
+
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
 
@@ -33,8 +35,6 @@ private:
 		Math::Matrix  worldMatrix;
 		UINT          collisionType;
 	};
-
-	void GuiRelease();
 
 	void LoadGltf(const std::string& path);
 

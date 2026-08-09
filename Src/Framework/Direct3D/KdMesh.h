@@ -15,6 +15,35 @@ struct KdMeshVertex
 	std::array<float, 4>	SkinWeightList;		// スキニングウェイトリスト
 };
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// インスタンシング用の「1インスタンス分」のデータ構造
+// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+// これは KdMeshVertex とは別に、敵1体ごとに変化するデータをまとめたもの。
+// 頂点バッファのSlot 1にバインドし、
+// D3D11_INPUT_PER_INSTANCE_DATA として頂点シェーダーへ渡す。
+//
+// 【なぜ分けるのか？】
+// KdMeshVertex(Slot 0)は「モデル1個分」で、全インスタンス共通。
+// これに対しInstancedVertexDataは「インスタンスの数だけ」存在するデータ。
+// GPUはこの2つのバッファを自動的に組み合わせて
+// 「頂点A × インスタンス1」「頂点A × インスタンス2」…と描画してくれる。
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+struct InstancedVertexData
+{
+	// このインスタンス(このメッシュノード×この敵)の最終ワールド行列
+	// = メッシュノードのモデル内オフセット行列 × 敵自身のワールド行列
+	Math::Matrix	mWorld;
+
+	// StructuredBuffer<float4x4> g_InstancedBones 内での、
+	// このインスタンスのボーン行列が始まる位置(添字)
+	// 例：敵0のボーンが0～299番、敵1のボーンが300～599番…という並びなら
+	//     敵1のboneOffsetは300になる
+	unsigned int	boneOffset = 0;
+
+	// 16byteアライメント調整用(HLSL側のレジスタ境界に合わせるため)
+	unsigned int	_pad[3] = { 0, 0, 0 };
+};
+
 //==========================================================
 // メッシュ用 面情報
 //==========================================================
@@ -63,6 +92,15 @@ public:
 	// メッシュデータをデバイスへセットする
 	void SetToDevice() const;
 
+	// メッシュデータ＋インスタンス用バッファをデバイスへセットする(インスタンシング描画用)
+	//
+	// ・pInstanceBuffer   … InstancedVertexData の配列が入った頂点バッファのアドレス
+	// ・instanceByteStride… InstancedVertexData 1個分のバイトサイズ(=sizeof(InstancedVertexData))
+	//
+	// 通常のSetToDevice()との違いは、頂点バッファを「Slot 0(通常頂点)」と
+	// 「Slot 1(インスタンスデータ)」の2本同時にバインドする点。
+	void SetToDeviceInstanced(ID3D11Buffer* const* pInstanceBuffer, UINT instanceByteStride) const;
+
 	// スキンメッシュ？
 	bool IsSkinMesh() const { return m_isSkinMesh; }
 
@@ -98,6 +136,15 @@ public:
 
 	// 指定サブセットを描画
 	void DrawSubset(int subsetNo) const;
+
+	// 指定サブセットをインスタンシング描画する
+	//
+	// ・subsetNo      … 描画するサブセット番号(マテリアルごとの区切り)
+	// ・instanceCount … 同時に描画するインスタンス数(＝同時に出す敵の数)
+	//
+	// 内部では DrawIndexed の代わりに DrawIndexedInstanced を呼ぶ。
+	// これが「1回のDrawコールでN体まとめて描画する」ための本体。
+	void DrawSubsetInstanced(int subsetNo, UINT instanceCount) const;
 
 	// 
 	KdMesh() {}

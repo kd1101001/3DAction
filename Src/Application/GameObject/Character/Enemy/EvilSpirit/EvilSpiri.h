@@ -21,7 +21,19 @@ public:
 		m_spModel = _spModel;
 	}
 
+	std::shared_ptr<KdModelWork> GetModelWork()const
+	{
+		if (!m_spModel)
+		{
+			assert("モデルがありません！");
+		}
+
+		return m_spModel;
+	}
+
 	void ChaseTarget();
+
+	std::shared_ptr<KdModelWork>GetModelWork() { return m_spModel; }
 
 private:
 

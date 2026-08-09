@@ -58,7 +58,7 @@ void EnemyBase::Update()
 	m_spModel->CalcNodeMatrices();
 
 	// 座標処理
-	m_pos.y -= m_gravity;
+	//m_pos.y -= m_gravity;
 
 	m_gravity += 0.02f;
 
@@ -75,6 +75,7 @@ void EnemyBase::Update()
 
 void EnemyBase::PostUpdate()
 {
+	return;
 	// ====================================================
 	// 当たり判定：レイ
 	// ====================================================
@@ -194,12 +195,12 @@ void EnemyBase::PostUpdate()
 	}
 }
 
-void EnemyBase::DrawLit()
-{
-	if (!m_spModel) return;
-
-	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
-}
+//void EnemyBase::DrawLit()
+//{
+//	if (!m_spModel) return;
+//
+//	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+//}
 
 void EnemyBase::OnHit()
 {

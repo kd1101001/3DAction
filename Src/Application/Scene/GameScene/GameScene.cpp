@@ -8,6 +8,7 @@
 
 #include "../../GameObject/Character/Player/Player.h"
 #include "../../GameObject/Character/Enemy/EvilSpirit/EvilSpiri.h"
+#include "../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
@@ -51,19 +52,14 @@ void GameScene::Init()
 	// =================================================
 	// 敵：悪霊
 	// =================================================
-	for (int i = 0;i < 1;++i)
+	auto enemyManager = std::make_shared<EnemyManager>();
+	enemyManager->SetPlayer(player);
+	enemyManager->Init();
+	m_objList.push_back(enemyManager);
+
+	for (auto& enemy : enemyManager->GetEnemyList())
 	{
-		Math::Vector3 pos = { (float)i,0,0 };
-
-		auto enemyModel = std::make_shared<KdModelWork>();
-		enemyModel->SetModelData(ASSET_MGR.GetFilePath("Player"));
-
-		auto evilSpirit = std::make_shared<EvilSpirit>();
-		evilSpirit->SetModel(enemyModel);
-		evilSpirit->Init();
-		evilSpirit->SetPos(pos);
-		evilSpirit->SetTarget(player);
-		m_objList.push_back(evilSpirit);
+		m_objList.push_back(enemy);
 	}
 
 	// =================================================

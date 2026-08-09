@@ -107,13 +107,13 @@ public:
 		m_modeldatas.ClearData(force);
 	}
 
-private:
-
 	void Release()
 	{
 		ClearData(true);
 	}
 
+private:
+
 	KdAssets() {}
-	~KdAssets() { Release(); }
+	~KdAssets() {}
 };

@@ -97,7 +97,7 @@ public:
 private:
 
 	KdEffekseerManager() {}
-	~KdEffekseerManager() { Release(); }
+	~KdEffekseerManager() {}
 };
 
 class KdEffekseerObject

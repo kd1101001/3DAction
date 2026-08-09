@@ -34,6 +34,7 @@ public:
 	virtual void DrawUnLit() {}
 	virtual void DrawEffect() {}
 	virtual void DrawBright() {}
+	virtual void DrawLitInstanced() {}
 	virtual void DrawSprite() {}
 	virtual void DrawDebug();
 

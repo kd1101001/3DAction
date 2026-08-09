@@ -95,6 +95,17 @@ void BaseScene::Draw()
 	KdShaderManager::Instance().m_StandardShader.EndLit();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+	// インスタンシング描画対象はBeginLitInstanced / EndLitInstancedの間でまとめてDrawする
+	KdShaderManager::Instance().m_StandardShader.BeginLitInstanced();
+	{
+		for (auto& obj : m_objList)
+		{
+			obj->DrawLitInstanced();
+		}
+	}
+	KdShaderManager::Instance().m_StandardShader.EndLitInstanced();
+
+	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 陰影のないオブジェクト(エフェクトなど)はBeginとEndの間にまとめてDrawする
 	KdShaderManager::Instance().m_StandardShader.BeginUnLit();
 	{

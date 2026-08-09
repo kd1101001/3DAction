@@ -79,6 +79,74 @@ bool KdBuffer::Create(UINT bindFlags, UINT bufferSize, D3D11_USAGE bufferUsage, 
 	return true;
 }
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 構造化バッファ(StructuredBuffer)を作成する
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+bool KdBuffer::CreateStructured(UINT elementByteStride, UINT elementCount, D3D11_USAGE bufferUsage, const D3D11_SUBRESOURCE_DATA* initData)
+{
+	Release();
+
+	//--------------------------------
+	// ① バッファ本体(ID3D11Buffer)を作成
+	//--------------------------------
+	D3D11_BUFFER_DESC desc = {};
+
+	// 構造化バッファはシェーダーから「読み取り」するために使うので BIND_SHADER_RESOURCE
+	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+
+	// バッファ全体のサイズ = (1要素のバイト数) × (要素数)
+	// 例：float4x4(64byte) × 3000本 = 192000byte
+	desc.ByteWidth = elementByteStride * elementCount;
+
+	// ここが構造化バッファの本質：
+	// MiscFlagsに D3D11_RESOURCE_MISC_BUFFER_STRUCTURED を立てることで
+	// 「このバッファは構造体の配列である」とGPUに教える
+	desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+
+	// 1要素分のバイトサイズ。HLSL側の StructuredBuffer<float4x4> なら 64 になる
+	desc.StructureByteStride = elementByteStride;
+
+	desc.Usage = bufferUsage;
+
+	// DYNAMICを指定した場合、CPUからMap/Unmapで書き換え可能にする
+	// (毎フレーム敵のボーン行列を書き込みたいので、基本的にDYNAMICを使う想定)
+	desc.CPUAccessFlags = (bufferUsage == D3D11_USAGE_DYNAMIC) ? D3D11_CPU_ACCESS_WRITE : 0;
+
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateBuffer(&desc, initData, &m_pBuffer)))
+	{
+		assert(0 && "構造化バッファ作成失敗(Buffer)");
+		return false;
+	}
+
+	//--------------------------------
+	// ② シェーダーから読むための「窓口」= SRV(ShaderResourceView) を作成
+	//--------------------------------
+	// ID3D11Bufferを作っただけでは、頂点シェーダーからは直接読めない。
+	// 「このバッファをこういう解釈で読んでいいよ」という説明書のようなものがSRV。
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+
+	// 構造化バッファの場合、フォーマットは「不明(UNKNOWN)」でよい
+	// (要素の中身の解釈はHLSL側の StructuredBuffer<型> の型情報が使われるため)
+	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
+
+	// BUFFEREX = 拡張版バッファビュー。構造化バッファではこちらを使う
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFEREX;
+
+	// バッファ内に何要素分のデータが入っているか
+	srvDesc.BufferEx.NumElements = elementCount;
+
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateShaderResourceView(m_pBuffer, &srvDesc, &m_pSRV)))
+	{
+		assert(0 && "構造化バッファSRV作成失敗(Buffer)");
+		return false;
+	}
+
+	m_bufUsage = bufferUsage;
+	m_bufSize = desc.ByteWidth;
+
+	return true;
+}
+
 void KdBuffer::WriteData(const void* pSrcData, UINT size)
 {
 	// 動的バッファの場合

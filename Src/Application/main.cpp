@@ -352,9 +352,19 @@ void Application::Release()
 {
 	KdInputManager::Instance().Release();
 
+	MapEditor::Instance().GuiRelease();
+
+	SceneManager::Instance().Release();
+
+	KdEffekseerManager::GetInstance().Release();
+
 	KdShaderManager::Instance().Release();
 
 	KdAudioManager::Instance().Release();
+
+	KdFontManager::Instance().Release();
+
+	KdAssets::Instance().Release();
 
 	KdDirect3D::Instance().Release();
 

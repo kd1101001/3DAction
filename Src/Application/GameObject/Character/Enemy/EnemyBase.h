@@ -14,7 +14,7 @@ public:
 	virtual void Init()			override;
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
-	virtual void DrawLit()		override;
+	//virtual void DrawLit()		override;
 	virtual void OnHit()		override;
 	virtual void SetPos(const Math::Vector3& _pos)override
 	{

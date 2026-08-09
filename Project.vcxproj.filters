@@ -157,6 +157,9 @@
     <Filter Include="Src\Application\Action\Hit\LightKnockBack">
       <UniqueIdentifier>{dc570edc-296c-499d-8274-cdacd30756e4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\EnemyManager">
+      <UniqueIdentifier>{6c6da0b5-0a0c-464c-9bfb-7eeb31133721}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -396,6 +399,9 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
       <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -602,6 +608,9 @@
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
       <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Framework\Shader\inc_KdCommon.hlsli">
@@ -652,6 +661,9 @@
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_UnLit.hlsl">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_Instanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
   </ItemGroup>

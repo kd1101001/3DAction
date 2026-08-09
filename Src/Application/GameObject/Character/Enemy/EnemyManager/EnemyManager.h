@@ -1,0 +1,62 @@
+﻿#pragma once
+
+// ============================================================================
+// EnemyManager (骨子)
+//
+// ★注意: 敵クラス本体(Enemy)はまだプロジェクトに存在しない前提のため、
+// 　　　　ここでは「敵オブジェクトがKdModelWorkとワールド行列を提供してくれる」
+// 　　　　という最低限のインターフェースだけを仮定して書いています。
+// 　　　　実際の敵クラスの中身(AI・攻撃・当たり判定など)は含めていません。
+// 　　　　Enemyクラスができたら、下記の「仮のインターフェース」部分を
+// 　　　　実際のEnemyクラスの型・メンバに置き換えてください。
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// ★仮のインターフェース: 敵クラスに最低限期待する形
+//
+// 実際のEnemyクラスがこのメンバを持っていれば、下のEnemyManagerはそのまま使えます。
+//   ・KdModelWork& GetModelWork()  … 描画・アニメーション用のモデルワーク
+//   ・const Math::Matrix& GetMatrix() … KdGameObjectが標準で持っているワールド行列(そのまま使える)
+// ----------------------------------------------------------------------------
+
+class EvilSpirit;
+class Player;
+
+class EnemyManager : public KdGameObject
+{
+public:
+
+	EnemyManager() {}
+	~EnemyManager() {}
+
+	void Init()			override;
+
+	// インスタンシング描画専用のDraw
+	// BaseScene::Draw()内、BeginLitInstanced()/EndLitInstanced()の間で呼ばれる
+	void DrawLitInstanced() override;
+
+	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
+	void AddEnemy(const std::shared_ptr<EvilSpirit>& enemy) { m_enemyList.push_back(enemy); }
+
+	// プレイヤーのポインタを取得する
+	void SetPlayer(const std::shared_ptr<Player>& _wpPlayer) { m_wpPlayer = _wpPlayer; }
+
+	// -----------------------------------
+	// 
+	// 取得
+	// 
+	// -----------------------------------
+
+	// 敵のリストを取得
+	const std::vector<std::shared_ptr<EvilSpirit>>& GetEnemyList()const { return m_enemyList; }
+
+private:
+
+	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
+	std::vector<std::shared_ptr<EvilSpirit>> m_enemyList = {};
+
+	// プレイヤーのポインタ取得用変数
+	std::weak_ptr<Player> m_wpPlayer = {};
+
+	std::shared_ptr<KdModelWork> m_spModel = nullptr;
+};

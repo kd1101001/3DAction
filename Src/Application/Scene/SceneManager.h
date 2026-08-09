@@ -22,6 +22,12 @@ public :
 	void DrawSprite();
 	void DrawDebug();
 
+	// 現在のシーンを明示的に解放する
+	void Release()
+	{
+		m_currentScene = nullptr;
+	}
+
 	// 次のシーンをセット (次のフレームから切り替わる)
 	void SetNextScene(SceneType _nextScene)
 	{
