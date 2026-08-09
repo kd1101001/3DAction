@@ -18,6 +18,7 @@ void EnemyBase::Init()
 	m_pos.y = 1.0f;
 
 	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
+	ASSET_MGR.LoadJson("EnemyData", m_json);
 }
 
 void EnemyBase::Update()
@@ -52,10 +53,16 @@ void EnemyBase::Update()
 	}
 
 	// ====================================================
-	// アニメーション更新処理：ノードの行列処理
+	// アニメーション更新(このプロジェクトで最も重い処理の一つ)は
+	// LODによって間引かれたフレームだけスキップする。
+	// スキップしたフレームは、直前のポーズがそのまま維持される
+	// (遠くの敵なので見た目上ほぼ気にならない)
 	// ====================================================
-	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
-	m_spModel->CalcNodeMatrices();
+	if (m_isDoFullUpdateThisFrame)
+	{
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_spModel->CalcNodeMatrices();
+	}
 
 	// 座標処理
 	m_pos.y -= m_gravity;
@@ -139,6 +146,16 @@ void EnemyBase::PostUpdate()
 				m_spKnockBack->SetExpired(true);
 			}
 		}
+	}
+
+	// ====================================================
+	// 
+	// Farランクかつ間引き対象フレームなら、押し返し判定自体を省略する
+	// 
+	// ====================================================
+	if (m_lodTier == LodTier::Far && !m_isDoFullUpdateThisFrame)
+	{
+		return;
 	}
 
 	// ====================================================
@@ -238,7 +255,23 @@ void EnemyBase::OnHit()
 
 void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 {
+	nlohmann::json frame = m_json["ProcessFrame"];
 
+	if (_distSqFromPlayer < m_MidDistSq)
+	{
+		m_lodTier = LodTier::Near;
+		m_isDoFullUpdateThisFrame = true;
+	}
+	else if (_distSqFromPlayer < m_FarDistSq)
+	{
+		m_lodTier = LodTier::Mid;
+		m_isDoFullUpdateThisFrame = (_frameCount % frame["Mid"]) == 0;
+	}
+	else
+	{
+		m_lodTier = LodTier::Far;
+		m_isDoFullUpdateThisFrame = (_frameCount % frame["Far"]) == 0;
+	}
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)

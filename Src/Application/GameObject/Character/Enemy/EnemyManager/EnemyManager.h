@@ -30,6 +30,7 @@ public:
 	~EnemyManager() {}
 
 	void Init()			override;
+	void PreUpdate()	override;
 
 	// インスタンシング描画専用のDraw
 	// BaseScene::Draw()内、BeginLitInstanced()/EndLitInstanced()の間で呼ばれる

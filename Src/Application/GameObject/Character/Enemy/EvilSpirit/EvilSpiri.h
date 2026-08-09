@@ -31,16 +31,29 @@ public:
 		return m_spModel;
 	}
 
+	void SetIsLeader(bool isLeader) { m_isLeader = isLeader; }
+	bool IsLeader() const { return m_isLeader; }
+	void SetLeader(const std::shared_ptr<EvilSpirit>& leader) { m_wpLeader = leader; }
+	void SetFormationOffset(const Math::Vector3& offset) { m_formationOffset = offset; }
+
+
 	void ChaseTarget();
 
 	std::shared_ptr<KdModelWork>GetModelWork() { return m_spModel; }
 
 private:
 
+	// リーダーを中心とした簡易追従(索敵・当たり判定回避なし)
+	void FollowLeader();
+
+
+	bool m_isLeader = false;
+	std::weak_ptr<EvilSpirit> m_wpLeader;
+	Math::Vector3 m_formationOffset = {};
+
+
 	// 探索範囲カウント
 	int m_searchRangeCnt = 0;
-
-	
 
 	const float m_MoveSpeed = 0.1f;
 
