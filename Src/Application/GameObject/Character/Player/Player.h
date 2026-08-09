@@ -30,13 +30,26 @@ public:
 
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
+	// 前方方向の取得
+	inline const Math::Vector3& GetForWardDir()const { return m_mWorld.Forward(); }
+
+	// 攻撃のタイプ
 	int GetAttackType()const;
+
+	// 攻撃の回数（コンボ数）
+	int GetAttackCnt()const { return m_attackCnt; }
+
+	// 最後の攻撃か
+	bool GetLastCombo()const;
+
+	// 攻撃が生成されているか
 	bool GetAttack()const;
 
 private:
 
+	void AttackControl();
 	void UpdateAttack();
-	void UpdateAttackAnimation();
+	void UpdateAttackAnimation(const nlohmann::json _attackJson);
 	void UpdateRotateDir();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
@@ -88,8 +101,10 @@ private:
 
 	// 攻撃パスのjson
 	nlohmann::json m_atkJson = {};
-	// 弱攻撃の回数
-	int m_lightAttackCnt = 0;
+	// 攻撃の回数
+	int m_attackCnt = 0;
+	// 攻撃の回数最大値
+	const int m_AttackCntMax = 2;
 
 	// キーフラグ
 	bool m_isKey = false;

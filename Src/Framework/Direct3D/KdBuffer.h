@@ -26,6 +26,11 @@ public:
 	// バッファのサイズを取得
 	UINT					GetBufferSize() const { return m_bufSize; }
 
+	// 構造化バッファ用のSRV(ShaderResourceView)を取得
+	// SRV = シェーダーから「読み取り専用」でアクセスするための入り口。
+	// VSSetShaderResources() / PSSetShaderResources() にはこのSRVを渡す。
+	ID3D11ShaderResourceView* const* GetSRVAddress() const { return &m_pSRV; }
+
 	//=================================================
 	//
 	// 作成・解放
@@ -39,10 +44,27 @@ public:
 	// ・initData		… 作成時に書き込むデータ nullptrだと何も書き込まない
 	bool Create(UINT bindFlags, UINT bufferSize, D3D11_USAGE bufferUsage, const D3D11_SUBRESOURCE_DATA* initData);
 	
+	// 構造化バッファ(StructuredBuffer)を作成する専用関数
+	//
+	// ・elementByteStride	… 配列1要素分のバイトサイズ (例：float4x4なら64)
+	// ・elementCount		… 要素数 (例：ボーン300本×10体 なら 3000)
+	// ・bufferUsage		… D3D11_USAGE_DYNAMIC を指定すると毎フレームMap/Unmapで書き換え可能になる
+	// ・initData			… 初期データ(nullptr可)
+	//
+	// 通常のCreate()と違い、
+	//  ・BindFlags は常に D3D11_BIND_SHADER_RESOURCE 固定
+	//  ・MiscFlags に D3D11_RESOURCE_MISC_BUFFER_STRUCTURED を立てる
+	//  ・StructureByteStride に要素サイズを指定する
+	//  ・作成後、追加で ShaderResourceView(SRV) も生成する
+	// という点が異なる。
+	bool CreateStructured(UINT elementByteStride, UINT elementCount, D3D11_USAGE bufferUsage, const D3D11_SUBRESOURCE_DATA* initData);
+
+
 	// 解放
 	void Release()
 	{
 		KdSafeRelease(m_pBuffer);
+		KdSafeRelease(m_pSRV);
 		m_bufSize = 0;
 		m_bufUsage = D3D11_USAGE_DEFAULT;
 	}
@@ -85,6 +107,10 @@ protected:
 
 	// バッファ本体
 	ID3D11Buffer*		m_pBuffer = nullptr;
+
+	// 構造化バッファをシェーダーから読むためのSRV
+	// 通常のCreate()(頂点バッファ・インデックスバッファ・定数バッファ)では使わないのでnullptrのまま
+	ID3D11ShaderResourceView* m_pSRV = nullptr;
 
 	// バッファのサイズ(byte)
 	UINT				m_bufSize = 0;

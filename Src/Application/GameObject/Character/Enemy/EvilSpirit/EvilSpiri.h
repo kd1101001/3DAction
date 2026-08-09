@@ -21,20 +21,26 @@ public:
 		m_spModel = _spModel;
 	}
 
+	std::shared_ptr<KdModelWork> GetModelWork()const
+	{
+		if (!m_spModel)
+		{
+			assert("モデルがありません！");
+		}
+
+		return m_spModel;
+	}
+
 	void ChaseTarget();
 
+	std::shared_ptr<KdModelWork>GetModelWork() { return m_spModel; }
+
 private:
-
-	void UpdateRotate();
-
-	// 方向ベクトル
-	Math::Vector3 m_dir = {};
 
 	// 探索範囲カウント
 	int m_searchRangeCnt = 0;
 
-	// 回転角度Y
-	float m_angle = 0.0f;
+	
 
 	const float m_MoveSpeed = 0.1f;
 

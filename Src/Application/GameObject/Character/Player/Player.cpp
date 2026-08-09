@@ -37,11 +37,22 @@ void Player::Update()
 	{
 		if (m_isAttack)
 		{
-			if (m_isAttackNext && m_lightAttackCnt < m_atkJson["Path"].size() && !m_spAttack)
+			const nlohmann::json& atkTypeJson =
+				(m_attackType == Attack::AttackType::light) ? m_atkJson["Light"] : m_atkJson["Heavy"];
+
+
+			if (m_isAttackNext && m_attackCnt < atkTypeJson["Path"].size() && !m_spAttack)
 			{
 				m_isAttackNext = false;
 
-				UpdateAttackAnimation();
+				if (m_attackType == Attack::AttackType::light)
+				{
+					UpdateAttackAnimation(m_atkJson["Light"]);
+				}
+				else if (m_attackType == Attack::AttackType::heavy)
+				{
+					UpdateAttackAnimation(m_atkJson["Heavy"]);
+				}
 			}
 			else
 			{
@@ -49,7 +60,7 @@ void Player::Update()
 				{
 					m_isAttack = false;
 					m_isAttackNext = false;
-					m_lightAttackCnt = 0;
+					m_attackCnt = 0;
 					PlayAnimation("Idle", true, 5);
 				}
 			}
@@ -266,7 +277,7 @@ void Player::Control()
 			if (m_spAttack)
 			{
 				// 攻撃アニメーションの開始時間に達したら移動方向を設定
-				if (m_animator.GetTime() >= m_atkJson["StartTime"][m_lightAttackCnt])
+				if (m_animator.GetTime() >= m_atkJson["StartTime"][m_attackCnt])
 				{
 					// 攻撃中の移動方向を設定
 					m_moveDir = m_mWorld.Forward();
@@ -302,13 +313,26 @@ int Player::GetAttackType() const
 	return m_attackType;
 }
 
+bool Player::GetLastCombo() const
+{
+	// 最後の攻撃の時（３回目）
+	if (m_attackCnt >= m_AttackCntMax)
+	{
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+
 bool Player::GetAttack() const
 {
 	if (m_spAttack)return true;
 	return false;
 }
 
-void Player::UpdateAttack()
+void Player::AttackControl()
 {
 	if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
 	{
@@ -318,7 +342,9 @@ void Player::UpdateAttack()
 			{
 				if (m_attackCoolTime <= 0)
 				{
-					UpdateAttackAnimation();
+					// 攻撃タイプの設定（弱）
+					m_attackType = Attack::light;
+					UpdateAttackAnimation(m_atkJson["Light"]);
 				}
 			}
 			else
@@ -327,10 +353,44 @@ void Player::UpdateAttack()
 				{
 					if (!m_isAttackNext)
 					{
+						// 攻撃タイプの設定（弱）
+						m_attackType = Attack::light;
 						// 攻撃中に次の攻撃をする
 						m_isAttackNext = true;
 						// 攻撃回数を増やす
-						++m_lightAttackCnt;
+						++m_attackCnt;
+					}
+				}
+			}
+
+			m_isKey = true;
+		}
+	}
+	else if (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
+	{
+		if (!m_isKey)
+		{
+			if (!m_isAttack)
+			{
+				if (m_attackCoolTime <= 0)
+				{
+					// 攻撃タイプの設定（強）
+					m_attackType = Attack::heavy;
+					UpdateAttackAnimation(m_atkJson["Heavy"]);
+				}
+			}
+			else
+			{
+				if (m_spAttack)
+				{
+					if (!m_isAttackNext)
+					{
+						// 攻撃タイプの設定（強）
+						m_attackType = Attack::heavy;
+						// 攻撃中に次の攻撃をする
+						m_isAttackNext = true;
+						// 攻撃回数を増やす
+						++m_attackCnt;
 					}
 				}
 			}
@@ -342,26 +402,18 @@ void Player::UpdateAttack()
 	{
 		m_isKey = false;
 	}
-	if (GetAsyncKeyState(VK_RBUTTON) & 0x8000)
+}
+
+void Player::UpdateAttack()
+{
+	// 上限値を設定
+	if (m_attackCnt >= 2)
 	{
-		if (m_attackCoolTime <= 0)
-		{
-			if (!m_spAttack)
-			{
-				// 座標の算術
-				Math::Vector3 targetPos = m_pos + m_mWorld.Forward();
-				m_attackType = Attack::heavy;
-
-				// 攻撃の生成
-				m_spAttack = std::make_shared<Attack>();
-				m_spAttack->Init();
-				m_spAttack->SetType((Attack::AttackType)m_attackType);
-				m_spAttack->SetPlayerPos(m_pos);
-
-				// クールタイムをセットする
-				m_attackCoolTime = m_AttackCoolTimeMax;
-			}
-		}
+		m_attackCnt = 2;
+	}
+	else
+	{
+		AttackControl();
 	}
 
 	if (m_spAttack)
@@ -385,16 +437,16 @@ void Player::UpdateAttack()
 	}
 }
 
-void Player::UpdateAttackAnimation()
+void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 {
-	m_attackType = Attack::light;
-
 	// 攻撃の生成
 	m_spAttack = std::make_shared<Attack>();
 	m_spAttack->Init();
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
-	m_spAttack->SetEnableCnt(m_atkJson["EnableCnt"][m_lightAttackCnt]);
+	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax);
+	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
+	m_spAttack->SetAttackEnableTime(_attackJson["AttackEnableTime"][m_attackCnt]);
 
 	if(!m_wpSword.expired())
 	{
@@ -413,7 +465,7 @@ void Player::UpdateAttackAnimation()
 	m_moveStartSpeed = 0.0f;
 
 	// 攻撃アニメーションの再生
-	PlayAnimation(m_atkJson["Path"][m_lightAttackCnt], false, 5, m_atkJson["StartTime"][m_lightAttackCnt]);
+	PlayAnimation(_attackJson["Path"][m_attackCnt], false, 5, _attackJson["StartTime"][m_attackCnt]);
 }
 
 void Player::UpdateRotateDir()

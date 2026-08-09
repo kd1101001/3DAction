@@ -58,7 +58,7 @@ MapEditor::MapEditor()
 {}
 MapEditor::~MapEditor()
 {
-	GuiRelease();
+	//GuiRelease();
 }
 
 void MapEditor::GuiInit(int w, int h)
@@ -1449,4 +1449,6 @@ void MapEditor::GuiRelease()
 	ImGui_ImplDX11_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();
+
+	m_assetEntries.clear();
 }

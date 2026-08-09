@@ -203,7 +203,7 @@ void KdModelData::Release()
 	m_drawMeshNodeIndices.clear();
 }
 
-bool KdModelData::IsSkinMesh()
+bool KdModelData::IsSkinMesh() const
 {
 	for (auto& node : m_originalNodes)
 	{

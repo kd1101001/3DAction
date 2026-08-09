@@ -346,6 +346,12 @@ void KdDirect3D::Release()
 		if (m_pGISwapChain) m_pGISwapChain->SetFullscreenState(FALSE, 0);
 	}
 
+	if (m_pDeviceContext)
+	{
+		m_pDeviceContext->ClearState();
+		m_pDeviceContext->Flush();
+	}
+
 	KdSafeRelease(m_pGISwapChain);
 	KdSafeRelease(m_pDeviceContext);
 	KdSafeRelease(m_pDevice);

@@ -5,15 +5,19 @@
 #include "../Player/Player.h"
 #include "../../../Action/Attack/Attack.h"
 
-#include "../../../Action/Hit/KnockBack/UpwardKnockBack/UpwardKnockBack.h"
 #include "../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
+#include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
+
+#include "AssetManager.h"
 
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
 	m_pos.y = 1.0f;
+
+	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 }
 
 void EnemyBase::Update()
@@ -25,7 +29,14 @@ void EnemyBase::Update()
 	{
 		if (!m_wpTarget.lock()->GetAttack())
 		{
-			m_isAttackOnce = false;
+			//m_isAttackOnce = false;
+		}
+	}
+	if (m_isHitAttack)
+	{
+		if (m_animator.IsAnimationEnd())
+		{
+			m_isHitAttack = false;
 		}
 	}
 
@@ -47,7 +58,7 @@ void EnemyBase::Update()
 	m_spModel->CalcNodeMatrices();
 
 	// 座標処理
-	m_pos.y -= m_gravity;
+	//m_pos.y -= m_gravity;
 
 	m_gravity += 0.02f;
 
@@ -64,6 +75,7 @@ void EnemyBase::Update()
 
 void EnemyBase::PostUpdate()
 {
+	return;
 	// ====================================================
 	// 当たり判定：レイ
 	// ====================================================
@@ -183,35 +195,34 @@ void EnemyBase::PostUpdate()
 	}
 }
 
-void EnemyBase::DrawLit()
-{
-	if (!m_spModel) return;
-
-	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
-}
+//void EnemyBase::DrawLit()
+//{
+//	if (!m_spModel) return;
+//
+//	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+//}
 
 void EnemyBase::OnHit()
 {
-	if (m_isAttackOnce) return;
+	// プレイヤーが期限切れは早期リターン
+	if (m_wpTarget.expired()) return;
 
-	if (m_wpTarget.lock()->GetAttackType() == Attack::light)
+	m_dir = m_wpTarget.lock()->GetForWardDir();
+	m_dir.Normalize();
+	m_dir *= -1;
+	UpdateRotate();
+
+	if (!m_wpTarget.lock()->GetLastCombo())
 	{
-		ChangeKnockBack(std::make_shared<UpwardKnockBack>());
+		ChangeKnockBack(std::make_shared<LightKnockBack>());
+		PlayAnimation("HitSmall", false, 3);
 	}
 	else
 	{
-		Math::Vector3 pos = {};
-		if (!m_wpTarget.expired())
-		{
-			pos = m_wpTarget.lock()->GetPos();
-		}
-
-		auto spHeavy = std::make_shared<HeavyKnockBack>();
-		spHeavy->SetAttackPos(pos);
-		ChangeKnockBack(spHeavy);
+		ChangeKnockBack(std::make_shared<HeavyKnockBack>());
 	}
 
-	m_isAttackOnce = true;
+	m_isHitAttack = true;
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
@@ -222,7 +233,90 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	}
 	m_spKnockBack = _newKnockBack;
 	m_spKnockBack->SetPos(m_pos);
+
+	if (!m_wpTarget.expired())
+	{
+		m_spKnockBack->SetPlayerPos(m_wpTarget.lock()->GetPos());
+		m_spKnockBack->SetPlayerForWardDir(m_wpTarget.lock()->GetForWardDir());
+
+		// 数値設定用変数
+		float speed = 0.0f, add = 0.0f, max = 0.0f;
+		// 攻撃の回数（コンボ数）
+		int _cnt = m_wpTarget.lock()->GetAttackCnt();
+		// 攻撃データ変数
+		nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
+
+		if (m_wpTarget.lock()->GetAttackType() == Attack::AttackType::light)
+		{
+			nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
+		}
+		else
+		{
+			nlohmann::json _json = m_attackJson["Heavy"]["KnockBack"];
+		}
+		speed = _json["Init"][_cnt];
+		add = _json["Add"][_cnt];
+		max = _json["Max"][_cnt];
+
+		m_spKnockBack->SetSpeed(speed, add, max);
+	}
+
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
 
 	m_gravity = 0.0f;
+}
+
+void EnemyBase::UpdateRotate()
+{
+	// 向きたい方向
+	Math::Vector3 toDir = m_dir;
+
+	// 方向ベクトルがゼロベクトルの場合は回転処理を行わない
+	if (m_dir == Math::Vector3::Zero)
+	{
+		return;
+	}
+
+	// 内積を求める（ここから！）
+	float dot = m_mWorld.Forward().Dot(toDir);
+	//	  ↑cos（なす角）
+
+	// 角度を出す（ラジアン角）
+	float angle = acos(dot);
+
+	angle = DirectX::XMConvertToDegrees(angle);
+
+	// 求めた角度が少しでもあるなら
+	if (angle >= 0.1)
+	{
+		if (angle > 8)
+		{
+			// 回転角度の上限を設定
+			angle = 8;
+		}
+
+		// 外積：２つのベクトルに対し垂直なベクトルを算出
+		Math::Vector3 cross = m_mWorld.Forward().Cross(toDir);
+
+		if (cross.y >= 0)
+		{
+			// 外積が上を向いている
+			m_angle += angle;
+			if (m_angle > 360)
+			{
+				m_angle -= 360;
+			}
+		}
+		else
+		{
+			// 外積が下を向いている
+			m_angle -= angle;
+			if (m_angle < -360)
+			{
+				m_angle += 360;
+			}
+		}
+	}
+
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
 }

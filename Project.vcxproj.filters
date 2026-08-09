@@ -145,9 +145,6 @@
     <Filter Include="Src\Application\Action\Hit\KnockBack\KnockBackBase">
       <UniqueIdentifier>{ae5dd07d-58bc-4092-bc64-56b527b67325}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack">
-      <UniqueIdentifier>{5e251d3f-1650-4247-aae7-42e3c65d704b}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack">
       <UniqueIdentifier>{91c580aa-bde9-4e56-8294-816ff30958dc}</UniqueIdentifier>
     </Filter>
@@ -156,6 +153,12 @@
     </Filter>
     <Filter Include="Src\Application\GameObject\Environment\Sky">
       <UniqueIdentifier>{3f45b4d9-f423-40c5-a6cf-9b803546e6be}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Hit\LightKnockBack">
+      <UniqueIdentifier>{dc570edc-296c-499d-8274-cdacd30756e4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\EnemyManager">
+      <UniqueIdentifier>{6c6da0b5-0a0c-464c-9bfb-7eeb31133721}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -381,9 +384,6 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.h">
       <Filter>Src\Application\Action\Hit\KnockBack\KnockBackBase</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack\UpwardKnockBack.h">
-      <Filter>Src\Application\Action\Hit\KnockBack\UpwardKnockBack</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h">
       <Filter>Src\Application\Action\Hit\KnockBack</Filter>
     </ClInclude>
@@ -395,6 +395,12 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
+      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -590,9 +596,6 @@
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.cpp">
       <Filter>Src\Application\Action\Hit\KnockBack\KnockBackBase</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Action\Hit\KnockBack\UpwardKnockBack\UpwardKnockBack.cpp">
-      <Filter>Src\Application\Action\Hit\KnockBack\UpwardKnockBack</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.cpp">
       <Filter>Src\Application\Action\Hit\KnockBack</Filter>
     </ClCompile>
@@ -601,6 +604,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
+      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -652,6 +661,9 @@
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_UnLit.hlsl">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_Instanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
   </ItemGroup>

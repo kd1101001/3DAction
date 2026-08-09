@@ -32,6 +32,13 @@ public:
 		m_wpSword = _sword;
 	}
 
+	// 攻撃回数（コンボ数）の設定
+	void SetAttackCnt(const int _attackCnt, const int _attackCntMax)
+	{
+		m_attackCnt = _attackCnt;
+		m_attackCntMax = _attackCntMax;
+	}
+
 	void SetSwordPos(const Math::Vector3& _swordPos)
 	{
 		m_pos = _swordPos;
@@ -40,6 +47,11 @@ public:
 	void SetEnableCnt(const int _cnt)
 	{
 		m_enableCnt = _cnt;
+	}
+
+	void SetAttackEnableTime(const int _time)
+	{
+		m_attackEnableTime = _time;
 	}
 
 	bool IsExpired()const { return m_isExpired; }
@@ -66,8 +78,15 @@ private:
 	// 半径の設定
 	float m_radius = 1.0f;
 
+	// 攻撃の回数（コンボ数）
+	int m_attackCnt = 0;
+	// 攻撃の回数（コンボ最大数）
+	int m_attackCntMax = 0;
+
 	// 攻撃有効時間
 	int m_enableCnt = 0;
+	// 攻撃有効時間の初期値
+	int m_attackEnableTime = 0;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;
