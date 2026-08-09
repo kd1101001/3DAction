@@ -55,6 +55,21 @@ void SceneManager::AddObject(const std::shared_ptr<KdGameObject>& _obj)
 	m_currentScene->AddObject(_obj);
 }
 
+const std::vector<std::shared_ptr<KdGameObject>>& SceneManager::GetGroundObjList()
+{
+	return m_currentScene->GetGroundObjList();
+}
+
+const std::vector<std::shared_ptr<KdGameObject>>& SceneManager::GetBumpObjList()
+{
+	return m_currentScene->GetBumpObjList();
+}
+
+const std::vector<std::shared_ptr<KdGameObject>>& SceneManager::GetDamageObjList()
+{
+	return m_currentScene->GetDamageObjList();
+}
+
 void SceneManager::ChangeScene(SceneType _sceneType)
 {
 	// 次のシーンを作成し、現在のシーンにする

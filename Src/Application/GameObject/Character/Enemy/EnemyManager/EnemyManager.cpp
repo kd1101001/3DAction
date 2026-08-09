@@ -8,7 +8,7 @@
 
 void EnemyManager::Init()
 {
-	for (int i = 0;i < 5;++i)
+	for (int i = 0;i < 100;++i)
 	{
 		Math::Vector3 pos = { (float)i,0,0 };
 

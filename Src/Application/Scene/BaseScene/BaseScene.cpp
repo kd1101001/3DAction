@@ -23,6 +23,11 @@ void BaseScene::PreUpdate()
 
 	// ↑の後には有効なオブジェクトだけのリストになっている
 
+
+	// 当たり判定用キャッシュを一回だけ構築する
+	RebuildCollisionCache();
+
+
 	for (auto& obj : m_objList)
 	{
 		obj->PreUpdate();
@@ -164,4 +169,32 @@ void BaseScene::Event()
 void BaseScene::Init()
 {
 	// 各シーンで必要な内容を実装(オーバーライド)する
+}
+
+void BaseScene::RebuildCollisionCache()
+{
+	// =================================
+	// 
+	// 各リストを空にする
+	// 
+	// =================================
+	m_groundObjList.clear();
+	m_bumpObjList.clear();
+	m_damageObjList.clear();
+
+
+	// =================================
+	// 
+	// オブジェクトリストが持つ
+	// 当たり判定の種類を各リストへ代入する
+	// 
+	// =================================
+	for (auto& obj : m_objList)
+	{
+		UINT type = obj->GetHitType();
+
+		if (type & KdCollider::TypeGround)	{ m_groundObjList.push_back(obj); }
+		if (type & KdCollider::TypeBump)	{ m_bumpObjList.push_back(obj); }
+		if (type & KdCollider::TypeDamage)	{ m_damageObjList.push_back(obj); }
+	}
 }

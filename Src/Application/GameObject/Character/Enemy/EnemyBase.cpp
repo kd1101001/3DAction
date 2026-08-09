@@ -104,7 +104,7 @@ void EnemyBase::PostUpdate()
 	std::list<KdCollider::CollisionResult>retRayList;
 
 	// 全オブジェクトと当たり判定を行う
-	for (auto& obj : SceneManager::Instance().GetObjList())
+	for (auto& obj : SceneManager::Instance().GetGroundObjList())
 	{
 		// レイと当たり判定！！
 		obj->Intersects(ray, &retRayList);
@@ -160,7 +160,7 @@ void EnemyBase::PostUpdate()
 	// ====================================================
 	// スフィアに当たったオブジェクト情報を格納するリスト
 	retRayList = {};
-	for (auto& obj : SceneManager::Instance().GetObjList())
+	for (auto& obj : SceneManager::Instance().GetBumpObjList())
 	{
 		// 自分自身は除外する
 		if (obj.get() == this) continue;

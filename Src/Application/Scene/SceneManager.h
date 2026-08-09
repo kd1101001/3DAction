@@ -40,6 +40,11 @@ public :
 	// 現在のシーンにオブジェクトを追加
 	void AddObject(const std::shared_ptr<KdGameObject>& _obj);
 
+	// 当たり判定を種類別リストを取得
+	const std::vector<std::shared_ptr<KdGameObject>>& GetGroundObjList();
+	const std::vector<std::shared_ptr<KdGameObject>>& GetBumpObjList();
+	const std::vector<std::shared_ptr<KdGameObject>>& GetDamageObjList();
+
 private :
 
 	// マネージャーの初期化

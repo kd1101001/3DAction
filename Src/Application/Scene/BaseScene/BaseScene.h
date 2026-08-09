@@ -28,12 +28,25 @@ public :
 		m_objList.push_back(_obj);
 	}
 
+	// 種類別にフィルタリング済みのリストを取得
+	const std::vector<std::shared_ptr<KdGameObject>>& GetGroundObjList()const { return m_groundObjList; }
+	const std::vector<std::shared_ptr<KdGameObject>>& GetBumpObjList()const { return m_bumpObjList; }
+	const std::vector<std::shared_ptr<KdGameObject>>& GetDamageObjList()const { return m_damageObjList; }
+
 protected :
 
 	// 継承先シーンで必要ならオーバーライドする
 	virtual void Event();
 	virtual void Init();
 
+	// m_objListを一回だけ走査し、種類別リストを構築する
+	void RebuildCollisionCache();
+
 	// 全オブジェクトのアドレスをリストで管理
 	std::list<std::shared_ptr<KdGameObject>> m_objList;
+
+	// 当たり判定用キャッシュ
+	std::vector<std::shared_ptr<KdGameObject>> m_groundObjList	= {};	// TypeGroundを持つオブジェクト
+	std::vector<std::shared_ptr<KdGameObject>> m_bumpObjList	= {};	// TypeBumpを持つオブジェクト
+	std::vector<std::shared_ptr<KdGameObject>> m_damageObjList	= {};	// TypeDamageを持つオブジェクト
 };

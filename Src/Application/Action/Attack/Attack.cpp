@@ -61,7 +61,7 @@ void Attack::PostUpdate()
 	// ====================================================
 	// 全オブジェクトとの当たり判定
 	// ====================================================
-	for (auto& obj : SceneManager::Instance().GetObjList())
+	for (auto& obj : SceneManager::Instance().GetDamageObjList())
 	{
 		// 当たり判定
 		if (obj->Intersects(sphere, nullptr))
