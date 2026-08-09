@@ -70,6 +70,11 @@ const std::vector<std::shared_ptr<KdGameObject>>& SceneManager::GetDamageObjList
 	return m_currentScene->GetDamageObjList();
 }
 
+void SceneManager::GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<std::weak_ptr<KdGameObject>>& outList)
+{
+	m_currentScene->GetNearbyBumpObjList(pos, outList);
+}
+
 void SceneManager::ChangeScene(SceneType _sceneType)
 {
 	// 次のシーンを作成し、現在のシーンにする

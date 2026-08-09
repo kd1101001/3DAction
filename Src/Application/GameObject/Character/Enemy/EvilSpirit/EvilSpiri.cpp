@@ -14,7 +14,7 @@ void EvilSpirit::Init()
 
 	m_pCollider = std::make_unique<KdCollider>();
 	//m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
-	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, 1.0f, m_hitType);
+	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
@@ -52,7 +52,10 @@ void EvilSpirit::SetDir(const Math::Vector3& _dir)
 
 void EvilSpirit::ChaseTarget()
 {
-	if (m_isHitAttack) return; 
+	if (m_isHitAttack) return;
+
+	// 移動フラグの初期化
+	m_isMove = false;
 
 	if (!m_wpTarget.expired())
 	{
@@ -60,7 +63,7 @@ void EvilSpirit::ChaseTarget()
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 
-		const float m_SearchMaxDistance = 10.0f;
+		const float m_SearchMaxDistance = 15.0f;
 
 		if (targetDistance.Length() < m_SearchMaxDistance)
 		{
@@ -70,6 +73,8 @@ void EvilSpirit::ChaseTarget()
 		if (targetDistance.Length() > 2.5f &&
 			targetDistance.Length() < m_SearchMaxDistance)
 		{
+			m_isMove = true;
+
 			if (m_searchRangeCnt <= 0.0f)
 			{
 				// アニメーションの再生

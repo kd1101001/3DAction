@@ -58,7 +58,7 @@ void EnemyBase::Update()
 	m_spModel->CalcNodeMatrices();
 
 	// 座標処理
-	//m_pos.y -= m_gravity;
+	m_pos.y -= m_gravity;
 
 	m_gravity += 0.02f;
 
@@ -75,7 +75,6 @@ void EnemyBase::Update()
 
 void EnemyBase::PostUpdate()
 {
-	return;
 	// ====================================================
 	// 当たり判定：レイ
 	// ====================================================
@@ -147,7 +146,7 @@ void EnemyBase::PostUpdate()
 	// ====================================================
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
-	sphere.m_sphere.Radius = 1.2f;
+	sphere.m_sphere.Radius = m_BumpRadius;
 	sphere.m_type = KdCollider::TypeBump;
 
 	// ====================================================
@@ -156,12 +155,18 @@ void EnemyBase::PostUpdate()
 	//m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
 
 	// ====================================================
-	// 全オブジェクトとの当たり判定
+	// 全オブジェクトではなく、周囲のグリッドから絞り込んだ相手とだけ判定
 	// ====================================================
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
 	// スフィアに当たったオブジェクト情報を格納するリスト
 	retRayList = {};
-	for (auto& obj : SceneManager::Instance().GetBumpObjList())
+	for (auto& wpObj : m_nearByBumpCache)
 	{
+		// 相手が既に消滅していればlock()はnullptrを返す)
+		std::shared_ptr<KdGameObject> obj = wpObj.lock();
+		if (!obj) { continue; }
+
 		// 自分自身は除外する
 		if (obj.get() == this) continue;
 
@@ -173,6 +178,9 @@ void EnemyBase::PostUpdate()
 		obj->Intersects(sphere, &retRayList);
 	}
 
+	// 無駄なメモリを保持しないため
+	m_nearByBumpCache.clear();
+
 	for (auto& ret : retRayList)
 	{
 		// めり込んでいない場合、敵同士の当たり判定をしない
@@ -182,6 +190,9 @@ void EnemyBase::PostUpdate()
 			// 以下の処理をスキップ
 			continue;
 		}
+
+		// 静止中の敵は押し返しをしない
+		if (!m_isMove) continue;
 
 		ret.m_hitDir.y = 0;
 		ret.m_hitDir.Normalize();
@@ -223,6 +234,11 @@ void EnemyBase::OnHit()
 	}
 
 	m_isHitAttack = true;
+}
+
+void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
+{
+
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)

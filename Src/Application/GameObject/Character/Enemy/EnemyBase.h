@@ -21,6 +21,9 @@ public:
 		m_pos = _pos;
 	}
 
+	// プレイヤーとの距離からLOD(更新頻度)を決定する
+	void UpdateLod(const float _distSqFromPlayer, const int _frameCount);
+
 	void SetTarget(const std::shared_ptr<Player>& _target)
 	{
 		m_wpTarget = _target;
@@ -31,12 +34,18 @@ private:
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
 	void UpdateRotate();
+
+	// 敵の当たり判定用の半径
+	static constexpr float m_BumpRadius = 0.5f;
 	
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
 
 	// ターゲット情報
 	std::weak_ptr<Player> m_wpTarget;
+
+	// 一時的に近くの敵を覗き見るだけなので所有しない
+	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};
 
 	// Y軸回転行列
 	Math::Matrix m_rotYMat = Math::Matrix::Identity;
@@ -58,5 +67,8 @@ protected:
 
 	// 攻撃に当たっているか
 	bool m_isHitAttack = false;
+
+	// 動いているか
+	bool m_isMove = false;
 
 };

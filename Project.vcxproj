@@ -283,6 +283,7 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h" />
+    <ClInclude Include="Src\Application\Action\Hit\SpatialGrid\SpatialGrid.h" />
     <ClInclude Include="Src\Application\Editor\MapEditor\ImGuiAppLog.h" />
     <ClInclude Include="Src\Application\Editor\MapEditor\MapEditor.h" />
     <ClInclude Include="Src\Application\Editor\MapObject\MapObject.h" />
