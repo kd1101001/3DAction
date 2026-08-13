@@ -1,5 +1,7 @@
 ﻿#include "EnemyManager.h"
 
+#include <execution>
+
 #include "../EvilSpirit/EvilSpiri.h"
 
 #include "../../Player/Player.h"
@@ -76,6 +78,22 @@ void EnemyManager::PreUpdate()
 		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
 		enemy->UpdateLod(distSq, s_frameCount);
 	}
+
+	// =================================================================
+	// 
+	// マルチスレッド化
+	// -----------------------------------------------------------------
+	// 
+	// 各敵のボーン計算(重い処理)を複数スレッドで分担して同時に行う
+	//  各敵は自分専用のKdModelWork(データが別々)を持っているので、
+	//  同時に書き換えても他の敵のデータと衝突しない
+	// 
+	// =================================================================
+	std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
+		[](std::shared_ptr<EvilSpirit>& enemy)
+		{
+			enemy->UpdateSkeleton();
+		});
 }
 
 void EnemyManager::DrawLitInstanced()

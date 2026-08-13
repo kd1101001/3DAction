@@ -65,18 +65,6 @@ void EnemyBase::Update()
 		}
 	}
 
-	// ====================================================
-	// アニメーション更新(このプロジェクトで最も重い処理の一つ)は
-	// LODによって間引かれたフレームだけスキップする。
-	// スキップしたフレームは、直前のポーズがそのまま維持される
-	// (遠くの敵なので見た目上ほぼ気にならない)
-	// ====================================================
-	if (m_isDoFullUpdateThisFrame)
-	{
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
-		m_spModel->CalcNodeMatrices();
-	}
-
 	// 座標処理
 	m_pos.y -= m_gravity;
 
@@ -318,6 +306,26 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 		m_lodTier = LodTier::Far;
 		m_isDoFullUpdateThisFrame = (_frameCount % frame["Far"]) == 0;
 	}
+}
+
+void EnemyBase::UpdateSkeleton()
+{
+	// ========================================================
+	// 
+	// LODによって間引かれたフレームだけスキップする
+	// スキップしたフレームは、直前のポーズがそのまま維持される
+	// 
+	// ========================================================
+	if (!m_isDoFullUpdateThisFrame) return;
+
+
+	// ========================================================
+	// 
+	// アニメーション更新
+	// 
+	// ========================================================
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)

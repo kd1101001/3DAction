@@ -28,6 +28,9 @@ public:
 		m_wpTarget = _target;
 	}
 
+	// ボーン計算だけを行う
+	void UpdateSkeleton();
+
 private:
 
 protected:
