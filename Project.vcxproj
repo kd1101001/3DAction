@@ -295,7 +295,9 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
+    <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
+    <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h" />
     <ClInclude Include="Src\Application\main.h" />
     <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
@@ -369,7 +371,9 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp" />
     <ClCompile Include="Src\Application\main.cpp" />
     <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\BaseScene.cpp" />
@@ -431,6 +435,36 @@
     <None Include="Src\Framework\Shader\StandardShader\inc_KdStandardShader.hlsli" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_PS.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_VS.hlsl">
+      <FileType>Document</FileType>
+    </None>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Simulate.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Spawn.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_Blur.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>

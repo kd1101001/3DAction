@@ -4,6 +4,8 @@
 
 #include "../../Action/Hit/SpatialGrid/SpatialGrid.h"
 
+#include "../../GameSystem/Particle/GpuParticleManager.h"
+
 void BaseScene::PreUpdate()
 {
 	// Updateの前の更新処理
@@ -120,6 +122,8 @@ void BaseScene::Draw()
 		{
 			obj->DrawEffect();
 		}
+
+		GpuParticleManager::Instance().Draw();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 
@@ -131,6 +135,9 @@ void BaseScene::Draw()
 		{
 			obj->DrawBright();
 		}
+
+		// GPUパーティクルの描画
+		//GpuParticleManager::Instance().Draw();
 	}
 	KdShaderManager::Instance().m_postProcessShader.EndBright();
 }

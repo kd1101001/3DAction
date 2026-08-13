@@ -163,6 +163,12 @@
     <Filter Include="Src\Application\Action\Hit\SpatialGrid">
       <UniqueIdentifier>{c7684954-9805-4787-b881-3ec85ba98449}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem">
+      <UniqueIdentifier>{414e7241-df8c-4b39-ac3a-c489ffda8653}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\Particle">
+      <UniqueIdentifier>{1c781ad2-efef-4944-9ad0-2b8ff2d967fc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -408,6 +414,12 @@
     <ClInclude Include="Src\Application\Action\Hit\SpatialGrid\SpatialGrid.h">
       <Filter>Src\Application\Action\Hit\SpatialGrid</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -617,6 +629,12 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Framework\Shader\inc_KdCommon.hlsli">
@@ -630,6 +648,12 @@
     </None>
     <None Include="Src\Framework\Shader\StandardShader\inc_KdStandardShader.hlsli">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </None>
+    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_VS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </None>
+    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_PS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -671,6 +695,18 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_Instanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Simulate.hlsl">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_VS.hlsl">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_PS.hlsl">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Spawn.hlsl">
+      <Filter>Src\Application\GameSystem\Particle</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

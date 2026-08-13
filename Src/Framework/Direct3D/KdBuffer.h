@@ -59,12 +59,25 @@ public:
 	// という点が異なる。
 	bool CreateStructured(UINT elementByteStride, UINT elementCount, D3D11_USAGE bufferUsage, const D3D11_SUBRESOURCE_DATA* initData);
 
+	// Compute Shaderから読み書きできる構造化バッファ(RWStructuredBuffer)を作成する
+	//
+	// 既存のCreateStructured()との違い:
+	//   ・BindFlagsに D3D11_BIND_UNORDERED_ACCESS も追加する(CSからの書き込みを許可)
+	//   ・UAV(UnorderedAccessView)も同時に作成する
+	//   ・SRVも作成するので、VS/PS側から「読み取り専用」として使うこともできる
+	//     (今回のパーティクルシステムでは、CSからは書き込み、VSからは読み取りに使う)
+	bool CreateStructuredRW(UINT elementByteStride, UINT elementCount, const D3D11_SUBRESOURCE_DATA* initData);
+
+	// UAVのアドレス取得。CSSetUnorderedAccessViews()に渡す
+	ID3D11UnorderedAccessView* const* GetUAVAddress() const { return &m_pUAV; }
+
 
 	// 解放
 	void Release()
 	{
 		KdSafeRelease(m_pBuffer);
 		KdSafeRelease(m_pSRV);
+		KdSafeRelease(m_pUAV);
 		m_bufSize = 0;
 		m_bufUsage = D3D11_USAGE_DEFAULT;
 	}
@@ -117,6 +130,9 @@ protected:
 
 	// バッファの使用法
 	D3D11_USAGE			m_bufUsage = D3D11_USAGE_DEFAULT;
+
+	// Compute Shaderからの読み書き用ビュー
+	ID3D11UnorderedAccessView* m_pUAV = nullptr;
 
 private:
 	// コピー禁止用

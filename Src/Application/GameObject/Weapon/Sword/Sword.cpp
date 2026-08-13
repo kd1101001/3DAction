@@ -4,10 +4,15 @@
 
 #include "../../Character/Player/Player.h"
 
+
+#include "../../../main.h"
+
 void Sword::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
 	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Tachi"));
+
+	m_trail.Init();
 }
 
 void Sword::Update()
@@ -40,6 +45,10 @@ void Sword::Update()
 
 	// 行列の合成
 	m_mWorld = weaponOffset * boneWorldMatrix;
+
+	// 攻撃の有無に関わらず、毎フレーム経過時間を進める
+	// (これが無いと、攻撃が終わった瞬間にトレイルの時間経過が止まってしまう)
+	m_trail.Update(Application::Instance().GetDeltaTime());
 }
 
 void Sword::DrawLit()
@@ -49,6 +58,16 @@ void Sword::DrawLit()
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
 
+void Sword::DrawEffect()
+{
+	const auto& cam = KdShaderManager::Instance().GetCameraCB();
+
+	// Math::Matrix(SimpleMath)はXMMATRIXへ暗黙変換できるため、そのまま乗算できる
+	DirectX::XMMATRIX matVP = cam.mView * cam.mProj;
+
+	m_trail.Draw(matVP);
+}
+
 Math::Vector3 Sword::GetTipPos() const
 {
 	// 柄頭(原点)から剣先方向にオフセットした位置をワールド座標へ変換
@@ -56,4 +75,21 @@ Math::Vector3 Sword::GetTipPos() const
 	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 1.0f };
 
 	return Math::Vector3::Transform(_localTipOffset, m_mWorld);
+}
+
+Math::Vector3 Sword::GetRootPos() const
+{
+	// 柄頭(原点)から剣元方向にオフセットした位置をワールド座標へ変換
+	// ※どのローカル軸が刃の伸びる方向かはモデル依存のため要確認（下記は仮）
+	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 0.0f };
+
+	return Math::Vector3::Transform(_localTipOffset, m_mWorld);
+}
+
+void Sword::AddTrailPoint()
+{
+	DirectX::XMFLOAT3 tip = GetTipPos();
+	DirectX::XMFLOAT3 base = GetRootPos();
+
+	m_trail.AddPoint(tip, base);
 }
