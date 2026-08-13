@@ -25,6 +25,13 @@ public:
 		m_playerForWardDir = _dir;
 	}
 
+	// 攻撃側が計算した方向を直接指定する(以後DicideDir側での上書きをスキップさせる)
+	void SetKnockBackDir(const Math::Vector3& dir)
+	{
+		m_dir = dir;
+		m_isExplicitDir = true;
+	}
+
 	// ノックバック速度の設定
 	void SetSpeed(const float _InitSpeed = 0.0f, const float _speedAdd = 0.0f, const float _speedMax = 0.0f);
 
@@ -47,6 +54,12 @@ protected:
 
 	// プレイヤーの前方方向をセットする
 	Math::Vector3 m_playerForWardDir = {};
+
+	// 方向ベクトル
+	Math::Vector3 m_dir = {};
+
+	// 明示的に方向が指定済みかどうか
+	bool m_isExplicitDir = false;
 
 	// 期限フラグ
 	bool m_isExpired = false;

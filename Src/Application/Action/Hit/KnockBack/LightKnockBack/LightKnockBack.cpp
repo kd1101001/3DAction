@@ -40,6 +40,8 @@ void LightKnockBack::Update()
 
 void LightKnockBack::DicideDir()
 {
+	if (!m_isExplicitDir) return;
+
 	// 方向ベクトルがゼロなら
 	if (m_dir == Math::Vector3::Zero)
 	{

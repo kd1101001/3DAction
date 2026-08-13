@@ -44,16 +44,6 @@ void EvilSpirit::PostUpdate()
 	EnemyBase::PostUpdate();
 }
 
-//void EvilSpirit::OnHit()
-//{
-//	if (m_spKnockBack) return;
-//	
-//	m_spKnockBack = std::make_shared<UpwardKnockBack>();
-////	m_spKnockBack->OnHit(m_pos);
-//	m_spKnockBack->SetPos(m_pos);
-//	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
-//}
-
 void EvilSpirit::SetDir(const Math::Vector3& _dir)
 {
 	m_dir = _dir;
@@ -105,10 +95,7 @@ void EvilSpirit::ChaseTarget()
 			// 1.0に近いほど「ほぼ真正面」、0は「真横」、負は「後ろ」
 			float forwardDot = toTargetDir.Dot(toAlly);
 
-			// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
-			const float kForwardThreshold = 0.8f;   // 約37度以内を「前方」とする
-
-			if (forwardDot > kForwardThreshold)
+			if (forwardDot > m_ForwardThreshold)
 			{
 				isBlockedByAlly = true;
 				break;

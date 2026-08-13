@@ -20,7 +20,4 @@ private:
 
 	void DicideDir();
 
-	// 方向
-	Math::Vector3 m_dir = {};
-
 };

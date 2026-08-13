@@ -223,13 +223,6 @@ void EnemyBase::PostUpdate()
 	}
 }
 
-//void EnemyBase::DrawLit()
-//{
-//	if (!m_spModel) return;
-//
-//	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
-//}
-
 void EnemyBase::OnHit()
 {
 	// プレイヤーが期限切れは早期リターン
@@ -248,6 +241,76 @@ void EnemyBase::OnHit()
 	else
 	{
 		ChangeKnockBack(std::make_shared<HeavyKnockBack>());
+		PlayAnimation("HitSmall", false, 3);
+	}
+
+	m_isHitAttack = true;
+}
+
+void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType)
+{
+	if (m_wpTarget.expired()) return;
+
+	m_dir = m_wpTarget.lock()->GetForWardDir();
+	m_dir.Normalize();
+	m_dir *= -1;
+	UpdateRotate();
+
+	// player->GetLastCombo() / player->GetAttackType() を見に行かず、
+	// 引数でそのまま受け取った確定値を使う
+	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy);
+
+	if (!_isLastCombo)
+	{
+		// ====================================================
+		// 通常ヒットは「怯み」のみ。吹き飛ばさない
+		// ====================================================
+		ChangeKnockBack(std::make_shared<LightKnockBack>());
+		PlayAnimation("HitSmall", false, 3);
+	}
+	else
+	{
+		// ====================================================
+		// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
+		// ====================================================
+		if (isHeavyAttack)
+		{
+			// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
+			auto spKnockBack = std::make_shared<HeavyKnockBack>();
+			ChangeKnockBack(spKnockBack);
+
+			m_gravity = 0.0f;
+			m_gravity -= 0.3f;
+
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				Math::Vector3 upwardDir = _hitDir;
+				upwardDir.y = 0.0f;   // 上方向成分を加えて「少し浮かせる」
+				upwardDir.Normalize();
+				spKnockBack->SetKnockBackDir(upwardDir);
+			}
+
+			PlayAnimation("HitSmall", false, 3);
+		}
+		else
+		{
+			// 軽い攻撃の最終段: 水平にまっすぐ吹き飛ばす
+			auto spKnockBack = std::make_shared<LightKnockBack>();
+			ChangeKnockBack(spKnockBack);
+
+			m_gravity = 0.0f;
+			m_gravity -= 0.15f;
+
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				Math::Vector3 flatDir = _hitDir;
+				flatDir.y = 0.0f;
+				flatDir.Normalize();
+				spKnockBack->SetKnockBackDir(flatDir);
+			}
+
+			PlayAnimation("HitSmall", false, 3);
+		}
 	}
 
 	m_isHitAttack = true;
@@ -311,8 +374,6 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	}
 
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
-
-	m_gravity = 0.0f;
 }
 
 void EnemyBase::UpdateRotate()

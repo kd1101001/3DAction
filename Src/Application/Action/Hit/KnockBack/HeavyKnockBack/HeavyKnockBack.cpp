@@ -39,7 +39,7 @@ void HeavyKnockBack::DicideDir()
 	{
 		// プレイヤーの前方方向へノックバックする
 		m_dir = m_playerForWardDir;
-		m_dir.y = 0.25f;
+		m_dir.y = 0.0f;
 		m_dir.Normalize();
 	}
 }

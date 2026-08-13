@@ -52,6 +52,8 @@ private:
 	static constexpr float m_SlowDownDistance = 1.5f;
 	// 「前方に味方がいて塞がれている」と判定する距離
 	static constexpr float m_BlockCheckRadius = 0.8f;
+	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
+	static constexpr float m_ForwardThreshold = 0.8f;
 
 
 	bool m_isLeader = false;

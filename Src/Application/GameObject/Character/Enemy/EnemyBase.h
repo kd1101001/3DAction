@@ -14,8 +14,8 @@ public:
 	virtual void Init()			override;
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
-	//virtual void DrawLit()		override;
 	virtual void OnHit()		override;
+	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) override;
 	virtual void SetPos(const Math::Vector3& _pos)override
 	{
 		m_pos = _pos;
