@@ -196,7 +196,7 @@ void EnemyBase::PostUpdate()
 	}
 
 	// 無駄なメモリを保持しないため
-	m_nearByBumpCache.clear();
+	//m_nearByBumpCache.clear();
 
 	for (auto& ret : retRayList)
 	{
