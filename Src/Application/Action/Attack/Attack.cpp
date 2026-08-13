@@ -29,7 +29,7 @@ void Attack::Update()
 	// 最後の攻撃の場合
 	if (m_attackCnt >= m_attackCntMax)
 	{
-		m_radius = 1.5f;
+		m_radius = 2.5f;
 	}
 	else
 	{

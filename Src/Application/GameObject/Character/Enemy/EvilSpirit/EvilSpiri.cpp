@@ -22,7 +22,7 @@ void EvilSpirit::Init()
 
 void EvilSpirit::Update()
 {
-	if (!m_spKnockBack)
+	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		// リーダー自身、またはNear(近距離)の敵は通常通り個別にAI・索敵を行う。
 		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
@@ -113,11 +113,8 @@ void EvilSpirit::ChaseTarget()
 		{
 			m_isMove = true;
 
-			if (m_searchRangeCnt <= 0.0f)
-			{
-				// アニメーションの再生
-				PlayAnimation("Run", true, 3);
-			}
+			// アニメーションの再生
+			PlayAnimation("Run", true, 3);
 
 			m_animSpeed = 1.0f;
 

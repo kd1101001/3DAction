@@ -12,7 +12,7 @@ void LightKnockBack::Update()
 	DicideDir();
 
 	// ノックバック速度を増加させる
-	m_knockBackSpeed += m_knockBackSpeedAdd;
+	m_knockBackSpeed += 0.1;
 	
 	// プレイヤーから近いとノックバックが強くなるようにする
 	if (Math::Vector3::Distance(m_playerPos, *m_spPos) < 0.5f)
@@ -32,7 +32,7 @@ void LightKnockBack::Update()
 	// ===============================================
 	// ノックバック速度の最大値を超えると期限が切れる
 	// ===============================================
-	if (m_knockBackSpeed > m_knockBackSpeedMax)
+	if (m_knockBackSpeed > 0.2)
 	{
 		m_isExpired = true;
 	}
