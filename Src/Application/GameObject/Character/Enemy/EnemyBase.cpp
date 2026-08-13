@@ -53,6 +53,19 @@ void EnemyBase::Update()
 	}
 
 	// ====================================================
+	// 
+	// ====================================================
+	if (m_isKnockDown && m_isHitGround)
+	{
+		PlayAnimation("StandUp", false, 3);
+
+		if (m_animator.IsAnimationEnd())
+		{
+			m_isKnockDown = false;
+		}
+	}
+
+	// ====================================================
 	// アニメーション更新(このプロジェクトで最も重い処理の一つ)は
 	// LODによって間引かれたフレームだけスキップする。
 	// スキップしたフレームは、直前のポーズがそのまま維持される
@@ -119,7 +132,7 @@ void EnemyBase::PostUpdate()
 	// レイに当たったリストから一番近いオブジェクトを探す
 	float maxOverLap = 0;
 	Math::Vector3 hitPos;
-	bool isHit = false;
+	m_isHitGround = false;
 
 	for (auto& ret : retRayList)
 	{
@@ -129,11 +142,11 @@ void EnemyBase::PostUpdate()
 			// 更新
 			maxOverLap = ret.m_overlapDistance;
 			hitPos = ret.m_hitPos;
-			isHit = true;
+			m_isHitGround = true;
 		}
 	}
 
-	if (isHit)
+	if (m_isHitGround)
 	{
 		// 当たっていたら当たった座標をプレイヤー座標にセット
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
@@ -141,7 +154,7 @@ void EnemyBase::PostUpdate()
 
 		if (m_spKnockBack)
 		{
-			if (m_spKnockBack->isAction())
+			if (m_spKnockBack->IsAction())
 			{
 				m_spKnockBack->SetExpired(true);
 			}
@@ -196,7 +209,7 @@ void EnemyBase::PostUpdate()
 	}
 
 	// 無駄なメモリを保持しないため
-	m_nearByBumpCache.clear();
+	//m_nearByBumpCache.clear();
 
 	for (auto& ret : retRayList)
 	{
@@ -223,16 +236,8 @@ void EnemyBase::PostUpdate()
 	}
 }
 
-//void EnemyBase::DrawLit()
-//{
-//	if (!m_spModel) return;
-//
-//	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
-//}
-
-void EnemyBase::OnHit()
+void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType)
 {
-	// プレイヤーが期限切れは早期リターン
 	if (m_wpTarget.expired()) return;
 
 	m_dir = m_wpTarget.lock()->GetForWardDir();
@@ -240,14 +245,55 @@ void EnemyBase::OnHit()
 	m_dir *= -1;
 	UpdateRotate();
 
-	if (!m_wpTarget.lock()->GetLastCombo())
+	// player->GetLastCombo() / player->GetAttackType() を見に行かず、
+	// 引数でそのまま受け取った確定値を使う
+	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy);
+
+	if (!_isLastCombo)
 	{
+		// ====================================================
+		// 通常ヒットは「怯み」のみ。吹き飛ばさない
+		// ====================================================
 		ChangeKnockBack(std::make_shared<LightKnockBack>());
 		PlayAnimation("HitSmall", false, 3);
 	}
 	else
 	{
-		ChangeKnockBack(std::make_shared<HeavyKnockBack>());
+		Math::Vector3 hitDir = _hitDir;
+		hitDir.y = 0.0f;
+
+		// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
+		auto spKnockBack = std::make_shared<HeavyKnockBack>();
+
+		m_gravity = 0.0f;
+
+		// ノックダウンした
+		m_isKnockDown = true;
+
+		// ====================================================
+		// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
+		// ====================================================
+		if (isHeavyAttack)
+		{
+			m_gravity -= 0.3f;
+
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				spKnockBack->SetKnockBackDir(hitDir);
+			}
+		}
+		else
+		{
+			m_gravity -= 0.15f;
+
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				spKnockBack->SetKnockBackDir(hitDir);
+			}
+		}
+
+		ChangeKnockBack(spKnockBack);
+		PlayAnimation("HitBig", false, 3);
 	}
 
 	m_isHitAttack = true;
@@ -288,31 +334,20 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 		m_spKnockBack->SetPlayerPos(m_wpTarget.lock()->GetPos());
 		m_spKnockBack->SetPlayerForWardDir(m_wpTarget.lock()->GetForWardDir());
 
-		// 数値設定用変数
-		float speed = 0.0f, add = 0.0f, max = 0.0f;
 		// 攻撃の回数（コンボ数）
 		int _cnt = m_wpTarget.lock()->GetAttackCnt();
-		// 攻撃データ変数
-		nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
 
-		if (m_wpTarget.lock()->GetAttackType() == Attack::AttackType::light)
-		{
-			nlohmann::json _json = m_attackJson["Light"]["KnockBack"];
-		}
-		else
-		{
-			nlohmann::json _json = m_attackJson["Heavy"]["KnockBack"];
-		}
-		speed = _json["Init"][_cnt];
-		add = _json["Add"][_cnt];
-		max = _json["Max"][_cnt];
+		nlohmann::json _json = m_attackJson["Light"]["KnockBackSpeed"][_cnt];
 
-		m_spKnockBack->SetSpeed(speed, add, max);
+		if (m_wpTarget.lock()->GetAttackType() == Attack::AttackType::heavy)
+		{
+			_json = m_attackJson["Heavy"]["KnockBackSpeed"][_cnt];
+		}
+
+		m_spKnockBack->SetSpeed(_json);
 	}
 
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
-
-	m_gravity = 0.0f;
 }
 
 void EnemyBase::UpdateRotate()

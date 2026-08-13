@@ -154,9 +154,6 @@
     <Filter Include="Src\Application\GameObject\Environment\Sky">
       <UniqueIdentifier>{3f45b4d9-f423-40c5-a6cf-9b803546e6be}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\Action\Hit\LightKnockBack">
-      <UniqueIdentifier>{dc570edc-296c-499d-8274-cdacd30756e4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\GameObject\Character\Enemy\EnemyManager">
       <UniqueIdentifier>{6c6da0b5-0a0c-464c-9bfb-7eeb31133721}</UniqueIdentifier>
     </Filter>
@@ -168,6 +165,9 @@
     </Filter>
     <Filter Include="Src\Application\GameSystem\Particle">
       <UniqueIdentifier>{1c781ad2-efef-4944-9ad0-2b8ff2d967fc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Action\Hit\KnockBack\LightKnockBack">
+      <UniqueIdentifier>{bd501bf4-44ea-4be0-be33-4a23ebaa860a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -405,9 +405,6 @@
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
-      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.h">
       <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClInclude>
@@ -419,6 +416,9 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h">
       <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
+      <Filter>Src\Application\Action\Hit\KnockBack\LightKnockBack</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -623,9 +623,6 @@
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp">
       <Filter>Src\Application\GameObject\Environment\Sky</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
-      <Filter>Src\Application\Action\Hit\LightKnockBack</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClCompile>
@@ -634,6 +631,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp">
       <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
+      <Filter>Src\Application\Action\Hit\KnockBack\LightKnockBack</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

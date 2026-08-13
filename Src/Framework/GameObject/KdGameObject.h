@@ -40,6 +40,8 @@ public:
 
 	// ヒット関数
 	virtual void OnHit(){}
+	virtual void OnHit(const Math::Vector3& _hitDir) {}
+	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) {}
 
 	virtual void SetAsset(const std::string&) {}
 

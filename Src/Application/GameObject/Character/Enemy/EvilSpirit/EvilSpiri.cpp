@@ -22,7 +22,7 @@ void EvilSpirit::Init()
 
 void EvilSpirit::Update()
 {
-	if (!m_spKnockBack)
+	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		// リーダー自身、またはNear(近距離)の敵は通常通り個別にAI・索敵を行う。
 		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
@@ -44,16 +44,6 @@ void EvilSpirit::PostUpdate()
 	EnemyBase::PostUpdate();
 }
 
-//void EvilSpirit::OnHit()
-//{
-//	if (m_spKnockBack) return;
-//	
-//	m_spKnockBack = std::make_shared<UpwardKnockBack>();
-////	m_spKnockBack->OnHit(m_pos);
-//	m_spKnockBack->SetPos(m_pos);
-//	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
-//}
-
 void EvilSpirit::SetDir(const Math::Vector3& _dir)
 {
 	m_dir = _dir;
@@ -71,24 +61,60 @@ void EvilSpirit::ChaseTarget()
 		Math::Vector3 targetPos = m_wpTarget.lock()->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
+		const float Dist = targetDistance.Length();
+		const float SearchMaxDistance = 15.0f;
 
-		const float m_SearchMaxDistance = 15.0f;
-
-		if (targetDistance.Length() < m_SearchMaxDistance)
+		if (targetDistance.Length() < SearchMaxDistance)
 		{
 			UpdateRotate();
 		}
 
-		if (targetDistance.Length() > 2.5f &&
-			targetDistance.Length() < m_SearchMaxDistance)
+		// ====================================================
+		// 自分より前方(プレイヤーに近い側)に、既に足止めされている
+		// 味方がいないかチェックする。
+		// m_nearByBumpCacheは前フレームのEnemyBase::PostUpdate()で
+		// グリッドから取得した近傍オブジェクトのキャッシュを流用する。
+		// ====================================================
+		bool isBlockedByAlly = false;
+		Math::Vector3 toTargetDir = targetDistance;
+		toTargetDir.Normalize();   // 自分からプレイヤーへ向かう方向(単位ベクトル)
+		for (auto& wpObj : m_nearByBumpCache)
+		{
+			auto obj = wpObj.lock();
+			if (!obj || obj.get() == this) continue;
+
+			Math::Vector3 toAlly = obj->GetPos() - m_pos;
+			float allyDist = toAlly.Length();
+
+			// 近すぎない味方は無視(遠くの味方は関係ない)
+			if (allyDist > m_BlockCheckRadius) continue;
+
+			toAlly.Normalize();
+
+			// 自分→味方の方向が、自分→プレイヤーの方向とどれだけ近いか(内積)
+			// 1.0に近いほど「ほぼ真正面」、0は「真横」、負は「後ろ」
+			float forwardDot = toTargetDir.Dot(toAlly);
+
+			if (forwardDot > m_ForwardThreshold)
+			{
+				isBlockedByAlly = true;
+				break;
+			}
+		}
+
+		// 距離による停止条件に加えて、味方によるブロックも判定する
+		bool isShouldMove = false;
+		if ((Dist > m_StopDistance) && (Dist < SearchMaxDistance) && !isBlockedByAlly)
+		{
+			isShouldMove = true;
+		}
+
+		if (isShouldMove)
 		{
 			m_isMove = true;
 
-			if (m_searchRangeCnt <= 0.0f)
-			{
-				// アニメーションの再生
-				PlayAnimation("Run", true, 3);
-			}
+			// アニメーションの再生
+			PlayAnimation("Run", true, 3);
 
 			m_animSpeed = 1.0f;
 
@@ -130,7 +156,17 @@ void EvilSpirit::ChaseTarget()
 			m_dir.Normalize();
 		}
 
-		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed;
+		// kStopDistanceに近づくほど、moveStartSpeedとは別に速度を落とす
+		// (kSlowDownDistanceを切ってから徐々に0に近づけることで、
+		// 止まる直前の急な突っ込み=オーバーシュートを防ぐ)
+		float approachScale = 1.0f;
+		if (Dist < m_SlowDownDistance)
+		{
+			float t = (Dist - m_StopDistance) / (m_SlowDownDistance - m_StopDistance);
+			approachScale = std::max(0.0f, std::min(1.0f, t));
+		}
+
+		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale;
 	}
 }
 

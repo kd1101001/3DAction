@@ -58,6 +58,10 @@ public:
 
 private:
 
+	// この攻撃インスタンスで既にヒットさせた相手を記録する
+	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
+	std::unordered_set<KdGameObject*> m_hitObjects;
+
 	// 当たり判定クラス
 	std::unique_ptr<KdCollider> m_pCollider = nullptr;
 
