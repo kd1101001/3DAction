@@ -6,6 +6,8 @@
 
 #include "Editor/MapEditor/MapEditor.h"
 
+#include "GameSystem/Particle/GpuParticleManager.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エントリーポイント
 // アプリケーションはこの関数から進行する
@@ -72,6 +74,8 @@ void Application::PreUpdate()
 void Application::Update()
 {
 	SceneManager::Instance().Update();
+
+	GpuParticleManager::Instance().Update(GetDeltaTime());
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -227,6 +231,11 @@ bool Application::Init(int w, int h)
 	// フォント初期化
 	//===================================================================
 	KdFontManager::Instance().Init(GetWindowHandle());
+
+	//===================================================================
+	// GPUパーティクルマネージャー初期化
+	//===================================================================
+	GpuParticleManager::Instance().Init();
 	
 	//===================================================================
 	// ゲーム固有の初期化
@@ -355,6 +364,8 @@ void Application::Release()
 	MapEditor::Instance().GuiRelease();
 
 	SceneManager::Instance().Release();
+
+	GpuParticleManager::Instance().Release();
 
 	KdEffekseerManager::GetInstance().Release();
 

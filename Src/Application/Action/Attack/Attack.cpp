@@ -4,6 +4,11 @@
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
+#include "../../GameSystem/Particle/GpuParticleManager.h"
+
+
+#include "../../main.h"
+
 void Attack::Init()
 {
 	m_pCollider = std::make_unique<KdCollider>();
@@ -18,6 +23,7 @@ void Attack::Update()
 	if (!m_wpSword.expired())
 	{
 		m_pos = m_wpSword.lock()->GetTipPos();
+		m_wpSword.lock()->AddTrailPoint();
 	}
 
 	// 最後の攻撃の場合
@@ -44,6 +50,35 @@ void Attack::Update()
 void Attack::PostUpdate()
 {
 	if (m_enableCnt > m_attackEnableTime) return;
+
+	// ====================================================
+	// 攻撃判定が有効な区間だけ、刃の軌跡パーティクルを発生させる
+	// ====================================================
+	if (!m_wpSword.expired())
+	{
+		//auto sword = m_wpSword.lock();
+
+		//Math::Vector3 tipPos = sword->GetTipPos();
+		//Math::Vector3 rootPos = sword->GetRootPos();
+
+		//// 根元～切っ先の間を等間隔にサンプリングして、線状に発生させる
+		//// (1点だけだと点にしか見えないため、刃の長さ分を数点に分けて撒く)
+		//const int kSampleCount = 6;
+		//for (int i = 0; i < kSampleCount; ++i)
+		//{
+		//	float t = (float)i / (float)(kSampleCount - 1);
+		//	Math::Vector3 samplePos = Math::Vector3::Lerp(rootPos, tipPos, t);
+
+		//	GpuParticleManager::Instance().SpawnParticles(
+		//		samplePos,
+		//		2,									// 1点あたり2粒ずつ
+		//		Math::Vector3(0, 0, 0),			// ゆるく上に漂う程度の初速
+		//		Math::Vector3(0.6f, 0.85f, 1.0f),	// 刀の軌跡らしい青白い光
+		//		0.05f,								// 発生半径(ほぼ刃の位置ピンポイント)
+		//		0.5f,								// 寿命は短め(尾を引く程度)
+		//		0.25f);								// 粒のサイズ
+		//}
+	}
 
 	// ====================================================
 	// スフィアの設定

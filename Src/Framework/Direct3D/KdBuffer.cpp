@@ -147,6 +147,67 @@ bool KdBuffer::CreateStructured(UINT elementByteStride, UINT elementCount, D3D11
 	return true;
 }
 
+bool KdBuffer::CreateStructuredRW(UINT elementByteStride, UINT elementCount, const D3D11_SUBRESOURCE_DATA* initData)
+{
+	Release();
+
+	//--------------------------------
+	// ① バッファ本体
+	//--------------------------------
+	D3D11_BUFFER_DESC desc = {};
+
+	// CSから書き込み(UAV) + VSから読み取り(SRV) の両方を許可する
+	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
+	desc.ByteWidth = elementByteStride * elementCount;
+	desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+	desc.StructureByteStride = elementByteStride;
+
+	// UAVを持つバッファはDYNAMICにできない(DEFAULT固定)。
+	// CPUからの更新はWriteData()ではなく、CSのDispatch経由でのみ行う想定。
+	desc.Usage = D3D11_USAGE_DEFAULT;
+	desc.CPUAccessFlags = 0;
+
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateBuffer(&desc, initData, &m_pBuffer)))
+	{
+		assert(0 && "RWStructuredBuffer作成失敗(Buffer)");
+		return false;
+	}
+
+	//--------------------------------
+	// ② SRV(VS/PS側から読み取る用)
+	//--------------------------------
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format = DXGI_FORMAT_UNKNOWN;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFEREX;
+	srvDesc.BufferEx.NumElements = elementCount;
+
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateShaderResourceView(m_pBuffer, &srvDesc, &m_pSRV)))
+	{
+		assert(0 && "RWStructuredBuffer SRV作成失敗(Buffer)");
+		return false;
+	}
+
+	//--------------------------------
+	// ③ UAV(CS側から読み書きする用)
+	//--------------------------------
+	D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
+	uavDesc.Format = DXGI_FORMAT_UNKNOWN;
+	uavDesc.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
+	uavDesc.Buffer.NumElements = elementCount;
+	uavDesc.Buffer.Flags = 0; // 通常の構造化バッファ(Append/Consumeではない)
+
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateUnorderedAccessView(m_pBuffer, &uavDesc, &m_pUAV)))
+	{
+		assert(0 && "RWStructuredBuffer UAV作成失敗(Buffer)");
+		return false;
+	}
+
+	m_bufUsage = desc.Usage;
+	m_bufSize = desc.ByteWidth;
+
+	return true;
+}
+
 void KdBuffer::WriteData(const void* pSrcData, UINT size)
 {
 	// 動的バッファの場合
