@@ -22,7 +22,7 @@ void EnemyManager::Init()
 			Math::Vector3 pos = { (float)i,0,(float)k };
 
 			m_spModel = std::make_shared<KdModelWork>();
-			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Player"));
+			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
 
 			auto evilSpirit = std::make_shared<EvilSpirit>();
 			evilSpirit->SetModel(m_spModel);

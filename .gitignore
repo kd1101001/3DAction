@@ -19,4 +19,4 @@ SpriteFont.dat
 #Shaderの除外
 /Src/Framework/Shader/
 #playerモデルの除外
-/Asset/Models/Player
+/Asset/Models/

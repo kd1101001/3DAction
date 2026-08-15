@@ -52,6 +52,9 @@ private:
 	void UpdateAttackAnimation(const nlohmann::json _attackJson);
 	void UpdateRotateDir();
 
+	// 敵の当たり判定用の半径
+	static constexpr float m_BumpRadius = 0.7f;
+
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
 	std::weak_ptr<TPSCamera> m_wpCamera;

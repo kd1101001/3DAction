@@ -31,6 +31,8 @@ public:
 	// ボーン計算だけを行う
 	void UpdateSkeleton();
 
+	void HitBump(KdCollider::CollisionResult& _ret);
+
 private:
 
 protected:
@@ -49,7 +51,7 @@ protected:
 	static constexpr float m_FarDistSq = 30.0f * 30.0f;	// 30m以内：Far、それ以遠も同じFar扱い
 
 	// 敵の当たり判定用の半径
-	static constexpr float m_BumpRadius = 0.5f;
+	static constexpr float m_BumpRadius = 0.7f;
 	
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
