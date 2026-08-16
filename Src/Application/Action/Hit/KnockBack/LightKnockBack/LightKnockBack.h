@@ -19,6 +19,5 @@ public:
 
 private:
 
-	void DicideDir();
-
+	int m_cnt = 0;
 };

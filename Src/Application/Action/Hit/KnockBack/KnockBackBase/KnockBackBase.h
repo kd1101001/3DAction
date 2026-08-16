@@ -67,9 +67,6 @@ protected:
 	// 発動フラグ
 	bool m_isAction = false;
 
-	// ノックバックのオフセット
-	float m_offset = 1.0f;
-
 	// ノックバック速度
 	float m_knockBackSpeed = 0.0f;
 

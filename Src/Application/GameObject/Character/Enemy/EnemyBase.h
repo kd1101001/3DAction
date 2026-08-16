@@ -35,6 +35,9 @@ public:
 
 private:
 
+	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
+	static constexpr float m_KnockBackOverlapThreshold = 0.3f;
+
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
 	void UpdateRotate();

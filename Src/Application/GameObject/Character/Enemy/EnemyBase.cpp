@@ -188,10 +188,6 @@ void EnemyBase::PostUpdate()
 		// 自分自身は除外する
 		if (obj.get() == this) continue;
 
-		// ノックバック中は当たり判定をしない
-		// 挙動がおかしくなるため
-		if (m_spKnockBack) continue;
-
 		// 当たり判定
 		obj->Intersects(sphere, &retRayList);
 	}
@@ -201,12 +197,16 @@ void EnemyBase::PostUpdate()
 
 	for (auto& ret : retRayList)
 	{
+		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
+		bool isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
+		float overlapThreshold = isKnockingBack ? m_KnockBackOverlapThreshold : 0.01f;
+
 		// めり込んでいない場合、敵同士の当たり判定をしない
 		// 多少のめり込みは許容
-		if (ret.m_overlapDistance < 0.01f) continue;
+		if (ret.m_overlapDistance < overlapThreshold) continue;
 
 		// 静止中の敵は押し返しをしない
-		if (!m_isMove) continue;
+		if (!m_isMove && !isKnockingBack) continue;
 
 		HitBump(ret);
 	}
@@ -225,21 +225,37 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	// 引数でそのまま受け取った確定値を使う
 	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy);
 
+	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
+
+	// ====================================================
+	// 
+	// 吹き飛ばす方向
+	// 
+	// ====================================================
+	Math::Vector3 hitDir = _hitDir;
+	hitDir.y = 0.0f;
+
 	if (!_isLastCombo)
 	{
+		spKnockBack = std::make_shared<LightKnockBack>();
+
+		if (_hitDir != Math::Vector3::Zero)
+		{
+			spKnockBack->SetKnockBackDir(hitDir);
+		}
+
 		// ====================================================
+		// 
 		// 通常ヒットは「怯み」のみ。吹き飛ばさない
+		// 
 		// ====================================================
-		ChangeKnockBack(std::make_shared<LightKnockBack>());
+		ChangeKnockBack(spKnockBack);
 		PlayAnimation("HitSmall", false, 0.5f);
 	}
 	else
 	{
-		Math::Vector3 hitDir = _hitDir;
-		hitDir.y = 0.0f;
-
 		// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
-		auto spKnockBack = std::make_shared<HeavyKnockBack>();
+		spKnockBack = std::make_shared<HeavyKnockBack>();
 
 		m_gravity = 0.0f;
 
@@ -260,11 +276,6 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 			m_gravity -= 0.15f;	
 		}
 
-		// ====================================================
-		// 
-		// 吹き飛ばす方向
-		// 
-		// ====================================================
 		if (_hitDir != Math::Vector3::Zero)
 		{
 			spKnockBack->SetKnockBackDir(hitDir);
