@@ -16,7 +16,5 @@ SpriteFont.dat
 *.kdfwmeta
 #fontDataの除外
 *.TTF
-#Shaderの除外
-/Src/Framework/Shader/
 #playerモデルの除外
 /Asset/Models/
