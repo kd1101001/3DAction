@@ -65,18 +65,6 @@ void EnemyBase::Update()
 		}
 	}
 
-	// ====================================================
-	// アニメーション更新(このプロジェクトで最も重い処理の一つ)は
-	// LODによって間引かれたフレームだけスキップする。
-	// スキップしたフレームは、直前のポーズがそのまま維持される
-	// (遠くの敵なので見た目上ほぼ気にならない)
-	// ====================================================
-	if (m_isDoFullUpdateThisFrame)
-	{
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
-		m_spModel->CalcNodeMatrices();
-	}
-
 	// 座標処理
 	m_pos.y -= m_gravity;
 
@@ -195,14 +183,10 @@ void EnemyBase::PostUpdate()
 	{
 		// 相手が既に消滅していればlock()はnullptrを返す)
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
-		if (!obj) { continue; }
+		if (!obj) continue;
 
 		// 自分自身は除外する
 		if (obj.get() == this) continue;
-
-		// ノックバック中は当たり判定をしない
-		// 挙動がおかしくなるため
-		if (m_spKnockBack) continue;
 
 		// 当たり判定
 		obj->Intersects(sphere, &retRayList);
@@ -213,26 +197,18 @@ void EnemyBase::PostUpdate()
 
 	for (auto& ret : retRayList)
 	{
+		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
+		bool isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
+		float overlapThreshold = isKnockingBack ? m_KnockBackOverlapThreshold : 0.01f;
+
 		// めり込んでいない場合、敵同士の当たり判定をしない
 		// 多少のめり込みは許容
-		if (ret.m_overlapDistance < 0.01f)
-		{
-			// 以下の処理をスキップ
-			continue;
-		}
+		if (ret.m_overlapDistance < overlapThreshold) continue;
 
 		// 静止中の敵は押し返しをしない
-		if (!m_isMove) continue;
+		if (!m_isMove && !isKnockingBack) continue;
 
-		ret.m_hitDir.y = 0;
-		ret.m_hitDir.Normalize();
-
-		// 補正係数をかけて一気に解決しない
-		const float resolveRaito = 0.2f;
-
-		// めり込んだ分だけ、押し返す
-		// 座標 += 当たった方向 * ( めり込み距離 * 補正係数 )
-		m_pos += ret.m_hitDir * (ret.m_overlapDistance * resolveRaito);
+		HitBump(ret);
 	}
 }
 
@@ -249,21 +225,37 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	// 引数でそのまま受け取った確定値を使う
 	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy);
 
+	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
+
+	// ====================================================
+	// 
+	// 吹き飛ばす方向
+	// 
+	// ====================================================
+	Math::Vector3 hitDir = _hitDir;
+	hitDir.y = 0.0f;
+
 	if (!_isLastCombo)
 	{
+		spKnockBack = std::make_shared<LightKnockBack>();
+
+		if (_hitDir != Math::Vector3::Zero)
+		{
+			spKnockBack->SetKnockBackDir(hitDir);
+		}
+
 		// ====================================================
+		// 
 		// 通常ヒットは「怯み」のみ。吹き飛ばさない
+		// 
 		// ====================================================
-		ChangeKnockBack(std::make_shared<LightKnockBack>());
-		PlayAnimation("HitSmall", false, 3);
+		ChangeKnockBack(spKnockBack);
+		PlayAnimation("HitSmall", false, 0.5f);
 	}
 	else
 	{
-		Math::Vector3 hitDir = _hitDir;
-		hitDir.y = 0.0f;
-
 		// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
-		auto spKnockBack = std::make_shared<HeavyKnockBack>();
+		spKnockBack = std::make_shared<HeavyKnockBack>();
 
 		m_gravity = 0.0f;
 
@@ -271,25 +263,22 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		m_isKnockDown = true;
 
 		// ====================================================
+		// 
 		// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
+		// 
 		// ====================================================
 		if (isHeavyAttack)
 		{
 			m_gravity -= 0.3f;
-
-			if (_hitDir != Math::Vector3::Zero)
-			{
-				spKnockBack->SetKnockBackDir(hitDir);
-			}
 		}
 		else
 		{
-			m_gravity -= 0.15f;
+			m_gravity -= 0.15f;	
+		}
 
-			if (_hitDir != Math::Vector3::Zero)
-			{
-				spKnockBack->SetKnockBackDir(hitDir);
-			}
+		if (_hitDir != Math::Vector3::Zero)
+		{
+			spKnockBack->SetKnockBackDir(hitDir);
 		}
 
 		ChangeKnockBack(spKnockBack);
@@ -318,6 +307,39 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 		m_lodTier = LodTier::Far;
 		m_isDoFullUpdateThisFrame = (_frameCount % frame["Far"]) == 0;
 	}
+}
+
+void EnemyBase::UpdateSkeleton()
+{
+	// ========================================================
+	// 
+	// LODによって間引かれたフレームだけスキップする
+	// スキップしたフレームは、直前のポーズがそのまま維持される
+	// 
+	// ========================================================
+	if (!m_isDoFullUpdateThisFrame) return;
+
+
+	// ========================================================
+	// 
+	// アニメーション更新
+	// 
+	// ========================================================
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
+}
+
+void EnemyBase::HitBump(KdCollider::CollisionResult& _ret)
+{
+	_ret.m_hitDir.y = 0;
+	_ret.m_hitDir.Normalize();
+
+	// 補正係数をかけて一気に解決しない
+	const float resolveRaito = 0.2f;
+
+	// めり込んだ分だけ、押し返す
+	// 座標 += 当たった方向 * ( めり込み距離 * 補正係数 )
+	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * resolveRaito);
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)

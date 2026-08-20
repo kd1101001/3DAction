@@ -51,7 +51,7 @@ private:
 	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
 	static constexpr float m_SlowDownDistance = 1.5f;
 	// 「前方に味方がいて塞がれている」と判定する距離
-	static constexpr float m_BlockCheckRadius = 0.8f;
+	static constexpr float m_BlockCheckRadius = 1.2f;
 	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
 	static constexpr float m_ForwardThreshold = 0.8f;
 

@@ -19,6 +19,11 @@ void Player::Init()
 	//PlayAnimation("Run", true, 0, 0);
 
 	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
+
+	// 敵から「衝突対象」として検出されるようにする
+	m_hitType = KdCollider::Type::TypeBump;
+	m_pCollider = std::make_unique<KdCollider>();
+	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 }
 
 void Player::Update()
@@ -70,10 +75,15 @@ void Player::Update()
 	// 操作
 	Control();
 
-	// 座標更新処理
-	m_pos += m_moveDir * m_MoveSpeed * m_moveStartSpeed;
-
+	// ====================================================
+	// 
 	// 座標処理
+	// 
+	// ====================================================
+	float speedScale = m_isEnemyAhead ? m_frontSlowSpeedScale : 1.0f;
+	m_pos += m_moveDir * m_MoveSpeed * m_moveStartSpeed * speedScale;
+
+	// 重力処理
 	m_pos.y -= m_gravity;
 
 	m_gravity += 0.02f;
@@ -166,6 +176,45 @@ void Player::PostUpdate()
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
 		m_gravity = 0.0f;
 	}
+
+	// ====================================================
+	// 当たり判定：衝突(敵を押しのける)
+	// ====================================================
+	KdCollider::SphereInfo sphere;
+	sphere.m_sphere.Center = m_pos;
+	sphere.m_sphere.Radius = m_BumpRadius;
+	sphere.m_type = KdCollider::TypeBump;
+
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	// このフレームで押している敵がいたかどうかをリセットしてから判定する
+	m_isPushingEnemy = false;
+
+	std::list<KdCollider::CollisionResult> bumpRetList;
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		std::shared_ptr<KdGameObject> obj = wpObj.lock();
+		if (!obj) continue;
+		if (obj.get() == this) continue;
+
+		std::list<KdCollider::CollisionResult> singleRet;
+		if (obj->Intersects(sphere, &singleRet))
+		{
+			for (auto& ret : singleRet)
+			{
+				if (ret.m_overlapDistance < 0.01f) continue;
+
+				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
+				PushOther(obj, ret);
+
+				// 押しているフラグを立てる
+				m_isPushingEnemy = true;
+			}
+		}
+	}
+
+	// 前方に敵がいるかどうかを判定する
+	CheckEnemyAhead();
 }
 
 void Player::DrawLit()
@@ -519,4 +568,52 @@ void Player::UpdateRotateDir()
 	}
 
 	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+}
+
+void Player::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret)
+{
+	_ret.m_hitDir.y = 0;
+	_ret.m_hitDir.Normalize();
+
+	const float resolveRaito = 0.2f;
+
+	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
+	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
+	Math::Vector3 pushDir = -_ret.m_hitDir;
+
+	Math::Vector3 newPos = _target->GetPos() + pushDir * (_ret.m_overlapDistance * resolveRaito);
+	_target->SetPos(newPos);
+}
+
+void Player::CheckEnemyAhead()
+{
+	m_isEnemyAhead = false;
+
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	Math::Vector3 forwardDir = m_mWorld.Forward();
+	forwardDir.Normalize();
+
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		std::shared_ptr<KdGameObject> obj = wpObj.lock();
+		if (!obj) continue;
+		if (obj.get() == this) continue;
+
+		Math::Vector3 toObj = obj->GetPos() - m_pos;
+		float dist = toObj.Length();
+
+		if (dist > m_frontCheckDistance) continue;
+
+		toObj.Normalize();
+
+		// 自分の前方方向と、相手への方向がどれだけ近いか(内積)
+		float dot = forwardDir.Dot(toObj);
+
+		if (dot > m_frontCheckDotThreshold)
+		{
+			m_isEnemyAhead = true;
+			break;
+		}
+	}
 }

@@ -28,7 +28,15 @@ public:
 		m_wpTarget = _target;
 	}
 
+	// ボーン計算だけを行う
+	void UpdateSkeleton();
+
+	void HitBump(KdCollider::CollisionResult& _ret);
+
 private:
+
+	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
+	static constexpr float m_KnockBackOverlapThreshold = 0.3f;
 
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
@@ -46,7 +54,7 @@ protected:
 	static constexpr float m_FarDistSq = 30.0f * 30.0f;	// 30m以内：Far、それ以遠も同じFar扱い
 
 	// 敵の当たり判定用の半径
-	static constexpr float m_BumpRadius = 0.5f;
+	static constexpr float m_BumpRadius = 0.7f;
 	
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;

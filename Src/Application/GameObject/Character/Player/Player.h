@@ -51,9 +51,31 @@ private:
 	void UpdateAttack();
 	void UpdateAttackAnimation(const nlohmann::json _attackJson);
 	void UpdateRotateDir();
+	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
+
+	// 敵の当たり判定用の半径
+	static constexpr float m_BumpRadius = 0.7f;
+	
+	// 敵を押しているかどうか
+	bool m_isPushingEnemy = false;
+
+	// 敵を押している間の速度倍率(1.0で通常、0.5なら半分)
+	static constexpr float m_pushingSpeedScale = 0.5f;
+
+	// 前方に敵がいるときの速度倍率・判定条件
+	static constexpr float m_frontCheckDistance = 2.0f;    // この距離以内にいるかを調べる
+	static constexpr float m_frontCheckDotThreshold = 0.7f; // 前方判定の内積しきい値(1.0が真正面)
+	static constexpr float m_frontSlowSpeedScale = 0.6f;    // 前方に敵がいるときの速度倍率
+
+	// 今フレーム、前方に敵がいるかどうか
+	bool m_isEnemyAhead = false;
+
+	// 前方に敵がいるか判定する
+	void CheckEnemyAhead();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
+	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};	// 周囲のBumpオブジェクト検索結果の使い回し用バッファ
 	std::weak_ptr<TPSCamera> m_wpCamera;
 	std::weak_ptr<Sword> m_wpSword;
 

@@ -149,6 +149,12 @@ public:
 	// 
 	KdMesh() {}
 
+public:
+
+	// サブセットのインデックスセッター・ゲッター
+	UINT GetBlendSubsetStartIndex() const { return m_blendSubsetStartIndex; }
+	void SetBlendSubsetStartIndex(UINT idx) { m_blendSubsetStartIndex = idx; }
+
 private:
 
 	// 頂点バッファ
@@ -169,6 +175,9 @@ private:
 	std::vector<KdMeshFace>		m_faces;
 
 	bool						m_isSkinMesh = false;
+
+	// サブセットの並び替え用インデックス
+	UINT						m_blendSubsetStartIndex = 0;
 
 private:
 	// コピー禁止用
