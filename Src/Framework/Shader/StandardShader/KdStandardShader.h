@@ -48,7 +48,9 @@ public:
 		float			Metallic = 0.0f;
 
 		float			Roughness = 1.0f;
-		float			_blank[3] = { 0.0f, 0.0f ,0.0f };
+		float			AlphaCutoff = 0.5f;
+		int				IsMask = 0;
+		float			_blank = 0.0f;
 	};
 
 	// 定数バッファ(ボーン単位更新：スキンメッシュ対応)

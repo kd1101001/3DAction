@@ -33,4 +33,9 @@ struct KdMaterial
 
 	// 法線マップ
 	std::shared_ptr<KdTexture>	m_normalTex = nullptr;
+
+	// アルファ
+	std::string					m_alphaMode = "OPAQUE";
+	float						m_alphaCutoff = 0.5f;
+	bool						m_doubleSided = false;
 };

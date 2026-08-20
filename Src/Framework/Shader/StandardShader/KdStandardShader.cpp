@@ -198,11 +198,13 @@ void KdStandardShader::DrawMesh(const KdMesh* mesh, const Math::Matrix& mWorld,
 	m_cb1_Mesh.Work().mW = mWorld;
 	m_cb1_Mesh.Write();
 
-	// 全サブセット
-	for (UINT subi = 0; subi < mesh->GetSubsets().size(); subi++)
+	const UINT subsetCount = (UINT)mesh->GetSubsets().size();
+
+	// サブセットを並び変えた順に処理する
+	for (UINT subi = 0; subi < subsetCount; subi++)
 	{
 		// 面が１枚も無い場合はスキップ
-		if (mesh->GetSubsets()[subi].FaceCount == 0)continue;
+		if (mesh->GetSubsets()[subi].FaceCount == 0) continue;
 
 		// マテリアルデータの転送
 		const KdMaterial& material = materials[mesh->GetSubsets()[subi].MaterialNo];
@@ -212,6 +214,12 @@ void KdStandardShader::DrawMesh(const KdMesh* mesh, const Math::Matrix& mWorld,
 		// サブセット描画
 		//-----------------------
 		mesh->DrawSubset(subi);
+
+		// ラスタライザーを元に戻す
+		KdShaderManager::Instance().UndoRasterizerState();
+
+		// 深度ステンシルステートを変更直前のステートに戻す
+		KdShaderManager::Instance().UndoDepthStencilState();
 	}
 }
 
@@ -851,7 +859,21 @@ void KdStandardShader::WriteMaterial(const KdMaterial& material, const Math::Vec
 	m_cb2_Material.Work().Emissive = material.m_emissiveRate * emiRate;
 	m_cb2_Material.Work().Metallic = material.m_metallicRate;
 	m_cb2_Material.Work().Roughness = material.m_roughnessRate;
+	int alphaModeEnum = 2; // デフォルトBLEND
+	if (material.m_alphaMode == "OPAQUE") alphaModeEnum = 0;
+	else if (material.m_alphaMode == "MASK") alphaModeEnum = 1;
+
+	m_cb2_Material.Work().AlphaCutoff = material.m_alphaCutoff;
+	m_cb2_Material.Work().IsMask = alphaModeEnum;
 	m_cb2_Material.Write();
+
+	// アルファモードに応じて深度書き込みを切り替え
+	KdShaderManager::Instance().ChangeDepthStencilState(
+		material.m_alphaMode == "BLEND" ? KdDepthStencilState::ZWriteDisable : KdDepthStencilState::ZEnable);
+
+	// 両面表示の切り替え
+	KdShaderManager::Instance().ChangeRasterizerState(
+		material.m_doubleSided ? KdRasterizerState::CullNone : KdRasterizerState::CullBack);
 
 	//-----------------------
 	// テクスチャセット

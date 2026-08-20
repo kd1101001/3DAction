@@ -51,7 +51,21 @@ void KdModelData::CreateNodes(const std::shared_ptr<KdGLTFModel>& spGltfModel)
 
 			if (rDstNode.m_spMesh)
 			{
-				rDstNode.m_spMesh->Create(rSrcNode.Mesh.Vertices, rSrcNode.Mesh.Faces, rSrcNode.Mesh.Subsets, rSrcNode.Mesh.IsSkinMesh);
+				// サブセットの順番を並び替える
+				std::vector<KdMeshSubset> sortedSubsets = rSrcNode.Mesh.Subsets;
+
+				auto blendStartIt = std::stable_partition(
+					sortedSubsets.begin(), sortedSubsets.end(),
+					[&](const KdMeshSubset& subset)
+					{
+						// MaterialNoからglTF側のAlphaModeを直接参照(BLEND以外を前に残す)
+						return spGltfModel->Materials[subset.MaterialNo].AlphaMode != "BLEND";
+					});
+
+				UINT blendStartIndex = (UINT)std::distance(sortedSubsets.begin(), blendStartIt);
+
+				rDstNode.m_spMesh->Create(rSrcNode.Mesh.Vertices, rSrcNode.Mesh.Faces, sortedSubsets, rSrcNode.Mesh.IsSkinMesh);
+				rDstNode.m_spMesh->SetBlendSubsetStartIndex(blendStartIndex);
 			}
 
 			// メッシュノードリストにインデックス登録
@@ -139,6 +153,11 @@ void KdModelData::CreateMaterials(const std::shared_ptr<KdGLTFModel>& spGltfMode
 
 		// 自己発光・エミッシブ
 		rDstMaterial.m_emissiveRate = rSrcMaterial.Emissive;
+
+		// アルファ
+		rDstMaterial.m_alphaMode = rSrcMaterial.AlphaMode;
+		rDstMaterial.m_alphaCutoff = rSrcMaterial.AlphaCutoff;
+		rDstMaterial.m_doubleSided = rSrcMaterial.DoubleSided;
 	}
 }
 

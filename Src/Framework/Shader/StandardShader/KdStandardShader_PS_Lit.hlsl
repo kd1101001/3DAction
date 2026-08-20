@@ -44,9 +44,13 @@ float4 main(VSOutput In) : SV_Target0
 	float4 baseColor = g_baseTex.Sample(g_ss, In.UV) * g_BaseColor * In.Color;
 	
 	// Alphaテスト
-	if( baseColor.a < 0.05f )
+	if (g_AlphaMode != 2) // BLEND以外(OPAQUE・MASK)
 	{
-		discard;
+		if (g_AlphaMode == 1 && baseColor.a < g_AlphaCutoff)
+		{
+			discard;
+		}
+		baseColor.a = 1.0f; // テクスチャのアルファを無視して完全不透明化
 	}
 	
 	// カメラへの方向
