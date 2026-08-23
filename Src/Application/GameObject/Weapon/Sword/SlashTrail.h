@@ -45,7 +45,7 @@ private:
 		float alpha0, float alpha1);
 
 	// 1区間を何分割して曲線を描くか(多いほど滑らかだが頂点数が増える)
-	static constexpr int m_curveSubdivisions = 6;
+	static constexpr int m_CurveSubdivisions = 10;
 
 	std::vector<TrailPoint>  m_points;
 	int                      m_maxPoints = 20;
