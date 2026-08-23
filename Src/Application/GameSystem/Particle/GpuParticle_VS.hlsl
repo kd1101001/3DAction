@@ -6,11 +6,13 @@
 struct GpuParticle
 {
 	float3 Pos;
-	float  Life;
+	float Life;
 	float3 Velocity;
-	float  LifeMax;
+	float LifeMax;
 	float3 Color;
-	float  Size;
+	float Size;
+	uint Shape;
+	float3 _pad;
 };
 
 StructuredBuffer<GpuParticle> g_Particles : register(t0);
@@ -22,20 +24,21 @@ cbuffer cbCamera : register(b7)
 	row_major float4x4 g_mProj;
 	row_major float4x4 g_mProjInv;
 	float3 g_CamPos;
-	int    _blank;
+	int _blank;
 }
 
 struct VSOutput
 {
-	float4 Pos   : SV_POSITION;
-	float2 UV    : TEXCOORD0;
+	float4 Pos : SV_POSITION;
+	float2 UV : TEXCOORD0;
 	float3 Color : COLOR0;
-	float  Alpha : TEXCOORD1;
+	float Alpha : TEXCOORD1;
+	nointerpolation uint Shape : TEXCOORD2;
 };
 
 VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 {
-	VSOutput Out = (VSOutput)0;
+	VSOutput Out = (VSOutput) 0;
 
 	GpuParticle p = g_Particles[instanceID];
 
@@ -49,7 +52,7 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	static const float2 kOffsets[6] =
 	{
 		float2(-1, -1), float2(-1, 1), float2(1, -1),
-		float2(1, -1),  float2(-1, 1), float2(1, 1)
+		float2(1, -1), float2(-1, 1), float2(1, 1)
 	};
 	static const float2 kUVs[6] =
 	{
@@ -58,13 +61,13 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	};
 
 	float2 offset = kOffsets[vertexID] * p.Size * sizeScale;
-	float2 uv     = kUVs[vertexID];
+	float2 uv = kUVs[vertexID];
 
 	// ----- 球面ビルボード：常にカメラの方を向く板を作る -----
 	float3 toCam = normalize(g_CamPos - p.Pos);
 	float3 worldUp = float3(0, 1, 0);
 	float3 right = normalize(cross(worldUp, toCam));
-	float3 up    = cross(toCam, right);
+	float3 up = cross(toCam, right);
 
 	float3 worldPos = p.Pos + right * offset.x + up * offset.y;
 
@@ -74,6 +77,7 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	Out.UV = uv;
 	Out.Color = p.Color;
 	Out.Alpha = lifeRatio * sizeScale;
+	Out.Shape = p.Shape;
 
 	return Out;
 }

@@ -1,6 +1,4 @@
-﻿#include "Framework/KdFramework.h"
-
-#include "GpuParticleManager.h"
+﻿#include "GpuParticleManager.h"
 
 bool GpuParticleManager::Init()
 {
@@ -102,7 +100,8 @@ void GpuParticleManager::Release()
 void GpuParticleManager::SpawnParticles(
 	const Math::Vector3& pos, int count,
 	const Math::Vector3& velocity, const Math::Vector3& color,
-	float radius, float life, float size)
+	float radius, float life, float size,
+	GpuParticleShape shape)
 {
 	if (count <= 0) { return; }
 
@@ -126,6 +125,7 @@ void GpuParticleManager::SpawnParticles(
 		req.Velocity = velocity;
 		req.Size = size;
 		req.Color = color;
+		req.Shape = (UINT)shape;
 
 		// リングバッファの次の枠を割り当てる
 		req.TargetIndex = m_nextSpawnIndex;
@@ -207,7 +207,7 @@ void GpuParticleManager::Draw()
 	KdShaderManager::Instance().ChangeDepthStencilState(KdDepthStencilState::ZWriteDisable);
 
 	// カリングを無効化して、三角形の頂点順序に関わらず必ず描画されるようにする
-	//KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
+	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
 
 	pDevCon->VSSetShader(m_VS, nullptr, 0);
 	pDevCon->PSSetShader(m_PS, nullptr, 0);
@@ -215,7 +215,7 @@ void GpuParticleManager::Draw()
 	// 頂点バッファ・入力レイアウトは使わない(SV_VertexID/SV_InstanceIDのみで完結)
 	pDevCon->IASetInputLayout(nullptr);
 	pDevCon->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	
+
 	pDevCon->VSSetConstantBuffers(7, 1, KdShaderManager::Instance().GetCameraCBAddress());
 
 	pDevCon->VSSetShaderResources(0, 1, m_particlePool.GetSRVAddress());
@@ -227,30 +227,7 @@ void GpuParticleManager::Draw()
 	ID3D11ShaderResourceView* pNullSRV = nullptr;
 	pDevCon->VSSetShaderResources(0, 1, &pNullSRV);
 
+	KdShaderManager::Instance().UndoRasterizerState();
 	KdShaderManager::Instance().UndoDepthStencilState();
 	KdShaderManager::Instance().UndoBlendState();
 }
-
-// ============================================================================
-// ★呼び出し側の統合コード例(BaseScene.cpp への追記イメージ)
-// ============================================================================
-//
-// main.cpp の Application::Init() 内、KdShaderManager::Instance().Init() の後あたりに:
-//
-//     KdGpuParticleManager::Instance().Init();
-//
-// main.cpp の Application::Release() 内、SceneManager::Instance().Release() の後あたりに:
-//
-//     KdGpuParticleManager::Instance().Release();
-//
-// main.cpp の Application::Update() (またはBaseScene::Update()) の中で、
-// deltaTimeを使って毎フレーム1回:
-//
-//     KdGpuParticleManager::Instance().Update(Application::Instance().GetDeltaTime());
-//
-// BaseScene::Draw() の、既存のBeginBright()/EndBright()ブロックの直後あたりに
-// (加算合成の光エフェクトと同じ並びに置くのが自然です):
-//
-//     KdGpuParticleManager::Instance().Draw();
-//
-// ============================================================================

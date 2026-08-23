@@ -35,6 +35,7 @@ public:
 	virtual void DrawEffect() {}
 	virtual void DrawBright() {}
 	virtual void DrawLitInstanced() {}
+	virtual void DrawGenerateDepthMapFromLightInstanced() {}
 	virtual void DrawSprite() {}
 	virtual void DrawDebug();
 

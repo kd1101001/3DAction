@@ -107,16 +107,18 @@ void EnemyManager::DrawLitInstanced()
 	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
 
-	for (auto& enemy : m_enemyList)
-	{
-		std::shared_ptr<KdModelWork> modelWork = enemy->GetModelWork(); // ★仮のインターフェース
+	//for (auto& enemy : m_enemyList)
+	//{
+	//	std::shared_ptr<KdModelWork> modelWork = enemy->GetModelWork(); // ★仮のインターフェース
 
-		KdModelData* pKey = modelWork->GetData().get();
-		if (!pKey) continue;
+	//	KdModelData* pKey = modelWork->GetData().get();
+	//	if (!pKey) continue;
 
-		batchModels[pKey].push_back(modelWork);
-		batchWorlds[pKey].push_back(enemy->GetMatrix()); // KdGameObject標準のワールド行列
-	}
+	//	batchModels[pKey].push_back(modelWork);
+	//	batchWorlds[pKey].push_back(enemy->GetMatrix()); // KdGameObject標準のワールド行列
+	//}
+
+	BuildInstanceBatches(batchModels, batchWorlds);
 	
 	// ------------------------------------------------------------
 	// モデル種類ごとに1回ずつインスタンシング描画
@@ -126,5 +128,55 @@ void EnemyManager::DrawLitInstanced()
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			models,
 			batchWorlds[pModelData]);
+	}
+}
+
+void EnemyManager::DrawGenerateDepthMapFromLightInstanced()
+{
+	if (m_enemyList.empty()) return;
+
+	// ------------------------------------------------------------
+	// モデルの種類ごとにグループ分けする
+	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
+	// ------------------------------------------------------------
+	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
+
+	//for (auto& enemy : m_enemyList)
+	//{
+	//	std::shared_ptr<KdModelWork> modelWork = enemy->GetModelWork(); // ★仮のインターフェース
+
+	//	KdModelData* pKey = modelWork->GetData().get();
+	//	if (!pKey) continue;
+
+	//	batchModels[pKey].push_back(modelWork);
+	//	batchWorlds[pKey].push_back(enemy->GetMatrix()); // KdGameObject標準のワールド行列
+	//}
+
+	BuildInstanceBatches(batchModels, batchWorlds);
+
+	// ------------------------------------------------------------
+	// モデル種類ごとに1回ずつインスタンシング描画
+	// ------------------------------------------------------------
+	for (auto& [pModelData, models] : batchModels)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			models,
+			batchWorlds[pModelData]);
+	}
+}
+
+void EnemyManager::BuildInstanceBatches(
+	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>& outModels,
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>& outWorlds)
+{
+	for (auto& enemy : m_enemyList)
+	{
+		auto modelWork = enemy->GetModelWork();
+		KdModelData* pKey = modelWork->GetData().get();
+		if (!pKey) continue;
+
+		outModels[pKey].push_back(modelWork);
+		outWorlds[pKey].push_back(enemy->GetMatrix());
 	}
 }

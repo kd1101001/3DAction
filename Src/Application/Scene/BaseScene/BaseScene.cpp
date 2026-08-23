@@ -82,6 +82,19 @@ void BaseScene::Draw()
 	KdShaderManager::Instance().m_StandardShader.EndGenerateDepthMapFromLight();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+	// インスタンシング描画（影）
+	// ----- ----- ----- ----- -----
+	// 光を遮るオブジェクト(影を生み出す要因となるオブジェクト)をBeginとEndの間にまとめてDrawする
+	KdShaderManager::Instance().m_StandardShader.BeginGenerateDepthMapFromLightInstanced();
+	{
+		for (auto& obj : m_objList)
+		{
+			obj->DrawGenerateDepthMapFromLightInstanced();
+		}
+	}
+	KdShaderManager::Instance().m_StandardShader.EndGenerateDepthMapFromLightInstanced();
+
+	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 陰影のないオブジェクト(背景など)はBeginとEndの間にまとめてDrawする
 	KdShaderManager::Instance().m_StandardShader.BeginUnLit();
 	{
@@ -135,9 +148,6 @@ void BaseScene::Draw()
 		{
 			obj->DrawBright();
 		}
-
-		// GPUパーティクルの描画
-		//GpuParticleManager::Instance().Draw();
 	}
 	KdShaderManager::Instance().m_postProcessShader.EndBright();
 }

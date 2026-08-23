@@ -1,7 +1,14 @@
 ﻿#pragma once
 
+// パーティクルの見た目の形
+enum class GpuParticleShape : UINT
+{
+	Circle = 0,	// 円形(既存のソフトな光の玉)
+	Square = 1,	// 四角形
+};
+
 // ============================================================================
-// GPUパーティクル 1粒分のデータ (48byte, 16byteアライメント境界に自然に揃う)
+// GPUパーティクル 1粒分のデータ (64byte, 16byteアライメント境界に自然に揃う)
 //
 // ★重要: このC++構造体と、HLSL側の GpuParticle 構造体は
 //        1byte単位でレイアウトを完全一致させる必要があります。
@@ -15,10 +22,12 @@ struct GpuParticle
 	float			LifeMax;	// 発生時の寿命(秒)。フェードアウト計算に使う(Life/LifeMax)
 	Math::Vector3	Color;		// 色(RGB, 0～1)
 	float			Size;		// ビルボードの大きさ(半径、m)
+	UINT			Shape;		// 形状(GpuParticleShape)
+	float			_pad[3];	// 16byteアライメント合わせ
 };
 
 // ============================================================================
-// パーティクル発生依頼 1件分 (48byte)
+// パーティクル発生依頼 1件分 (64byte)
 // ============================================================================
 struct GpuParticleSpawnRequest
 {
@@ -28,6 +37,8 @@ struct GpuParticleSpawnRequest
 	float			Size;
 	Math::Vector3	Color;
 	UINT			TargetIndex;	// パーティクルプール内の書き込み先インデックス
+	UINT			Shape;			// 形状(GpuParticleShape)
+	float			_pad[3];		// 16byteアライメント合わせ
 };
 
 // ============================================================================
@@ -74,11 +85,13 @@ public:
 	// ・radius   … posを中心にランダムに散布する半径(m)。0なら1点から発生
 	// ・life     … 寿命(秒)
 	// ・size     … パーティクルの大きさ(半径、m)
+	// ・shape    … 形状(円 or 四角。省略時は円)
 	// -----------------------------------------------------------------
 	void SpawnParticles(
 		const Math::Vector3& pos, int count,
 		const Math::Vector3& velocity, const Math::Vector3& color,
-		float radius, float life, float size);
+		float radius, float life, float size,
+		GpuParticleShape shape = GpuParticleShape::Circle);
 
 	// 毎フレーム1回: 発生依頼の反映(Spawn CS) → シミュレーション(Simulate CS)
 	void Update(float deltaTime);
@@ -127,7 +140,7 @@ private:
 
 	// 描画用シェーダー
 	ID3D11VertexShader* m_VS = nullptr;
-	ID3D11PixelShader*  m_PS = nullptr;
+	ID3D11PixelShader* m_PS = nullptr;
 
 	bool m_isInitialized = false;
 };

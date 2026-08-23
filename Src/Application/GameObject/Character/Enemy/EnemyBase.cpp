@@ -9,6 +9,8 @@
 #include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
 
+#include "../../../GameSystem/Particle/GpuParticleManager.h"
+
 #include "AssetManager.h"
 
 void EnemyBase::Init()
@@ -284,6 +286,18 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		ChangeKnockBack(spKnockBack);
 		PlayAnimation("HitBig", false, 3);
 	}
+
+	// ====================================================
+	// 
+	// パーティクルの生成
+	// 
+	// ====================================================
+	Math::Vector3 pos = m_pos;
+	pos.y += 1.0f;
+	GpuParticleManager::Instance().SpawnParticles(
+		pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
+		0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	);
 
 	m_isHitAttack = true;
 }

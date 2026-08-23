@@ -6,25 +6,29 @@
 struct GpuParticle
 {
 	float3 Pos;
-	float  Life;
+	float Life;
 	float3 Velocity;
-	float  LifeMax;
+	float LifeMax;
 	float3 Color;
-	float  Size;
+	float Size;
+	uint Shape;
+	float3 _pad;
 };
 
 struct SpawnRequest
 {
 	float3 Pos;
-	float  Life;
+	float Life;
 	float3 Velocity;
-	float  Size;
+	float Size;
 	float3 Color;
-	uint   TargetIndex;
+	uint TargetIndex;
+	uint Shape;
+	float3 _pad;
 };
 
-RWStructuredBuffer<GpuParticle>   g_Particles : register(u0);
-StructuredBuffer<SpawnRequest>    g_Requests  : register(t0);
+RWStructuredBuffer<GpuParticle> g_Particles : register(u0);
+StructuredBuffer<SpawnRequest> g_Requests : register(t0);
 
 cbuffer cbSpawn : register(b0)
 {
@@ -35,17 +39,21 @@ cbuffer cbSpawn : register(b0)
 [numthreads(64, 1, 1)]
 void main(uint3 id : SV_DispatchThreadID)
 {
-	if (id.x >= g_RequestCount) { return; }
+	if (id.x >= g_RequestCount)
+	{
+		return;
+	}
 
 	SpawnRequest req = g_Requests[id.x];
 
-	GpuParticle p;
-	p.Pos      = req.Pos;
+	GpuParticle p = (GpuParticle) 0;
+	p.Pos = req.Pos;
 	p.Velocity = req.Velocity;
-	p.Color    = req.Color;
-	p.Size     = req.Size;
-	p.Life     = req.Life;
-	p.LifeMax  = req.Life;
+	p.Color = req.Color;
+	p.Size = req.Size;
+	p.Life = req.Life;
+	p.LifeMax = req.Life;
+	p.Shape = req.Shape;
 
 	// リングバッファ方式なので、まだ生きていた古いパーティクルがいても
 	// 容赦なく上書きする(発生ペースが速すぎる場合のトレードオフ)

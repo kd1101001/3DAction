@@ -175,6 +175,41 @@ void KdStandardShader::EndLitInstanced()
 	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(10, 1, &pNullSRV2);
 }
 
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// インスタンシング描画の開始処理（影）
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void KdStandardShader::BeginGenerateDepthMapFromLightInstanced()
+{
+	if (KdShaderManager::Instance().SetVertexShader(m_VS_GenDepthFromLightInstanced))
+	{
+		KdShaderManager::Instance().SetInputLayout(m_inputLayoutInstanced);
+		KdShaderManager::Instance().SetVSConstantBuffer(0, m_cb0_Obj.GetAddress());
+	}
+
+	if (KdShaderManager::Instance().SetPixelShader(m_PS_GenDepthFromLight))
+	{
+		KdShaderManager::Instance().SetPSConstantBuffer(0, m_cb0_Obj.GetAddress());
+	}
+
+	// 描画先を影マップテクスチャに切り替える
+	// (ClearTextureは呼ばない！非インスタンス版が既にクリア済みの
+	// 同じ影マップに追加で描き込むだけなので、ここで赤クリアすると
+	// 非インスタンス版で描いた分が消えてしまう)
+	m_depthMapFromLightRTChanger.ChangeRenderTarget(m_depthMapFromLightRTPack);
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// インスタンシング描画の終了処理（影）
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void KdStandardShader::EndGenerateDepthMapFromLightInstanced()
+{
+	ID3D11ShaderResourceView* pNullSRV = nullptr;
+	KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, &pNullSRV);
+
+	// レンダーターゲットを元(バックバッファ)に戻す
+	m_depthMapFromLightRTChanger.UndoRenderTarget();
+}
+
 
 //================================================
 // 描画関数
@@ -721,6 +756,20 @@ bool KdStandardShader::Init()
 		}
 	}
 
+	//-------------------------------------
+	// インスタンシング描画（影）
+	//-------------------------------------
+	{
+#include "KdStandardShader_VS_GenDepthMapFromLight_Instanced.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS_GenDepthFromLightInstanced)))
+		{
+			assert(0 && "頂点シェーダー作成失敗(影・インスタンシング用)");
+			Release();
+			return false;
+		}
+	}
+
 	{
 #include "KdStandardShader_VS_GenDepthMapFromLight.shaderInc"
 
@@ -820,6 +869,7 @@ void KdStandardShader::Release()
 	KdSafeRelease(m_VS_GenDepthFromLight);
 	KdSafeRelease(m_VS_UnLit);
 	KdSafeRelease(m_VS_LitInstanced);
+	KdSafeRelease(m_VS_GenDepthFromLightInstanced);
 
 	KdSafeRelease(m_inputLayout);
 	KdSafeRelease(m_inputLayoutInstanced);

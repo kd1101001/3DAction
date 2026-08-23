@@ -165,6 +165,10 @@ public:
 	// VSにバインドしたボーン用StructuredBufferの解除などを行う
 	void EndLitInstanced();
 
+	// 影のインスタンシング描画
+	void BeginGenerateDepthMapFromLightInstanced();
+	void EndGenerateDepthMapFromLightInstanced();
+
 	//================================================
 	// 描画関数
 	//================================================
@@ -254,6 +258,7 @@ private:
 	// インスタンシング専用の頂点シェーダー
 	//        (通常のm_VS_Litとは別物。入力レイアウトも異なるため専用に用意する)
 	ID3D11VertexShader* m_VS_LitInstanced = nullptr;
+	ID3D11VertexShader* m_VS_GenDepthFromLightInstanced = nullptr;
 
 	// 頂点入力レイアウト
 	ID3D11InputLayout* m_inputLayout = nullptr;

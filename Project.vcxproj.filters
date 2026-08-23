@@ -708,5 +708,8 @@
     <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Spawn.hlsl">
       <Filter>Src\Application\GameSystem\Particle</Filter>
     </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_GenDepthMapFromLight_Instanced.hlsl">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>
