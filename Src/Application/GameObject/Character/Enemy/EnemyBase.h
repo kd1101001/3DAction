@@ -12,6 +12,7 @@ public:
 	~EnemyBase(){}
 
 	virtual void Init()			override;
+	virtual void PreUpdate()	override;
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
 	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) override;
@@ -97,5 +98,10 @@ protected:
 	
 	// 倒れているか
 	bool m_isKnockDown = false;
+
+	// ヒットカウント
+	int m_hitCnt = 0;
+	// 生存フラグ
+	bool m_isAlive = false;
 
 };

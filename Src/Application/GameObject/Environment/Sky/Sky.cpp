@@ -20,7 +20,7 @@ void Sky::Update()
 
 	// 行列作成
 	m_mWorld =
-		Math::Matrix::CreateScale(9.0f) *
+		Math::Matrix::CreateScale(10.0f) *
 		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
 }
 

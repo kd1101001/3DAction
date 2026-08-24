@@ -53,7 +53,14 @@ void Sword::Update()
 
 void Sword::DrawLit()
 {
-	if (!m_spModel) { return; }
+	if (!m_spModel) return;
+
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}
+
+void Sword::GenerateDepthMapFromLight()
+{
+	if (!m_spModel) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }

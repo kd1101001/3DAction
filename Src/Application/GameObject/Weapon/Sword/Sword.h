@@ -9,11 +9,12 @@ class Sword : public KdGameObject
 public:
 
 	Sword(){}
-	~Sword()		override	{}
-	void Init()		override;
-	void Update()	override;
-	void DrawLit()	override;
-	void DrawEffect()override;
+	~Sword()							override	{}
+	void Init()							override;
+	void Update()						override;
+	void DrawLit()						override;
+	void GenerateDepthMapFromLight()	override;
+	void DrawEffect()					override;
 
 	void SetPlayer(const std::shared_ptr<Player>& _player)
 	{

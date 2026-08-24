@@ -65,6 +65,21 @@ void EnemyManager::Init()
 
 void EnemyManager::PreUpdate()
 {
+	auto it = m_enemyList.begin();
+
+	while (it != m_enemyList.end())
+	{
+		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
+		{
+			// 無効なオブジェクトをリストから削除
+			it = m_enemyList.erase(it);
+		}
+		else
+		{
+			++it;	// 次の要素へイテレータを進める
+		}
+	}
+
 	if (m_wpPlayer.expired()) return;
 
 	Math::Vector3 playerPos = m_wpPlayer.lock()->GetPos();

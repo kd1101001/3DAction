@@ -8,13 +8,14 @@ class Player : public AnimationObject
 {
 public:
 	Player(){}
-	~Player()			override{}
+	~Player()							override{}
 
-	void Init()			override;
-	void Update()		override;
-	void PostUpdate()	override;
-	void DrawLit()		override;
-	void DrawDebug()	override;
+	void Init()							override;
+	void Update()						override;
+	void PostUpdate()					override;
+	void DrawLit()						override;
+	void GenerateDepthMapFromLight()	override;
+	void DrawDebug()					override;
 
 	void Control();
 
