@@ -225,6 +225,14 @@ void Player::DrawLit()
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
 
+void Player::GenerateDepthMapFromLight()
+{
+	if (!m_spModel) return;
+
+	// モデルの描画
+	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+}
+
 void Player::DrawDebug()
 {
 	if (!m_spAttack) return;

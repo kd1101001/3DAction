@@ -1,9 +1,9 @@
 {
     "objects": [
         {
-            "asset": "Asset/Models/GrassGround\\@GrassGround.gltf",
+            "asset": "Asset/Models/Ground\\@Ground.gltf",
             "collisionType": 65,
-            "name": "@GrassGround",
+            "name": "@Ground",
             "pos": [
                 0.0,
                 0.0,

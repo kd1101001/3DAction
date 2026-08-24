@@ -13,6 +13,8 @@ public:
 
 	void DrawLit() override;
 
+	void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
+
 	void SetRotation(const Math::Vector3& _rot)
 	{
 		m_mWorld =

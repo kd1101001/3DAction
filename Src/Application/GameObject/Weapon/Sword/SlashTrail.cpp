@@ -14,7 +14,7 @@ bool SlashTrail::Init(int maxPoints)
 	// --- 頂点バッファ作成（DYNAMIC） ---
 	D3D11_BUFFER_DESC bd = {};
 	bd.Usage = D3D11_USAGE_DYNAMIC;
-	bd.ByteWidth = sizeof(TrailVertex) * maxPoints * 2; // tip+base
+	bd.ByteWidth = sizeof(TrailVertex) * maxPoints * m_CurveSubdivisions * 2; // tip+base
 	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	if (FAILED(dev->CreateBuffer(&bd, nullptr, &m_vertexBuffer))) return false;
@@ -197,22 +197,49 @@ void SlashTrail::RebuildMesh()
 		return;
 	}
 
-	std::vector<TrailVertex> verts;
 	int n = (int)m_points.size();
 
-	for (int i = 0; i < n; i++) {
-		float t = (float)i / (n - 1);
-		float alpha = 1.0f - t;
+	// 曲線上のサンプリング点を集める配列
+	std::vector<XMFLOAT3> curveTipPoints;
+	std::vector<XMFLOAT3> curveBasePoints;
+	std::vector<float>    curveAlphas;
+
+	// 最初の点はそのまま追加(曲線の始点)
+	curveTipPoints.push_back(m_points[0].tip);
+	curveBasePoints.push_back(m_points[0].base);
+	curveAlphas.push_back(1.0f - 0.0f); // 元の計算式(1-t)のt=0相当
+
+	for (int i = 0; i < n - 1; ++i)
+	{
+		// 区間の前後の点(端では同じ点を複製して代用する)
+		const TrailPoint& pPrev = (i - 1 >= 0) ? m_points[i - 1] : m_points[i];
+		const TrailPoint& p0 = m_points[i];
+		const TrailPoint& p1 = m_points[i + 1];
+		const TrailPoint& pNext = (i + 2 < n) ? m_points[i + 2] : m_points[i + 1];
+
+		float alpha0 = 1.0f - (float)i / (n - 1);
+		float alpha1 = 1.0f - (float)(i + 1) / (n - 1);
+
+		AppendCurveSegment(curveTipPoints, curveBasePoints, curveAlphas, pPrev, p0, p1, pNext, alpha0, alpha1);
+	}
+
+	// ----- ここから先は、直線版とほぼ同じ組み立て処理 -----
+	std::vector<TrailVertex> verts;
+	int sampledCount = (int)curveTipPoints.size();
+
+	for (int i = 0; i < sampledCount; ++i)
+	{
+		float t = (float)i / (sampledCount - 1);
 
 		TrailVertex vTip;
-		vTip.pos = m_points[i].tip;
+		vTip.pos = curveTipPoints[i];
 		vTip.uv = { t, 0.0f };
-		vTip.alpha = alpha;
+		vTip.alpha = curveAlphas[i];
 
 		TrailVertex vBase;
-		vBase.pos = m_points[i].base;
+		vBase.pos = curveBasePoints[i];
 		vBase.uv = { t, 1.0f };
-		vBase.alpha = alpha;
+		vBase.alpha = curveAlphas[i];
 
 		verts.push_back(vTip);
 		verts.push_back(vBase);
@@ -225,4 +252,51 @@ void SlashTrail::RebuildMesh()
 		m_vertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
 	memcpy(mapped.pData, verts.data(), sizeof(TrailVertex) * verts.size());
 	KdDirect3D::Instance().WorkDevContext()->Unmap(m_vertexBuffer.Get(), 0);
+}
+
+XMFLOAT3 SlashTrail::EvalCubicBezier(const XMFLOAT3& p0, const XMFLOAT3& p1, const XMFLOAT3& p2, const XMFLOAT3& p3, float t)
+{
+	float u = 1.0f - t;
+	float uu = u * u;
+	float uuu = uu * u;
+	float tt = t * t;
+	float ttt = tt * t;
+
+	XMFLOAT3 result;
+	result.x = uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x;
+	result.y = uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y;
+	result.z = uuu * p0.z + 3 * uu * t * p1.z + 3 * u * tt * p2.z + ttt * p3.z;
+	return result;
+}
+
+void SlashTrail::AppendCurveSegment(std::vector<XMFLOAT3>& outTipPoints, std::vector<XMFLOAT3>& outBasePoints, std::vector<float>& outAlphas, const TrailPoint& pPrev, const TrailPoint& p0, const TrailPoint& p1, const TrailPoint& pNext, float alpha0, float alpha1)
+{
+	// Catmull-Rom制御点 → ベジェ制御点への変換(標準的な変換式)
+	auto toBezierControl = [](const XMFLOAT3& prev, const XMFLOAT3& cur, const XMFLOAT3& next, bool isFirst) -> XMFLOAT3
+		{
+			// cur地点での接線方向 = (next - prev) / 6 (Catmull-Rom -> Bezier変換の係数)
+			float sign = isFirst ? 1.0f : -1.0f;
+			XMFLOAT3 result;
+			result.x = cur.x + sign * (next.x - prev.x) / 6.0f;
+			result.y = cur.y + sign * (next.y - prev.y) / 6.0f;
+			result.z = cur.z + sign * (next.z - prev.z) / 6.0f;
+			return result;
+		};
+
+	XMFLOAT3 tipC1 = toBezierControl(pPrev.tip, p0.tip, p1.tip, true);
+	XMFLOAT3 tipC2 = toBezierControl(p0.tip, p1.tip, pNext.tip, false);
+
+	XMFLOAT3 baseC1 = toBezierControl(pPrev.base, p0.base, p1.base, true);
+	XMFLOAT3 baseC2 = toBezierControl(p0.base, p1.base, pNext.base, false);
+
+	// 区間をm_curveSubdivisions個に分割して曲線上の点をサンプリングする
+	// (i=0は前の区間の終点と重複するので1から開始)
+	for (int i = 1; i <= m_CurveSubdivisions; ++i)
+	{
+		float t = (float)i / (float)m_CurveSubdivisions;
+
+		outTipPoints.push_back(EvalCubicBezier(p0.tip, tipC1, tipC2, p1.tip, t));
+		outBasePoints.push_back(EvalCubicBezier(p0.base, baseC1, baseC2, p1.base, t));
+		outAlphas.push_back(alpha0 + (alpha1 - alpha0) * t); // 透明度は素直に線形補間
+	}
 }

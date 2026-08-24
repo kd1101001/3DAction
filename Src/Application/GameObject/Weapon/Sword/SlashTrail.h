@@ -34,6 +34,19 @@ public:
 private:
 	void RebuildMesh();
 
+	// ベジェ曲線補間関連
+	// Catmull-Rom用の制御点からキュビックベジェを評価する
+	static XMFLOAT3 EvalCubicBezier(const XMFLOAT3& p0, const XMFLOAT3& p1, const XMFLOAT3& p2, const XMFLOAT3& p3, float t);
+
+	// 4点(前後の点を含む)からCatmull-Rom→ベジェの制御点を計算し、指定した分割数で曲線上の点を追加する
+	void AppendCurveSegment(
+		std::vector<XMFLOAT3>& outTipPoints, std::vector<XMFLOAT3>& outBasePoints, std::vector<float>& outAlphas,
+		const TrailPoint& pPrev, const TrailPoint& p0, const TrailPoint& p1, const TrailPoint& pNext,
+		float alpha0, float alpha1);
+
+	// 1区間を何分割して曲線を描くか(多いほど滑らかだが頂点数が増える)
+	static constexpr int m_CurveSubdivisions = 10;
+
 	std::vector<TrailPoint>  m_points;
 	int                      m_maxPoints = 20;
 	float                    m_lifeTime  = 0.3f; // トレイルが消えるまでの秒数

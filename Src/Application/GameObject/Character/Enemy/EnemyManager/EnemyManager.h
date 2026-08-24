@@ -36,6 +36,9 @@ public:
 	// BaseScene::Draw()内、BeginLitInstanced()/EndLitInstanced()の間で呼ばれる
 	void DrawLitInstanced() override;
 
+	// 影のインスタンシング描画
+	void DrawGenerateDepthMapFromLightInstanced();
+
 	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
 	void AddEnemy(const std::shared_ptr<EvilSpirit>& enemy) { m_enemyList.push_back(enemy); }
 
@@ -52,6 +55,11 @@ public:
 	const std::vector<std::shared_ptr<EvilSpirit>>& GetEnemyList()const { return m_enemyList; }
 
 private:
+
+	// 敵をモデルデータ種類ごとにグループ分けする
+	void BuildInstanceBatches(
+		std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>& outModels,
+		std::unordered_map<KdModelData*, std::vector<Math::Matrix>>& outWorlds);
 
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
 	std::vector<std::shared_ptr<EvilSpirit>> m_enemyList = {};

@@ -9,6 +9,8 @@
 #include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
 
+#include "../../../GameSystem/Particle/GpuParticleManager.h"
+
 #include "AssetManager.h"
 
 void EnemyBase::Init()
@@ -19,6 +21,25 @@ void EnemyBase::Init()
 
 	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 	ASSET_MGR.LoadJson("EnemyData", m_json);
+
+	m_isAlive = true;
+	m_hitCnt = 0;
+}
+
+void EnemyBase::PreUpdate()
+{
+	if (!m_isAlive)
+	{
+		GpuParticleManager::Instance().SpawnParticles(
+			m_pos, 20, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 1.0f),
+			0.5f, 0.3f, 0.5f, GpuParticleShape::Square
+		);
+
+		if (m_isHitGround)
+		{
+			m_isExpired = true;
+		}
+	}
 }
 
 void EnemyBase::Update()
@@ -227,6 +248,12 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
 
+	// カウントを増やす
+	if (m_hitCnt > 2)
+	{
+		m_isAlive = false;
+	}
+
 	// ====================================================
 	// 
 	// 吹き飛ばす方向
@@ -235,7 +262,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	Math::Vector3 hitDir = _hitDir;
 	hitDir.y = 0.0f;
 
-	if (!_isLastCombo)
+	if (!_isLastCombo && m_isAlive)
 	{
 		spKnockBack = std::make_shared<LightKnockBack>();
 
@@ -285,7 +312,21 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		PlayAnimation("HitBig", false, 3);
 	}
 
+	// ====================================================
+	// 
+	// パーティクルの生成
+	// 
+	// ====================================================
+	Math::Vector3 pos = m_pos;
+	pos.y += 1.0f;
+	GpuParticleManager::Instance().SpawnParticles(
+		pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
+		0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	);
+
 	m_isHitAttack = true;
+
+	++m_hitCnt;
 }
 
 void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)

@@ -1038,6 +1038,7 @@ void MapEditor::DeleteSelectedObjects()
 		if (idx >= 0 && idx < (int)m_mapObjects.size())
 		{
 			if (m_uqLog) m_uqLog->AddLog(U8("削除しました: %s\n"), m_mapObjects[idx]->GetObjectName().c_str());
+			m_mapObjects[idx]->SetExpired(true);
 			m_mapObjects.erase(m_mapObjects.begin() + idx);
 		}
 	}
@@ -1100,6 +1101,8 @@ void MapEditor::PasteClipboard()
 
 		m_mapObjects.push_back(spObj);
 		newIndices.push_back((int)m_mapObjects.size() - 1);
+
+		SceneManager::Instance().AddObject(spObj);
 	}
 	
 	// 貼り付けたオブジェクトをまとめて選択状態にする(位置調整をすぐ続けられるように)
@@ -1437,6 +1440,8 @@ void MapEditor::PlaceAssetAt(const std::string& path, const Math::Vector3& world
 	SelectOnly((int)m_mapObjects.size() - 1);
 
 	if (m_uqLog) m_uqLog->AddLog(U8("配置しました: %s\n"), path.c_str());
+
+	SceneManager::Instance().AddObject(spObj);
 }
 
 void MapEditor::GuiRelease()
