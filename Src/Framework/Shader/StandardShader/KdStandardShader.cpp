@@ -351,6 +351,9 @@ void KdStandardShader::DrawModel(KdModelWork& rModel, const Math::Matrix& mWorld
 	{
 		ResetCBObject();
 	}
+
+	KdShaderManager::Instance().UndoRasterizerState();
+	KdShaderManager::Instance().UndoDepthStencilState();
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -937,6 +940,9 @@ void KdStandardShader::WriteMaterial(const KdMaterial& material, const Math::Vec
 
 	// セット
 	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, _countof(srvs), srvs);
+
+	KdShaderManager::Instance().UndoBlendState();
+	KdShaderManager::Instance().UndoRasterizerState();
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
