@@ -298,6 +298,7 @@
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
     <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h" />
+    <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
     <ClInclude Include="Src\Application\main.h" />
     <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
@@ -374,6 +375,7 @@
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
     <ClCompile Include="Src\Application\main.cpp" />
     <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\BaseScene.cpp" />

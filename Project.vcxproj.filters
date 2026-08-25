@@ -169,6 +169,9 @@
     <Filter Include="Src\Application\Action\Hit\KnockBack\LightKnockBack">
       <UniqueIdentifier>{bd501bf4-44ea-4be0-be33-4a23ebaa860a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\Transition">
+      <UniqueIdentifier>{ac0de7c7-40b7-4355-91df-e64d4c2d1956}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -420,6 +423,9 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h">
       <Filter>Src\Application\Action\Hit\KnockBack\LightKnockBack</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h">
+      <Filter>Src\Application\GameSystem\Transition</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -634,6 +640,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp">
       <Filter>Src\Application\Action\Hit\KnockBack\LightKnockBack</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp">
+      <Filter>Src\Application\GameSystem\Transition</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

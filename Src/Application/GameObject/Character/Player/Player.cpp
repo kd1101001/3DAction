@@ -24,6 +24,8 @@ void Player::Init()
 	m_hitType = KdCollider::Type::TypeBump;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
+
+	m_pos = { -70,0,50 };
 }
 
 void Player::Update()
@@ -509,6 +511,11 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	{
 		m_spAttack->SetSword(m_wpSword.lock());
 		m_spAttack->SetSwordPos(m_wpSword.lock()->GetTipPos());
+	}
+
+	if (!m_wpCamera.expired())
+	{
+		m_spAttack->SetCamera(m_wpCamera.lock());
 	}
 
 	// クールタイムをセットする

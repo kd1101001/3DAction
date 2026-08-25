@@ -18,16 +18,17 @@
 
 void GameScene::Event()
 {
-	
+	if (m_spEnemyManager)
+	{
+		if (m_spEnemyManager->GetEnemyList().empty())
+		{
+			SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
+		}
+	}
 }
 
 void GameScene::Init()
 {
-	// =================================================
-	// モデルの描画
-	// =================================================
-	
-
 	// =================================================
 	// カメラ（エディタ用）
 	// =================================================
@@ -45,22 +46,11 @@ void GameScene::Init()
 	// =================================================
 	// プレイヤー
 	// =================================================
-	auto player = std::make_shared<Player>();
-	player->Init();
-	m_objList.push_back(player);
+	m_spPlayer = std::make_shared<Player>();
+	m_spPlayer->Init();
+	m_objList.push_back(m_spPlayer);
 
-	// =================================================
-	// 敵：悪霊
-	// =================================================
-	auto enemyManager = std::make_shared<EnemyManager>();
-	enemyManager->SetPlayer(player);
-	enemyManager->Init();
-	m_objList.push_back(enemyManager);
-
-	for (auto& enemy : enemyManager->GetEnemyList())
-	{
-		m_objList.push_back(enemy);
-	}
+	
 
 	// =================================================
 	// 刀
@@ -79,8 +69,34 @@ void GameScene::Init()
 	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
-	player->SetCamera(tpsCamera);
-	player->SetSword(sword);
-	sword->SetPlayer(player);
-	tpsCamera->SetTarget(player);
+	m_spPlayer->SetCamera(tpsCamera);
+	m_spPlayer->SetSword(sword);
+	sword->SetPlayer(m_spPlayer);
+	tpsCamera->SetTarget(m_spPlayer);
+}
+
+void GameScene::Enter()
+{
+	// =================================================
+	// 敵：悪霊
+	// =================================================
+	m_spEnemyManager = std::make_shared<EnemyManager>();
+	m_spEnemyManager->SetPlayer(m_spPlayer);
+	m_spEnemyManager->Init();
+	m_objList.push_back(m_spEnemyManager);
+
+	for (auto& enemy : m_spEnemyManager->GetEnemyList())
+	{
+		m_objList.push_back(enemy);
+	}
+
+	// =================================================
+	// マップ
+	// =================================================
+	//MapEditor::Instance().LoadJson("Asset/Data/Json/MapData.json");
+}
+
+void GameScene::Exit()
+{
+
 }

@@ -249,7 +249,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
 
 	// カウントを増やす
-	if (m_hitCnt > 2)
+	if (m_hitCnt > 1)
 	{
 		m_isAlive = false;
 	}

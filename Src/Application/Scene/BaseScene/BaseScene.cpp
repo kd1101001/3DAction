@@ -198,6 +198,16 @@ void BaseScene::Init()
 	// 各シーンで必要な内容を実装(オーバーライド)する
 }
 
+void BaseScene::Enter()
+{
+	// シーン開始時に実行される
+}
+
+void BaseScene::Exit()
+{
+	// シーン終了時に実行される
+}
+
 void BaseScene::RebuildCollisionCache()
 {
 	// =================================

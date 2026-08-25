@@ -7,10 +7,21 @@ void TPSCamera::Init()
 	// 親クラスの初期化呼び出し
 	CameraBase::Init();
 
+	m_localPos = m_LocalPos;
+
 	// 注視点
-	m_mLocalPos = Math::Matrix::CreateTranslation(m_LocalPos);
+	m_mLocalPos = Math::Matrix::CreateTranslation(m_localPos);
 
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+}
+
+void TPSCamera::Update()
+{
+	if (m_isShaking)
+	{
+		ScreenShake();
+	}
+	m_mLocalPos = Math::Matrix::CreateTranslation(m_localPos);
 }
 
 void TPSCamera::PostUpdate()
@@ -102,4 +113,28 @@ void TPSCamera::PreDraw()
 
 	m_spCamera->SetCameraMatrix(m_mWorld);
 	m_spCamera->SetToShader();
+}
+
+void TPSCamera::TriggerShake(const int durationFrames, const float strength)
+{
+	m_isShaking = true;
+	m_shakeCnt = 0;
+	m_shakeDuration = durationFrames;
+	m_shakeStrength = strength;
+}
+
+void TPSCamera::ScreenShake()
+{
+	if (m_shakeCnt >= m_shakeDuration)
+	{
+		m_localPos = m_LocalPos;
+		m_isShaking = false;
+		m_shakeCnt = 0;
+		return;
+	}
+
+	Math::Vector3 offset = (m_shakeCnt % 2 == 0) ? m_rightUp : m_leftDwn;
+	m_localPos = m_LocalPos + offset * m_shakeStrength;
+
+	m_shakeCnt++;
 }

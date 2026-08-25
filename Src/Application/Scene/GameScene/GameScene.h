@@ -2,6 +2,9 @@
 
 #include"../BaseScene/BaseScene.h"
 
+class EnemyManager;
+class Player;
+
 class GameScene : public BaseScene
 {
 public :
@@ -13,4 +16,9 @@ private:
 
 	void Event() override;
 	void Init()  override;
+	void Enter() override;
+	void Exit()	 override;
+
+	std::shared_ptr<EnemyManager> m_spEnemyManager = nullptr;
+	std::shared_ptr<Player> m_spPlayer = nullptr;
 };
