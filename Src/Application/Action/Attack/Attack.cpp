@@ -6,6 +6,7 @@
 
 #include "../../GameSystem/Particle/GpuParticleManager.h"
 
+#include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../main.h"
 
@@ -88,6 +89,22 @@ void Attack::PostUpdate()
 
 			// ヒット済みとして記録
 			m_hitObjects.insert(obj.get());
+
+			// ====================================================
+			// 攻撃が当たったので、カメラを揺らす
+			// 最終段は大きく長め、通常段は控えめに
+			// ====================================================
+			if (!m_wpCamera.expired())
+			{
+				if (isLastCombo)
+				{
+					m_wpCamera.lock()->TriggerShake(10, 1.5f);
+				}
+				else
+				{
+					m_wpCamera.lock()->TriggerShake(4, 0.6f);
+				}
+			}
 		}
 	}
 }

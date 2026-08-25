@@ -17,9 +17,9 @@ void EnemyManager::Init()
 
 	for (int i = 0;i < 10;++i)
 	{
-		for (int k = 0;k < 10;k++)
+		for (int k = 0;k < 20;k++)
 		{
-			Math::Vector3 pos = { (float)i,0,(float)k };
+			Math::Vector3 pos = { 20 + (float)i,0,60 - (float)k };
 
 			m_spModel = std::make_shared<KdModelWork>();
 			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));

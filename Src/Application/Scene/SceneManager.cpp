@@ -4,12 +4,43 @@
 #include "TitleScene/TitleScene.h"
 #include "GameScene/GameScene.h"
 
+#include "../GameSystem/Transition/Transition.h"
+
+void SceneManager::Init()
+{
+	//シーンの登録
+	m_sceneMap = {
+		{SceneType::Title,std::make_shared<TitleScene>()},
+		{SceneType::Game,std::make_shared<GameScene>()}
+	};
+
+	// 開始シーンに切り替え
+	ChangeScene();
+}
+
 void SceneManager::PreUpdate()
 {
+	if (m_spTransition)
+	{
+		if (m_spTransition->IsSceneChange())
+		{
+			ChangeScene();
+		}
+
+		if (m_spTransition->IsExpired())
+		{
+			m_spTransition = nullptr;
+		}
+	}
+
 	// シーン切替
 	if (m_currentSceneType != m_nextSceneType)
 	{
-		ChangeScene(m_nextSceneType);
+		if (!m_spTransition)
+		{
+			m_spTransition = std::make_shared<Transition>();
+			m_spTransition->Init();
+		}
 	}
 
 	m_currentScene->PreUpdate();
@@ -18,6 +49,11 @@ void SceneManager::PreUpdate()
 void SceneManager::Update()
 {
 	m_currentScene->Update();
+
+	if (m_spTransition)
+	{
+		m_spTransition->Update();
+	}
 }
 
 void SceneManager::PostUpdate()
@@ -38,6 +74,11 @@ void SceneManager::Draw()
 void SceneManager::DrawSprite()
 {
 	m_currentScene->DrawSprite();
+
+	if (m_spTransition)
+	{
+		m_spTransition->DrawSprite();
+	}
 }
 
 void SceneManager::DrawDebug()
@@ -75,19 +116,15 @@ void SceneManager::GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<st
 	m_currentScene->GetNearbyBumpObjList(pos, outList);
 }
 
-void SceneManager::ChangeScene(SceneType _sceneType)
+void SceneManager::ChangeScene()
 {
-	// 次のシーンを作成し、現在のシーンにする
-	switch (_sceneType)
-	{
-	case SceneType::Title:
-		m_currentScene = std::make_shared<TitleScene>();
-		break;
-	case SceneType::Game:
-		m_currentScene = std::make_shared<GameScene>();
-		break;
-	}
+	//次のシーンを作成し、現在のシーンにする
+	//現在のシーンの後始末
+	if (m_currentScene)m_currentScene->Exit();
 
-	// 現在のシーン情報を更新
-	m_currentSceneType = _sceneType;
+	//シーンの変更＆初期化
+	m_currentScene = m_sceneMap[m_nextSceneType];
+	m_currentScene->Enter();
+
+	m_currentSceneType = m_nextSceneType;
 }

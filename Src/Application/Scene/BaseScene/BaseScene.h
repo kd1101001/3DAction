@@ -18,6 +18,10 @@ public :
 	void DrawSprite();
 	void DrawDebug();
 
+	// シーン変更時に実行される
+	virtual void Enter();
+	virtual void Exit();
+
 	// オブジェクトリストを取得
 	const std::list<std::shared_ptr<KdGameObject>>& GetObjList()
 	{

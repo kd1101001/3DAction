@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class Sword;
+class TPSCamera;
 
 class Attack
 {
@@ -30,6 +31,11 @@ public:
 	void SetSword(const std::shared_ptr<Sword>& _sword)
 	{
 		m_wpSword = _sword;
+	}
+
+	void SetCamera(const std::shared_ptr<TPSCamera>& _camera)
+	{
+		m_wpCamera = _camera;
 	}
 
 	// 攻撃回数（コンボ数）の設定
@@ -69,6 +75,7 @@ private:
 	std::unique_ptr<KdDebugWireFrame> m_pDebugWire = nullptr;
 
 	std::weak_ptr<Sword> m_wpSword;
+	std::weak_ptr<TPSCamera> m_wpCamera;
 
 	// 座標
 	Math::Vector3 m_pos = {};

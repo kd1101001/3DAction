@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class BaseScene;
+class Transition;
 
 class SceneManager
 {
@@ -11,6 +12,14 @@ public :
 	{
 		Title,
 		Game,
+	};
+
+	//enumをハッシュ化
+	struct EnumHush {
+		template <typename T>
+		size_t operator()(T t) const {
+			return static_cast<size_t>(t);
+		}
 	};
 
 	void PreUpdate();
@@ -50,14 +59,13 @@ private :
 
 	// マネージャーの初期化
 	// インスタンス生成(アプリ起動)時にコンストラクタで自動実行
-	void Init()
-	{
-		// 開始シーンに切り替え
-		ChangeScene(m_currentSceneType);
-	}
+	void Init();
 
 	// シーン切り替え関数
-	void ChangeScene(SceneType _sceneType);
+	void ChangeScene();
+
+	// 現在のシーンのインスタンスを保持しているポインタ
+	std::unordered_map<SceneType, std::shared_ptr<BaseScene>, EnumHush> m_sceneMap;
 
 	// 現在のシーンのインスタンスを保持しているポインタ
 	std::shared_ptr<BaseScene> m_currentScene = nullptr;
@@ -67,6 +75,9 @@ private :
 	
 	// 次のシーンの種類を保持している変数
 	SceneType m_nextSceneType = m_currentSceneType;
+
+	// トランジション変数
+	std::shared_ptr<Transition> m_spTransition = nullptr;
 
 private:
 
