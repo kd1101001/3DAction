@@ -11,8 +11,6 @@ public:
 	// 既に読み込み済みのモデルデータを直接受け取る版(再ロードなし)
 	void SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName);
 
-	void DrawLit() override;
-
 	void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
 
 	void SetRotation(const Math::Vector3& _rot)
@@ -45,17 +43,14 @@ public:
 	const std::string& GetObjectName() const { return m_objectName; }
 	void SetObjectName(const std::string& name) { m_objectName = name; }
 
-	// オブジェクトの種類を返す
-	const std::string& GetType() const
-	{
-		static const std::string kType = "StaticProp";
-		return kType;
-	}
+	// インスタンシング描画用のモデルを取得
+	const std::shared_ptr<KdModelWork>& GetModelWork()const { return m_spModelWork; }
 
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
 	std::shared_ptr<KdModelData> m_spModel = nullptr;
+	std::shared_ptr<KdModelWork> m_spModelWork = nullptr;
 
 	Math::Vector3 m_rot = Math::Vector3::Zero;
 

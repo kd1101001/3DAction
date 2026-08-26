@@ -771,7 +771,6 @@ void MapEditor::SaveJson(const std::string& path)
 		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 		nlohmann::json objJson;
-		objJson["type"]		= spObj->GetType();
 		objJson["name"]		= spObj->GetObjectName();
 		objJson["asset"]	= spObj->GetFileName();
 
@@ -835,13 +834,33 @@ void MapEditor::LoadJson(const std::string& path)
 	m_mapObjects.clear();
 	ClearSelection();
 
+	// このLoadJson呼び出し内だけで有効な、パス→モデルデータのキャッシュ
+	std::unordered_map<std::string, std::shared_ptr<KdModelData>> loadedModelCache;
+
 	for (auto&& objJson : root["objects"])
 	{
 		std::string assetPath = objJson.value("asset", std::string());
 		if (assetPath.empty()) { continue; }
 
 		auto spObj = std::make_shared<MapObject>();
-		spObj->SetAsset(assetPath); // KdAssetsのキャッシュ経由なので同一ファイルの再ロードは軽量
+
+		// ローカルキャッシュを検索する
+		auto it = loadedModelCache.find(assetPath);
+		if (it != loadedModelCache.end())
+		{
+			// キャッシュにあれば再ロードせず使い回す
+			spObj->SetAsset(it->second, assetPath);
+		}
+		else
+		{
+			// 初めて出てきたパスなら実際に読み込み、キャッシュに登録する
+			spObj->SetAsset(assetPath);
+
+			if (spObj->GetModel())
+			{
+				loadedModelCache[assetPath] = spObj->GetModel();
+			}
+		}
 
 		if (!spObj->GetModel())
 		{
@@ -1456,4 +1475,31 @@ void MapEditor::GuiRelease()
 	ImGui::DestroyContext();
 
 	m_assetEntries.clear();
+}
+
+void MapEditor::DrawLitInstanced()
+{
+	if (m_mapObjects.empty()) return;
+
+	// 同じモデルデータを使っているオブジェクト同士をグループ化する
+	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>> batchModels;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
+
+	for (auto& mapObj : m_mapObjects)
+	{
+		auto modelWork = mapObj->GetModelWork();
+		if (!modelWork) continue;
+
+		KdModelData* pKey = modelWork->GetData().get();
+		if (!pKey) continue;
+
+		batchModels[pKey].push_back(modelWork);
+		batchWorlds[pKey].push_back(mapObj->GetMatrix());
+	}
+
+	for (auto& [pModelData, models] : batchModels)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			models, batchWorlds[pModelData]);
+	}
 }
