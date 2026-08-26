@@ -6,6 +6,8 @@
 
 #include "../../GameSystem/Particle/GpuParticleManager.h"
 
+#include "../../Editor/MapEditor/MapEditor.h"
+
 void BaseScene::PreUpdate()
 {
 	// Updateの前の更新処理
@@ -124,6 +126,9 @@ void BaseScene::Draw()
 		{
 			obj->DrawLitInstanced();
 		}
+
+		// マップオブジェクトも同じインスタンシングパスでまとめて描画する
+		MapEditor::Instance().DrawLitInstanced();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndLitInstanced();
 

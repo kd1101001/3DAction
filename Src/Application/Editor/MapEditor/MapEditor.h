@@ -20,6 +20,9 @@ public:
 
 	void GuiRelease();
 
+	// 配置済みマップオブジェクトを、モデル種類ごとにまとめてインスタンシング描画する
+	void DrawLitInstanced();
+
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
 
