@@ -37,7 +37,7 @@ public:
 	void DrawLitInstanced() override;
 
 	// 影のインスタンシング描画
-	void DrawGenerateDepthMapFromLightInstanced();
+	void GenerateDepthMapFromLightInstanced() override;
 
 	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
 	void AddEnemy(const std::shared_ptr<EvilSpirit>& enemy) { m_enemyList.push_back(enemy); }

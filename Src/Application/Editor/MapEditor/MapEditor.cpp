@@ -1477,29 +1477,54 @@ void MapEditor::GuiRelease()
 	m_assetEntries.clear();
 }
 
-void MapEditor::DrawLitInstanced()
+void MapEditor::DrawLitMDInstanced()
 {
 	if (m_mapObjects.empty()) return;
 
 	// 同じモデルデータを使っているオブジェクト同士をグループ化する
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>> batchModels;
+	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
 
 	for (auto& mapObj : m_mapObjects)
 	{
-		auto modelWork = mapObj->GetModelWork();
-		if (!modelWork) continue;
+		auto model = mapObj->GetModel();
+		if (!model) continue;
 
-		KdModelData* pKey = modelWork->GetData().get();
-		if (!pKey) continue;
+		KdModelData* pKey = model.get();
 
-		batchModels[pKey].push_back(modelWork);
+		uniqueModel[pKey] = model;
 		batchWorlds[pKey].push_back(mapObj->GetMatrix());
 	}
 
-	for (auto& [pModelData, models] : batchModels)
+	for (auto& [pKey, worlds] : batchWorlds)
 	{
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models, batchWorlds[pModelData]);
+			uniqueModel[pKey], worlds);
+	}
+}
+
+void MapEditor::GenerateDepthMapFromLightMDInstanced()
+{
+	if (m_mapObjects.empty()) return;
+
+	// 同じモデルデータを使っているオブジェクト同士をグループ化する
+	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
+
+	for (auto& mapObj : m_mapObjects)
+	{
+		auto model = mapObj->GetModel();
+		if (!model) continue;
+
+		KdModelData* pKey = model.get();
+
+		uniqueModel[pKey] = model;
+		batchWorlds[pKey].push_back(mapObj->GetMatrix());
+	}
+
+	for (auto& [pKey, worlds] : batchWorlds)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			uniqueModel[pKey], worlds);
 	}
 }

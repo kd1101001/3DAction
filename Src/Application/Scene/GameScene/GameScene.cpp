@@ -71,6 +71,7 @@ void GameScene::Init()
 	// =================================================
 	m_spPlayer->SetCamera(tpsCamera);
 	m_spPlayer->SetSword(sword);
+	sky->SetPlayer(m_spPlayer);
 	sword->SetPlayer(m_spPlayer);
 	tpsCamera->SetTarget(m_spPlayer);
 }
