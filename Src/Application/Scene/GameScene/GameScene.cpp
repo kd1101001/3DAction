@@ -16,11 +16,13 @@
 
 #include "../../GameObject/Environment/Sky/Sky.h"
 
+#include "../../GameSystem/UI/GameUI/GameUI.h"
+
 void GameScene::Event()
 {
 	if (m_spEnemyManager)
 	{
-		if (m_spEnemyManager->GetEnemyList().empty())
+		if (m_spEnemyManager->GetEnemyList().empty() && m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear)
 		{
 			SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
 		}
@@ -50,8 +52,6 @@ void GameScene::Init()
 	m_spPlayer->Init();
 	m_objList.push_back(m_spPlayer);
 
-	
-
 	// =================================================
 	// 刀
 	// =================================================
@@ -67,11 +67,17 @@ void GameScene::Init()
 	m_objList.push_back(sky);
 
 	// =================================================
+	// ゲームシーンUI
+	// =================================================
+	auto gameUI = std::make_shared<GameUI>();
+	gameUI->Init();
+	m_objList.push_back(gameUI);
+
+	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
 	m_spPlayer->SetCamera(tpsCamera);
 	m_spPlayer->SetSword(sword);
-	sky->SetPlayer(m_spPlayer);
 	sword->SetPlayer(m_spPlayer);
 	tpsCamera->SetTarget(m_spPlayer);
 }
@@ -90,11 +96,6 @@ void GameScene::Enter()
 	{
 		m_objList.push_back(enemy);
 	}
-
-	// =================================================
-	// マップ
-	// =================================================
-	//MapEditor::Instance().LoadJson("Asset/Data/Json/MapData.json");
 }
 
 void GameScene::Exit()

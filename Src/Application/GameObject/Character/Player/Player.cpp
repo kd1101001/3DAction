@@ -31,6 +31,13 @@ void Player::Init()
 void Player::Update()
 {
 	if (!m_spModel) return;
+	if (m_isTitle)
+	{
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_spModel->CalcNodeMatrices();
+
+		return;
+	}
 
 	// 攻撃処理
 	UpdateAttack();
@@ -115,6 +122,7 @@ void Player::Update()
 
 void Player::PostUpdate()
 {
+	if (m_isTitle)return;
 	if (m_spAttack)
 	{
 		// 攻撃の後更新処理
@@ -180,26 +188,28 @@ void Player::PostUpdate()
 	}
 
 	// ====================================================
-	// 当たり判定：衝突(敵を押しのける)
+	// 当たり判定：衝突
+	// -----
+	// 敵の押しのけ
+	// 壁の当たり判定
 	// ====================================================
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_BumpRadius;
-	sphere.m_type = KdCollider::TypeBump;
+	sphere.m_type = KdCollider::TypeBump | KdCollider::TypeBumpObject;
 
 	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
 
 	// このフレームで押している敵がいたかどうかをリセットしてから判定する
 	m_isPushingEnemy = false;
 
-	std::list<KdCollider::CollisionResult> bumpRetList;
+	std::list<KdCollider::CollisionResult> singleRet;
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
 
-		std::list<KdCollider::CollisionResult> singleRet;
 		if (obj->Intersects(sphere, &singleRet))
 		{
 			for (auto& ret : singleRet)
@@ -365,6 +375,15 @@ void Player::Control()
 		m_moveStartSpeed = 0.0f;
 		m_animSpeed = 1.0f;
 	}
+}
+
+void Player::SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote)
+{
+	m_pos = _pos;
+	m_rotYMat = Math::Matrix::CreateRotationY(_rote.y);
+	m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+	m_isTitle = true;
+	PlayAnimation("Idle", true);
 }
 
 int Player::GetAttackType() const

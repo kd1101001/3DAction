@@ -16,6 +16,13 @@ public:
 		m_mLocalPos.Translation(_pos);
 	}
 
+	void SetAngle(const Math::Vector3& _ang)
+	{
+		m_DegAng = _ang;
+	}
+
+	void CreateMatrix();
+
 private:
 
 	void UpdatePanByMouse();		// 右クリックドラッグでの平行移動

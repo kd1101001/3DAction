@@ -26,6 +26,14 @@ class EnemyManager : public KdGameObject
 {
 public:
 
+	enum waveType
+	{
+		wave1,
+		wave2,
+		wave3,
+		waveClear
+	};
+
 	EnemyManager() {}
 	~EnemyManager() {}
 
@@ -54,7 +62,13 @@ public:
 	// 敵のリストを取得
 	const std::vector<std::shared_ptr<EvilSpirit>>& GetEnemyList()const { return m_enemyList; }
 
+	int GetWave()const { return m_waveCnt; }
+
 private:
+
+	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
+	void SpawnWave2();
+	int m_waveCnt = 0;
 
 	// 敵をモデルデータ種類ごとにグループ分けする
 	void BuildInstanceBatches(

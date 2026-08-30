@@ -94,19 +94,23 @@ void FPSCamera::PostUpdate()
 
 	m_mRotation = GetRotationMatrix();
 	m_mWorld	= m_mRotation * m_mLocalPos * _targetMat;
+
+	MapEditor::Instance().ClearLog();
+	MapEditor::Instance().AddLog("%f,%f,%f\n", m_mLocalPos.Translation().x, m_mLocalPos.Translation().y, m_mLocalPos.Translation().z);
+	MapEditor::Instance().AddLog("%f,%f,%f", m_DegAng.x, m_DegAng.y, m_DegAng.z);
 }
 
 void FPSCamera::PreDraw()
 {
 	if (!m_spCamera) { return; }
 
-	// ==================================================
-	// エディターデバッグ
-	// ==================================================
-	if (MapEditor::Instance().IsExpired()) { return; }
-
 	m_spCamera->SetCameraMatrix(m_mWorld);
 	m_spCamera->SetToShader();
+}
+
+void FPSCamera::CreateMatrix()
+{
+	m_mWorld = GetRotationMatrix() * m_mLocalPos;
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

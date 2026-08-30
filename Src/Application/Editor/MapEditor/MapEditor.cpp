@@ -450,6 +450,7 @@ void MapEditor::GuiProcess()
 			UINT flags		= spObj->GetHitType();
 			bool ground		= flags & KdCollider::TypeGround;
 			bool bump		= flags & KdCollider::TypeBump;
+			bool bumpObj	= flags & KdCollider::TypeBumpObject;
 			bool damage		= flags & KdCollider::TypeDamage;
 			bool damageLine = flags & KdCollider::TypeDamageLine;
 			bool sight		= flags & KdCollider::TypeSight;
@@ -463,6 +464,10 @@ void MapEditor::GuiProcess()
 			ImGui::SameLine();
 
 			flagChanged				|= ImGui::Checkbox(U8("衝突"), &bump);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			flagChanged				|= ImGui::Checkbox(U8("マップ衝突"), &bumpObj);
 			anyActivated			|= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
@@ -489,6 +494,7 @@ void MapEditor::GuiProcess()
 				UINT newFlags = KdCollider::TypeEditorPick;
 				if (ground)     newFlags |= KdCollider::TypeGround;
 				if (bump)       newFlags |= KdCollider::TypeBump;
+				if (bumpObj)    newFlags |= KdCollider::TypeBumpObject;
 				if (damage)     newFlags |= KdCollider::TypeDamage;
 				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
 				if (sight)      newFlags |= KdCollider::TypeSight;

@@ -6,61 +6,16 @@
 
 #include "../../Player/Player.h"
 
+#include "../../../../Scene/SceneManager.h"
+
 #include "AssetManager.h"
 
 void EnemyManager::Init()
 {
-	// １スクワッドあたりの人数（リーダーを含む）
-	constexpr int SquadSize = 7;
-	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
-	int m_indexInSquad = 0;
+	m_waveCnt = wave1;
 
-	for (int i = 0;i < 10;++i)
-	{
-		for (int k = 0;k < 20;k++)
-		{
-			Math::Vector3 pos = { 0 + (float)i,0,60 - (float)k };
-
-			m_spModel = std::make_shared<KdModelWork>();
-			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
-
-			auto evilSpirit = std::make_shared<EvilSpirit>();
-			evilSpirit->SetModel(m_spModel);
-			evilSpirit->Init();
-			evilSpirit->SetPos(pos);
-
-			if (!m_wpPlayer.expired())
-			{
-				evilSpirit->SetTarget(m_wpPlayer.lock());
-			}
-
-			// スクワッド編成
-			if (m_indexInSquad == 0)
-			{
-				spCurrentLeader = evilSpirit;
-				evilSpirit->SetIsLeader(true);
-			}
-			else
-			{
-				evilSpirit->SetIsLeader(false);
-				evilSpirit->SetLeader(spCurrentLeader);
-
-				// リーダーを中心に散らばる位置を割り当てる
-				float angle = (360.0f / (SquadSize - 1)) * (m_indexInSquad - 1);
-				float radius = 3.5f;
-				Math::Vector3 offset =
-				{
-					cosf(DirectX::XMConvertToRadians(angle)) * radius,
-					0.0f,
-					sinf(DirectX::XMConvertToRadians(angle)) * radius
-				};
-			}
-
-			m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
-
-			m_enemyList.push_back(evilSpirit);
-		}
-	}
+	Math::Vector3 pos = { -20,0,60 };
+	SpawnEnemy(pos, 1);
 }
 
 void EnemyManager::PreUpdate()
@@ -92,6 +47,26 @@ void EnemyManager::PreUpdate()
 	{
 		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
 		enemy->UpdateLod(distSq, s_frameCount);
+	}
+
+	if (m_enemyList.empty())
+	{
+		if (m_waveCnt == wave1)
+		{
+			m_waveCnt = wave2;
+			Math::Vector3 pos = { -65, 0, 10 };
+			SpawnEnemy(pos, 1);
+		}
+		else if (m_waveCnt == wave2)
+		{
+			m_waveCnt = wave3;
+			Math::Vector3 pos = { 35, 0, 0 };
+			SpawnEnemy(pos, 2);
+		}
+		else
+		{
+			m_waveCnt = waveClear;
+		}
 	}
 
 	// =================================================================
@@ -156,6 +131,67 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			models,
 			batchWorlds[pModelData]);
+	}
+}
+
+void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
+{
+	// １スクワッドあたりの人数（リーダーを含む）
+	constexpr int SquadSize = 7;
+	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
+	int m_indexInSquad = 0;
+
+	for (int i = 0;i < 10;++i)
+	{
+		for (int k = 0;k < 20;k++)
+		{
+			Math::Vector3 pos = { _pos.x + (float)i,_pos.y,_pos.z - (float)k };
+
+			m_spModel = std::make_shared<KdModelWork>();
+			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
+
+			auto evilSpirit = std::make_shared<EvilSpirit>();
+			evilSpirit->SetModel(m_spModel);
+			evilSpirit->Init();
+			evilSpirit->SetPos(pos);
+			evilSpirit->SetHitCnt(_hinCnt);
+
+			if (!m_wpPlayer.expired())
+			{
+				evilSpirit->SetTarget(m_wpPlayer.lock());
+			}
+
+			// スクワッド編成
+			if (m_indexInSquad == 0)
+			{
+				spCurrentLeader = evilSpirit;
+				evilSpirit->SetIsLeader(true);
+			}
+			else
+			{
+				evilSpirit->SetIsLeader(false);
+				evilSpirit->SetLeader(spCurrentLeader);
+
+				// リーダーを中心に散らばる位置を割り当てる
+				float angle = (360.0f / (SquadSize - 1)) * (m_indexInSquad - 1);
+				float radius = 3.5f;
+				Math::Vector3 offset =
+				{
+					cosf(DirectX::XMConvertToRadians(angle)) * radius,
+					0.0f,
+					sinf(DirectX::XMConvertToRadians(angle)) * radius
+				};
+			}
+
+			m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
+
+			m_enemyList.push_back(evilSpirit);
+
+			if (m_waveCnt != wave1)
+			{
+				SceneManager::Instance().AddObject(evilSpirit);
+			}
+		}
 	}
 }
 

@@ -37,6 +37,9 @@ public:
 	// -------------------------------------
 	void GenerateDepthMapFromLightMDInstanced();
 
+	// マップオブジェクトを取得
+	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() { return m_mapObjects; }
+
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
 

@@ -1,0 +1,18 @@
+﻿#pragma once
+
+class BaseUI;
+
+class GameUI : public KdGameObject
+{
+public:
+
+	void Init()			override;
+	void PreUpdate()	override;
+	void Update()		override;
+	void DrawSprite()	override;
+
+private:
+
+	// UI管理用のリスト
+	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
+};

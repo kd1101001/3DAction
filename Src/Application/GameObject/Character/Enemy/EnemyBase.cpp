@@ -30,10 +30,10 @@ void EnemyBase::PreUpdate()
 {
 	if (!m_isAlive)
 	{
-		GpuParticleManager::Instance().SpawnParticles(
-			m_pos, 20, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 1.0f),
-			0.5f, 0.3f, 0.5f, GpuParticleShape::Square
-		);
+		//GpuParticleManager::Instance().SpawnParticles(
+		//	m_pos, 20, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 1.0f),
+		//	0.5f, 0.3f, 0.5f, GpuParticleShape::Square
+		//);
 
 		if (m_isHitGround)
 		{
@@ -249,7 +249,9 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
 
 	// カウントを増やす
-	if (m_hitCnt > 1)
+	++m_hitCnt;
+	// 
+	if (m_hitCnt >= m_hitCntMax)
 	{
 		m_isAlive = false;
 	}
@@ -325,8 +327,6 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	);
 
 	m_isHitAttack = true;
-
-	++m_hitCnt;
 }
 
 void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
