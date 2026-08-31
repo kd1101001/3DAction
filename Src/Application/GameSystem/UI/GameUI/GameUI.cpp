@@ -2,11 +2,16 @@
 
 #include "../BaseUI/BaseUI.h"
 
+#include "../../Font/GameFont/GameFont.h"
+
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
 void GameUI::Init()
 {
 	m_knockOutNum = 0;
+
+	m_spGameFont = std::make_shared<GameFont>();
+	m_spGameFont->Init();
 }
 
 void GameUI::PreUpdate()
@@ -38,6 +43,12 @@ void GameUI::Update()
 	{
 		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
 	}
+
+	if (m_spGameFont)
+	{
+		m_spGameFont->SetKnockOutNum(m_knockOutNum);
+		m_spGameFont->Update();
+	}
 }
 
 void GameUI::DrawSprite()
@@ -47,9 +58,10 @@ void GameUI::DrawSprite()
 		ui->DrawSprite();
 	}
 
-	//KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(0, 0), &kWhiteColor, "敵の殲滅");
-	
-	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(0, -330), &kWhiteColor, " %d K.O.", m_knockOutNum);
+	if (m_spGameFont)
+	{
+		m_spGameFont->DrawSprite();
+	}
 }
 
 void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager)

@@ -11,6 +11,8 @@
 
 #include "../../../GameSystem/Particle/GpuParticleManager.h"
 
+#include "../../../Editor/MapEditor/MapEditor.h"
+
 #include "AssetManager.h"
 
 void EnemyBase::Init()
@@ -186,7 +188,9 @@ void EnemyBase::PostUpdate()
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_BumpRadius;
+	sphere.m_sphere.Center.y += m_BumpRadius;
 	sphere.m_type = KdCollider::TypeBump;
+	std::list<KdCollider::CollisionResult>retBumpList;
 
 	// ====================================================
 	// デバッグワイヤー表示処理
@@ -199,7 +203,7 @@ void EnemyBase::PostUpdate()
 	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
 
 	// スフィアに当たったオブジェクト情報を格納するリスト
-	retRayList = {};
+	retBumpList = {};
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		// 相手が既に消滅していればlock()はnullptrを返す)
@@ -210,13 +214,13 @@ void EnemyBase::PostUpdate()
 		if (obj.get() == this) continue;
 
 		// 当たり判定
-		obj->Intersects(sphere, &retRayList);
+		obj->Intersects(sphere, &retBumpList);
 	}
 
 	// 無駄なメモリを保持しないため
 	//m_nearByBumpCache.clear();
 
-	for (auto& ret : retRayList)
+	for (auto& ret : retBumpList)
 	{
 		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
 		bool isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
@@ -230,6 +234,22 @@ void EnemyBase::PostUpdate()
 		if (!m_isMove && !isKnockingBack) continue;
 
 		HitBump(ret);
+	}
+
+	sphere.m_type = KdCollider::TypeBumpObject;
+	std::list<KdCollider::CollisionResult>retBumpObjList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		mapObj->Intersects(sphere, &retBumpObjList);
+	}
+
+	for (auto&& ret : retBumpObjList)
+	{
+		if (ret.m_overlapDistance < 0.01f) continue;
+
+		float resolveRaito = 0.5f;
+
+		m_pos += ret.m_hitNDir * ret.m_overlapDistance * resolveRaito;
 	}
 }
 

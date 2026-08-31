@@ -297,6 +297,7 @@
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
+    <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
     <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h" />
@@ -378,6 +379,7 @@
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp" />

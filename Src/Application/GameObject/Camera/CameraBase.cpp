@@ -28,6 +28,13 @@ void CameraBase::SetTarget(const std::shared_ptr<KdGameObject>& target)
 
 void CameraBase::UpdateRotateByMouse()
 {
+	// ===================================
+	// 
+	// デバッグ用
+	// 
+	// ===================================
+	if (GetAsyncKeyState(VK_SHIFT) & 0x8000)return;
+
 	// マウスでカメラを回転させる処理
 	POINT _nowPos;
 	GetCursorPos(&_nowPos);

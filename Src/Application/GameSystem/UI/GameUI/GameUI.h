@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class BaseUI;
+class GameFont;
 class EnemyManager;
 
 class GameUI : public KdGameObject
@@ -18,6 +19,8 @@ private:
 
 	// UI管理用のリスト
 	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
+
+	std::shared_ptr<GameFont>m_spGameFont = nullptr;
 
 	std::weak_ptr<EnemyManager> m_wpEnemyManager = {};
 

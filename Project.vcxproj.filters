@@ -187,6 +187,12 @@
     <Filter Include="Src\Application\GameSystem\UI\GameUI">
       <UniqueIdentifier>{ab45da77-26f7-4838-ae65-b57cf755b959}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\Font">
+      <UniqueIdentifier>{1dafab45-2082-4835-be55-0681f5ef1168}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\Font\GameFont">
+      <UniqueIdentifier>{7e81e800-806c-4003-954b-f945c4440f61}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -453,6 +459,9 @@
     <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h">
       <Filter>Src\Application\GameSystem\UI\GameUI</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h">
+      <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -682,6 +691,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp">
       <Filter>Src\Application\GameSystem\UI\GameUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp">
+      <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
