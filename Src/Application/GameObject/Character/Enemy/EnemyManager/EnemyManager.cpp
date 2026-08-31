@@ -16,6 +16,8 @@ void EnemyManager::Init()
 
 	Math::Vector3 pos = { -20,0,60 };
 	SpawnEnemy(pos, 1);
+
+	m_knockOutNum = 0;
 }
 
 void EnemyManager::PreUpdate()
@@ -28,6 +30,7 @@ void EnemyManager::PreUpdate()
 		{
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
+			++m_knockOutNum;
 		}
 		else
 		{

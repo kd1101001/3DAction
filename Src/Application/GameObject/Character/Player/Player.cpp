@@ -10,6 +10,8 @@
 
 #include "../../Weapon/Sword/Sword.h"
 
+#include "../../../Editor/MapEditor/MapEditor.h"
+
 void Player::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
@@ -90,7 +92,8 @@ void Player::Update()
 	// 
 	// ====================================================
 	float speedScale = m_isEnemyAhead ? m_frontSlowSpeedScale : 1.0f;
-	m_pos += m_moveDir * m_MoveSpeed * m_moveStartSpeed * speedScale;
+	m_move = m_MoveSpeed * m_moveStartSpeed * speedScale;
+	m_pos += m_moveDir * m_move;
 
 	// 重力処理
 	m_pos.y -= m_gravity;
@@ -194,9 +197,10 @@ void Player::PostUpdate()
 	// 壁の当たり判定
 	// ====================================================
 	KdCollider::SphereInfo sphere;
-	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_BumpRadius;
-	sphere.m_type = KdCollider::TypeBump | KdCollider::TypeBumpObject;
+	sphere.m_sphere.Center = m_pos;
+	sphere.m_sphere.Center.y += m_BumpRadius;
+	sphere.m_type = KdCollider::TypeBump;
 
 	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
 
@@ -223,6 +227,30 @@ void Player::PostUpdate()
 				m_isPushingEnemy = true;
 			}
 		}
+	}
+
+	sphere.m_type = KdCollider::TypeBumpObject;
+	std::list<KdCollider::CollisionResult> retBumpObjList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!mapObj) continue;
+
+		mapObj->Intersects(sphere, &retBumpObjList);
+	}
+
+	MapEditor::Instance().ClearLog();
+	MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
+
+	for (auto&& ret : retBumpObjList)
+	{
+		// 少しのめり込みは処理しない
+		if (ret.m_overlapDistance < 0.01f) continue;
+
+		// １フレームにどれだけ解決するか
+		const float resolveRatio = 0.5f;
+
+		// 当たった面から押し返す
+		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * resolveRatio);
 	}
 
 	// 前方に敵がいるかどうかを判定する

@@ -984,10 +984,9 @@ void MapEditor::PickObjectUnderCursor()
 	int hitIndex = -1;
 	float nearestDistSqr = FLT_MAX;
 
+	std::list<KdCollider::CollisionResult> results;
 	for (int i = 0; i < (int)m_mapObjects.size(); ++i)
 	{
-		std::list<KdCollider::CollisionResult> results;
-
 		if (m_mapObjects[i]->Intersects(ray, &results))
 		{
 			for (auto&& res : results)

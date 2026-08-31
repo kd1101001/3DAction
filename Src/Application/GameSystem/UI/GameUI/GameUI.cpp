@@ -2,8 +2,12 @@
 
 #include "../BaseUI/BaseUI.h"
 
+#include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
+
 void GameUI::Init()
-{}
+{
+	m_knockOutNum = 0;
+}
 
 void GameUI::PreUpdate()
 {
@@ -29,6 +33,11 @@ void GameUI::Update()
 	{
 		ui->Update();
 	}
+
+	if (!m_wpEnemyManager.expired())
+	{
+		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
+	}
 }
 
 void GameUI::DrawSprite()
@@ -39,5 +48,11 @@ void GameUI::DrawSprite()
 	}
 
 	//KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(0, 0), &kWhiteColor, "敵の殲滅");
-	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(0, -320), &kWhiteColor, "000 K.O.");
+	
+	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(0, -330), &kWhiteColor, " %d K.O.", m_knockOutNum);
+}
+
+void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager)
+{
+	m_wpEnemyManager = _enemyManager;
 }

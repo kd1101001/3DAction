@@ -97,7 +97,7 @@ private:
 
 	// 移動量
 	const float m_MoveSpeed = 0.15f;
-
+	float m_move = 0.0f;
 
 	// クールタイム最大値
 	const int m_AttackCoolTimeMax = 40;

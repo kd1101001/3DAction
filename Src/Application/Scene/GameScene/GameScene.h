@@ -4,6 +4,7 @@
 
 class EnemyManager;
 class Player;
+class GameUI;
 
 class GameScene : public BaseScene
 {
@@ -19,6 +20,7 @@ private:
 	void Enter() override;
 	void Exit()	 override;
 
-	std::shared_ptr<EnemyManager> m_spEnemyManager = nullptr;
-	std::shared_ptr<Player> m_spPlayer = nullptr;
+	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
+	std::shared_ptr<Player>			m_spPlayer = nullptr;
+	std::shared_ptr<GameUI>			m_spGameUI = nullptr;
 };

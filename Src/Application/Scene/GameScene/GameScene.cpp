@@ -69,9 +69,9 @@ void GameScene::Init()
 	// =================================================
 	// ゲームシーンUI
 	// =================================================
-	auto gameUI = std::make_shared<GameUI>();
-	gameUI->Init();
-	m_objList.push_back(gameUI);
+	m_spGameUI = std::make_shared<GameUI>();
+	m_spGameUI->Init();
+	m_objList.push_back(m_spGameUI);
 
 	// =================================================
 	// 「ターゲット情報」をセットする
@@ -80,6 +80,10 @@ void GameScene::Init()
 	m_spPlayer->SetSword(sword);
 	sword->SetPlayer(m_spPlayer);
 	tpsCamera->SetTarget(m_spPlayer);
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		tpsCamera->RegistHitObject(mapObj);
+	}
 }
 
 void GameScene::Enter()
@@ -96,6 +100,11 @@ void GameScene::Enter()
 	{
 		m_objList.push_back(enemy);
 	}
+
+	// =================================================
+	// 「ターゲット情報」をセットする
+	// =================================================
+	m_spGameUI->SetEnemyManager(m_spEnemyManager);
 }
 
 void GameScene::Exit()

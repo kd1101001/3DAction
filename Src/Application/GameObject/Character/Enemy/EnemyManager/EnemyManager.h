@@ -64,6 +64,9 @@ public:
 
 	int GetWave()const { return m_waveCnt; }
 
+	// ノックアウトした数
+	const int GetKnockOutNum() const { return m_knockOutNum; }
+
 private:
 
 	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
@@ -82,4 +85,7 @@ private:
 	std::weak_ptr<Player> m_wpPlayer = {};
 
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
+
+	// キル数
+	int m_knockOutNum = 0;
 };

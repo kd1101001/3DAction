@@ -299,17 +299,5 @@ void BaseScene::RebuildCollisionCache()
 		{
 			m_groundObjList.push_back(obj);
 		}
-
-		// 衝突
-		if (type & KdCollider::TypeBumpObject)
-		{
-			m_bumpObjList.push_back(obj);
-		}
-
-		// ダメージ
-		if (type & KdCollider::TypeDamage)
-		{
-			m_damageObjList.push_back(obj);
-		}
 	}
 }

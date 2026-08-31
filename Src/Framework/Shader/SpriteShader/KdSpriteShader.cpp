@@ -414,7 +414,7 @@ void KdSpriteShader::SetScissorRect(const Math::Rectangle& rect)
 	KdDirect3D::Instance().WorkDevContext()->RSSetScissorRects(1, &rc);
 }
 
-void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag)
+void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, const Math::Vector2& pivot = { 0.5f, 0.5f }, const Math::Color* outlineColor = &kBlackColor, int outlineThickness = 1)
 {
 	if (fontSprite == nullptr)					return;
 	if (fontSprite->GetTexList().size() == 0)	return;
@@ -423,61 +423,105 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 	bool bBgn = m_isBegin;
 	if (!bBgn)Begin();
 
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
+	// フォントの1行あたりの高さ
+	float lineHeight = (float)fontSprite->GetTexList()[0]->FontTex->GetInfo().Height;
 
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-	// フォントの高さ
-	float _moveY = (float)fontSprite->GetTexList()[0]->FontTex->GetInfo().Height;
-
-	// 全ての文字テクスチャを描画する
-	float			_moveX	= 0;
-	Math::Vector2	_pos	= Pos;
-	for (auto& data : fontSprite->GetTexList())
+	// ------------------------------------------------
+	// 基準点補正のため、テキストブロックの幅・高さを先に計算
+	// (※改行を含む場合、幅は各行の最大値、高さは行数×行高)
+	// ------------------------------------------------
+	float blockWidth = 0.0f;
+	float blockHeight = lineHeight;
 	{
-		// 改行文字の場合は、X,Y座標を操作
-		if (data->Code == '\n')
+		float lineWidth = 0.0f;
+		for (auto& data : fontSprite->GetTexList())
 		{
-			_pos.x -= _moveX;
-			_pos.y -= _moveY;
-			_moveX = 0;
+			if (data->Code == '\n')
+			{
+				blockWidth = std::max(blockWidth, lineWidth);
+				lineWidth = 0.0f;
+				blockHeight += lineHeight;
+			}
+			else
+			{
+				lineWidth += (float)data->FontTex->GetInfo().Width;
+			}
 		}
-		// その他の文字
-		else {
-			// テクスチャをセット
-			KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, data->FontTex->WorkSRViewAddress());
+		blockWidth = std::max(blockWidth, lineWidth);
+	}
 
-			// UV
-			Math::Vector2 uvMin = { 0, 0 };
-			Math::Vector2 uvMax = { 1, 1 };
+	// 基準点(pivot)ぶん座標を補正した開始位置
+	Math::Vector2 basePos = Pos;
+	basePos.x -= pivot.x * blockWidth;
+	basePos.y -= pivot.y * blockHeight;
 
-			// 頂点作成
-			float imageW = (float)data->FontTex->GetInfo().Width;
-			float imageH = (float)data->FontTex->GetInfo().Height;
-			float x1 = (float)_pos.x;
-			float y1 = (float)_pos.y;
-			float x2 = (float)(x1 + imageW);
-			float y2 = (float)(y1 + imageH);
+	//------------------------------------------------
+	// 実際に1文字ずつ描画するローカル関数
+	// (offset分だけ位置をずらして描画。アウトラインの複数回描画に使う)
+	//------------------------------------------------
+	auto DrawGlyphs = [&](const Math::Vector2& offset, const Math::Color* drawColor)
+		{
+			m_cb0.Work().Color = *drawColor;
+			m_cb0.Write();
 
-			Vertex vertex[] = {
-				{ {x1, y1, 0},	{uvMin.x, uvMax.y} },
-				{ {x1, y2, 0},	{uvMin.x, uvMin.y} },
-				{ {x2, y1, 0},	{uvMax.x, uvMax.y} },
-				{ {x2, y2, 0},	{uvMax.x, uvMin.y} }
-			};
-			// 描画
-			KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP, 4, vertex, sizeof(Vertex));
+			float			_moveX = 0;
+			Math::Vector2	_pos = { basePos.x + offset.x, basePos.y + offset.y };
 
-			// 次の文字のため、X座標を進める
-			_pos.x += data->FontTex->GetInfo().Width;
-			_moveX += data->FontTex->GetInfo().Width;
+			for (auto& data : fontSprite->GetTexList())
+			{
+				if (data->Code == '\n')
+				{
+					_pos.x -= _moveX;
+					_pos.y -= lineHeight;
+					_moveX = 0;
+				}
+				else
+				{
+					KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, data->FontTex->WorkSRViewAddress());
+
+					Math::Vector2 uvMin = { 0, 0 };
+					Math::Vector2 uvMax = { 1, 1 };
+
+					float imageW = (float)data->FontTex->GetInfo().Width;
+					float imageH = (float)data->FontTex->GetInfo().Height;
+					float x1 = _pos.x;
+					float y1 = _pos.y;
+					float x2 = x1 + imageW;
+					float y2 = y1 + imageH;
+
+					Vertex vertex[] = {
+						{ {x1, y1, 0},	{uvMin.x, uvMax.y} },
+						{ {x1, y2, 0},	{uvMin.x, uvMin.y} },
+						{ {x2, y1, 0},	{uvMax.x, uvMax.y} },
+						{ {x2, y2, 0},	{uvMax.x, uvMin.y} }
+					};
+					KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP, 4, vertex, sizeof(Vertex));
+
+					_pos.x += imageW;
+					_moveX += imageW;
+				}
+			}
+		};
+
+	//------------------------------------------------
+	// アウトライン（本体の下敷きとして周囲に複数回描画）
+	//------------------------------------------------
+	if (outlineColor && outlineThickness > 0)
+	{
+		for (int oy = -outlineThickness; oy <= outlineThickness; oy++)
+		{
+			for (int ox = -outlineThickness; ox <= outlineThickness; ox++)
+			{
+				if (ox == 0 && oy == 0) continue; // 中心(本体)はあとで描画
+				DrawGlyphs({ (float)ox, (float)oy }, outlineColor);
+			}
 		}
 	}
+
+	//------------------------------------------------
+	// 本体描画
+	//------------------------------------------------
+	DrawGlyphs({ 0, 0 }, color ? color : &kWhiteColor);
 
 	// セットしたテクスチャを解除しておく
 	ID3D11ShaderResourceView* srv = nullptr;
@@ -497,4 +541,16 @@ void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color
 	std::shared_ptr<KdFontSprite> fontSprite = KdFontManager::Instance().CreateFontTexture(0, tmpStr, false);
 
 	DrawFont(fontSprite, Pos, color, 0);
+}
+
+void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...)
+{
+	char tmpStr[128]{};
+	va_list argptr;
+	va_start(argptr, format);
+	vsprintf_s(tmpStr, format, argptr);
+	va_end(argptr);
+	std::shared_ptr<KdFontSprite> fontSprite = KdFontManager::Instance().CreateFontTexture(0, tmpStr, false);
+
+	DrawFont(fontSprite, Pos, color, 0, pivot, outlineColor, outlineThickness);
 }

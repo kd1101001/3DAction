@@ -49,7 +49,6 @@ private:
 	//===========================================================
 	struct ObjectState
 	{
-		std::string	  type = "StaticProp";
 		std::string   fileName;
 		std::string   objectName;
 		Math::Matrix  worldMatrix;

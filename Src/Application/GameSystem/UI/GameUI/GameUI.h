@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class BaseUI;
+class EnemyManager;
 
 class GameUI : public KdGameObject
 {
@@ -11,8 +12,14 @@ public:
 	void Update()		override;
 	void DrawSprite()	override;
 
+	void SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager);
+
 private:
 
 	// UI管理用のリスト
 	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
+
+	std::weak_ptr<EnemyManager> m_wpEnemyManager = {};
+
+	int m_knockOutNum = 0;
 };
