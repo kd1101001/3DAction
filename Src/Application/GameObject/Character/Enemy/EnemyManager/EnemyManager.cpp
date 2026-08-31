@@ -6,9 +6,138 @@
 
 #include "../../Player/Player.h"
 
+#include "../../../../Scene/SceneManager.h"
+
 #include "AssetManager.h"
 
 void EnemyManager::Init()
+{
+	m_waveCnt = wave1;
+
+	Math::Vector3 pos = { -20,0,60 };
+	SpawnEnemy(pos, 1);
+
+	m_knockOutNum = 0;
+}
+
+void EnemyManager::PreUpdate()
+{
+	auto it = m_enemyList.begin();
+
+	while (it != m_enemyList.end())
+	{
+		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
+		{
+			// 無効なオブジェクトをリストから削除
+			it = m_enemyList.erase(it);
+			++m_knockOutNum;
+		}
+		else
+		{
+			++it;	// 次の要素へイテレータを進める
+		}
+	}
+
+	if (m_wpPlayer.expired()) return;
+
+	Math::Vector3 playerPos = m_wpPlayer.lock()->GetPos();
+
+	// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
+	static int s_frameCount = 0;
+	++s_frameCount;
+
+	for (auto& enemy : m_enemyList)
+	{
+		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
+		enemy->UpdateLod(distSq, s_frameCount);
+	}
+
+	if (m_enemyList.empty())
+	{
+		if (m_waveCnt == wave1)
+		{
+			m_waveCnt = wave2;
+			Math::Vector3 pos = { -65, 0, 10 };
+			SpawnEnemy(pos, 1);
+		}
+		else if (m_waveCnt == wave2)
+		{
+			m_waveCnt = wave3;
+			Math::Vector3 pos = { 35, 0, 0 };
+			SpawnEnemy(pos, 2);
+		}
+		else
+		{
+			m_waveCnt = waveClear;
+		}
+	}
+
+	// =================================================================
+	// 
+	// マルチスレッド化
+	// -----------------------------------------------------------------
+	// 
+	// 各敵のボーン計算(重い処理)を複数スレッドで分担して同時に行う
+	//  各敵は自分専用のKdModelWork(データが別々)を持っているので、
+	//  同時に書き換えても他の敵のデータと衝突しない
+	// 
+	// =================================================================
+	std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
+		[](std::shared_ptr<EvilSpirit>& enemy)
+		{
+			enemy->UpdateSkeleton();
+		});
+}
+
+void EnemyManager::DrawLitInstanced()
+{
+	if (m_enemyList.empty()) return;
+
+	// ------------------------------------------------------------
+	// モデルの種類ごとにグループ分けする
+	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
+	// ------------------------------------------------------------
+	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
+
+	BuildInstanceBatches(batchModels, batchWorlds);
+	
+	// ------------------------------------------------------------
+	// モデル種類ごとに1回ずつインスタンシング描画
+	// ------------------------------------------------------------
+	for (auto& [pModelData, models] : batchModels)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			models,
+			batchWorlds[pModelData]);
+	}
+}
+
+void EnemyManager::GenerateDepthMapFromLightInstanced()
+{
+	if (m_enemyList.empty()) return;
+
+	// ------------------------------------------------------------
+	// モデルの種類ごとにグループ分けする
+	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
+	// ------------------------------------------------------------
+	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
+
+	BuildInstanceBatches(batchModels, batchWorlds);
+
+	// ------------------------------------------------------------
+	// モデル種類ごとに1回ずつインスタンシング描画
+	// ------------------------------------------------------------
+	for (auto& [pModelData, models] : batchModels)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			models,
+			batchWorlds[pModelData]);
+	}
+}
+
+void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
 {
 	// １スクワッドあたりの人数（リーダーを含む）
 	constexpr int SquadSize = 7;
@@ -19,7 +148,7 @@ void EnemyManager::Init()
 	{
 		for (int k = 0;k < 20;k++)
 		{
-			Math::Vector3 pos = { 20 + (float)i,0,60 - (float)k };
+			Math::Vector3 pos = { _pos.x + (float)i,_pos.y,_pos.z - (float)k };
 
 			m_spModel = std::make_shared<KdModelWork>();
 			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
@@ -28,6 +157,7 @@ void EnemyManager::Init()
 			evilSpirit->SetModel(m_spModel);
 			evilSpirit->Init();
 			evilSpirit->SetPos(pos);
+			evilSpirit->SetHitCnt(_hinCnt);
 
 			if (!m_wpPlayer.expired())
 			{
@@ -59,125 +189,12 @@ void EnemyManager::Init()
 			m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
 
 			m_enemyList.push_back(evilSpirit);
+
+			if (m_waveCnt != wave1)
+			{
+				SceneManager::Instance().AddObject(evilSpirit);
+			}
 		}
-	}
-}
-
-void EnemyManager::PreUpdate()
-{
-	auto it = m_enemyList.begin();
-
-	while (it != m_enemyList.end())
-	{
-		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
-		{
-			// 無効なオブジェクトをリストから削除
-			it = m_enemyList.erase(it);
-		}
-		else
-		{
-			++it;	// 次の要素へイテレータを進める
-		}
-	}
-
-	if (m_wpPlayer.expired()) return;
-
-	Math::Vector3 playerPos = m_wpPlayer.lock()->GetPos();
-
-	// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
-	static int s_frameCount = 0;
-	++s_frameCount;
-
-	for (auto& enemy : m_enemyList)
-	{
-		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
-		enemy->UpdateLod(distSq, s_frameCount);
-	}
-
-	// =================================================================
-	// 
-	// マルチスレッド化
-	// -----------------------------------------------------------------
-	// 
-	// 各敵のボーン計算(重い処理)を複数スレッドで分担して同時に行う
-	//  各敵は自分専用のKdModelWork(データが別々)を持っているので、
-	//  同時に書き換えても他の敵のデータと衝突しない
-	// 
-	// =================================================================
-	std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
-		[](std::shared_ptr<EvilSpirit>& enemy)
-		{
-			enemy->UpdateSkeleton();
-		});
-}
-
-void EnemyManager::DrawLitInstanced()
-{
-	if (m_enemyList.empty()) return;
-
-	// ------------------------------------------------------------
-	// モデルの種類ごとにグループ分けする
-	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
-	// ------------------------------------------------------------
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
-	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
-
-	//for (auto& enemy : m_enemyList)
-	//{
-	//	std::shared_ptr<KdModelWork> modelWork = enemy->GetModelWork(); // ★仮のインターフェース
-
-	//	KdModelData* pKey = modelWork->GetData().get();
-	//	if (!pKey) continue;
-
-	//	batchModels[pKey].push_back(modelWork);
-	//	batchWorlds[pKey].push_back(enemy->GetMatrix()); // KdGameObject標準のワールド行列
-	//}
-
-	BuildInstanceBatches(batchModels, batchWorlds);
-	
-	// ------------------------------------------------------------
-	// モデル種類ごとに1回ずつインスタンシング描画
-	// ------------------------------------------------------------
-	for (auto& [pModelData, models] : batchModels)
-	{
-		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models,
-			batchWorlds[pModelData]);
-	}
-}
-
-void EnemyManager::DrawGenerateDepthMapFromLightInstanced()
-{
-	if (m_enemyList.empty()) return;
-
-	// ------------------------------------------------------------
-	// モデルの種類ごとにグループ分けする
-	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
-	// ------------------------------------------------------------
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
-	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
-
-	//for (auto& enemy : m_enemyList)
-	//{
-	//	std::shared_ptr<KdModelWork> modelWork = enemy->GetModelWork(); // ★仮のインターフェース
-
-	//	KdModelData* pKey = modelWork->GetData().get();
-	//	if (!pKey) continue;
-
-	//	batchModels[pKey].push_back(modelWork);
-	//	batchWorlds[pKey].push_back(enemy->GetMatrix()); // KdGameObject標準のワールド行列
-	//}
-
-	BuildInstanceBatches(batchModels, batchWorlds);
-
-	// ------------------------------------------------------------
-	// モデル種類ごとに1回ずつインスタンシング描画
-	// ------------------------------------------------------------
-	for (auto& [pModelData, models] : batchModels)
-	{
-		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models,
-			batchWorlds[pModelData]);
 	}
 }
 

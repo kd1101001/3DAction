@@ -84,17 +84,32 @@ void BaseScene::Draw()
 	KdShaderManager::Instance().m_StandardShader.EndGenerateDepthMapFromLight();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-	// インスタンシング描画（影）
+	// インスタンシング描画（影）：動的
 	// ----- ----- ----- ----- -----
 	// 光を遮るオブジェクト(影を生み出す要因となるオブジェクト)をBeginとEndの間にまとめてDrawする
 	KdShaderManager::Instance().m_StandardShader.BeginGenerateDepthMapFromLightInstanced();
 	{
 		for (auto& obj : m_objList)
 		{
-			obj->DrawGenerateDepthMapFromLightInstanced();
+			obj->GenerateDepthMapFromLightInstanced();
 		}
 	}
 	KdShaderManager::Instance().m_StandardShader.EndGenerateDepthMapFromLightInstanced();
+
+	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+	// インスタンシング描画（影）：静的
+	// ----- ----- ----- ----- -----
+	// 光を遮るオブジェクト(影を生み出す要因となるオブジェクト)をBeginとEndの間にまとめてDrawする
+	KdShaderManager::Instance().m_StandardShader.BeginGenerateDepthMapFromLightMDInstanced();
+	{
+		for (auto& obj : m_objList)
+		{
+			obj->GenerateDepthMapFromLightMDInstanced();
+		}
+
+		MapEditor::Instance().GenerateDepthMapFromLightMDInstanced();
+	}
+	KdShaderManager::Instance().m_StandardShader.EndGenerateDepthMapFromLightMDInstanced();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 陰影のないオブジェクト(背景など)はBeginとEndの間にまとめてDrawする
@@ -126,11 +141,22 @@ void BaseScene::Draw()
 		{
 			obj->DrawLitInstanced();
 		}
-
-		// マップオブジェクトも同じインスタンシングパスでまとめて描画する
-		MapEditor::Instance().DrawLitInstanced();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndLitInstanced();
+
+	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+	// インスタンシング描画対象はBeginLitInstanced / EndLitInstancedの間でまとめてDrawする
+	KdShaderManager::Instance().m_StandardShader.BeginLitMDInstanced();
+	{
+		for (auto& obj : m_objList)
+		{
+			obj->DrawLitMDInstanced();
+		}
+
+		// マップオブジェクトも同じインスタンシングパスでまとめて描画する
+		MapEditor::Instance().DrawLitMDInstanced();
+	}
+	KdShaderManager::Instance().m_StandardShader.EndLitMDInstanced();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 陰影のないオブジェクト(エフェクトなど)はBeginとEndの間にまとめてDrawする
@@ -262,6 +288,16 @@ void BaseScene::RebuildCollisionCache()
 		if (type & KdCollider::TypeDamage)
 		{
 			m_damageObjList.push_back(obj);
+		}
+	}
+	for (auto& obj : MapEditor::Instance().GetMapObject())
+	{
+		UINT type = obj->GetHitType();
+
+		// 地面
+		if (type & KdCollider::TypeGround)
+		{
+			m_groundObjList.push_back(obj);
 		}
 	}
 }

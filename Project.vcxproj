@@ -297,12 +297,17 @@
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
+    <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
     <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
+    <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h" />
+    <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h" />
+    <ClInclude Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.h" />
     <ClInclude Include="Src\Application\main.h" />
     <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
     <ClInclude Include="Src\Application\Scene\GameScene\GameScene.h" />
+    <ClInclude Include="Src\Application\Scene\ResultScene\ResultScene.h" />
     <ClInclude Include="Src\Application\Scene\SceneManager.h" />
     <ClInclude Include="Src\Application\Scene\TitleScene\TitleScene.h" />
     <ClInclude Include="Src\Framework\Direct3D\KdMaterial.h" />
@@ -374,12 +379,17 @@
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.cpp" />
     <ClCompile Include="Src\Application\main.cpp" />
     <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\BaseScene.cpp" />
     <ClCompile Include="Src\Application\Scene\GameScene\GameScene.cpp" />
+    <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\Application\Scene\SceneManager.cpp" />
     <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Src\Framework\Direct3D\KdMaterial.cpp">
@@ -533,6 +543,12 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_GenDepthMapFromLight_MDInstanced.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
@@ -540,6 +556,12 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_Instanced.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_MDInstanced.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>

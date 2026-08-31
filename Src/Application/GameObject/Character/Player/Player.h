@@ -29,6 +29,8 @@ public:
 		m_wpSword = _sword;
 	}
 
+	void SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote);
+
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	// 前方方向の取得
@@ -95,7 +97,7 @@ private:
 
 	// 移動量
 	const float m_MoveSpeed = 0.15f;
-
+	float m_move = 0.0f;
 
 	// クールタイム最大値
 	const int m_AttackCoolTimeMax = 40;
@@ -134,4 +136,6 @@ private:
 
 	// 重力
 	float m_gravity = 0.0f;
+
+	bool m_isTitle = false;
 };

@@ -20,8 +20,25 @@ public:
 
 	void GuiRelease();
 
-	// 配置済みマップオブジェクトを、モデル種類ごとにまとめてインスタンシング描画する
-	void DrawLitInstanced();
+	// =====================================
+	// 
+	// 配置済みマップオブジェクトの描画
+	// -------------------------------------
+	// 
+	// モデル種類ごとにまとめてインスタンシング描画する
+	// 
+	// -------------------------------------
+	void DrawLitMDInstanced();
+
+	// -------------------------------------
+	// 
+	// 影の描画
+	// 
+	// -------------------------------------
+	void GenerateDepthMapFromLightMDInstanced();
+
+	// マップオブジェクトを取得
+	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() { return m_mapObjects; }
 
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
@@ -32,7 +49,6 @@ private:
 	//===========================================================
 	struct ObjectState
 	{
-		std::string	  type = "StaticProp";
 		std::string   fileName;
 		std::string   objectName;
 		Math::Matrix  worldMatrix;

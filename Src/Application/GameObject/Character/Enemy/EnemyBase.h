@@ -21,6 +21,8 @@ public:
 		m_pos = _pos;
 	}
 
+	void SetHitCnt(const int _hitCnt) { m_hitCntMax = _hitCnt; }
+
 	// プレイヤーとの距離からLOD(更新頻度)を決定する
 	void UpdateLod(const float _distSqFromPlayer, const int _frameCount);
 
@@ -51,8 +53,8 @@ protected:
 	bool m_isDoFullUpdateThisFrame = true;
 
 	// LOD切り替えのしきい値(距離の2乗、㎡。sqrtを避けるため2乗のまま比較する)
-	static constexpr float m_MidDistSq = 15.0f * 15.0f;	// 15m以内：Mid
-	static constexpr float m_FarDistSq = 30.0f * 30.0f;	// 30m以内：Far、それ以遠も同じFar扱い
+	static constexpr float m_MidDistSq = 20.0f * 20.0f;	// 15m以内：Mid
+	static constexpr float m_FarDistSq = 35.0f * 35.0f;	// 30m以内：Far、それ以遠も同じFar扱い
 
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.7f;
@@ -101,6 +103,8 @@ protected:
 
 	// ヒットカウント
 	int m_hitCnt = 0;
+	// ヒットカウント設定
+	int m_hitCntMax = 0;
 	// 生存フラグ
 	bool m_isAlive = false;
 

@@ -159,7 +159,7 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	// ウィンドウ作成
 	//===================================================================
-	if (m_window.Create(w, h, "刀無双ゲーム", "Window") == false) {
+	if (m_window.Create(w, h, "刃舞", "Window") == false) {
 		MessageBoxA(nullptr, "ウィンドウ作成に失敗", "エラー", MB_OK);
 		return false;
 	}
@@ -231,6 +231,7 @@ bool Application::Init(int w, int h)
 	// フォント初期化
 	//===================================================================
 	KdFontManager::Instance().Init(GetWindowHandle());
+	KdFontManager::Instance().AddFont(0, "HGS行書体", 32);
 
 	//===================================================================
 	// GPUパーティクルマネージャー初期化
@@ -346,7 +347,7 @@ void Application::Execute()
 
 		m_fpsController.Update();
 
-		std::string titleBar = "刀無双ゲーム FPS:" + std::to_string(m_fpsController.m_nowfps);
+		std::string titleBar = "刃舞｜FPS:" + std::to_string(m_fpsController.m_nowfps);
 		SetWindowTextA(m_window.GetWndHandle(), titleBar.c_str());
 	}
 

@@ -26,6 +26,14 @@ class EnemyManager : public KdGameObject
 {
 public:
 
+	enum waveType
+	{
+		wave1,
+		wave2,
+		wave3,
+		waveClear
+	};
+
 	EnemyManager() {}
 	~EnemyManager() {}
 
@@ -37,7 +45,7 @@ public:
 	void DrawLitInstanced() override;
 
 	// 影のインスタンシング描画
-	void DrawGenerateDepthMapFromLightInstanced();
+	void GenerateDepthMapFromLightInstanced() override;
 
 	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
 	void AddEnemy(const std::shared_ptr<EvilSpirit>& enemy) { m_enemyList.push_back(enemy); }
@@ -54,7 +62,16 @@ public:
 	// 敵のリストを取得
 	const std::vector<std::shared_ptr<EvilSpirit>>& GetEnemyList()const { return m_enemyList; }
 
+	int GetWave()const { return m_waveCnt; }
+
+	// ノックアウトした数
+	const int GetKnockOutNum() const { return m_knockOutNum; }
+
 private:
+
+	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
+	void SpawnWave2();
+	int m_waveCnt = 0;
 
 	// 敵をモデルデータ種類ごとにグループ分けする
 	void BuildInstanceBatches(
@@ -68,4 +85,7 @@ private:
 	std::weak_ptr<Player> m_wpPlayer = {};
 
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
+
+	// キル数
+	int m_knockOutNum = 0;
 };

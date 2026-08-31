@@ -142,9 +142,6 @@ void KdStandardShader::BeginLitInstanced()
 
 		// cb0_Obj(UVタイリング・スキン有無フラグなど)はバッチ全体で共通の値として引き続き使う
 		KdShaderManager::Instance().SetVSConstantBuffer(0, m_cb0_Obj.GetAddress());
-
-		// cb1_Mesh・cb3_Boneはこのシェーダーでは使わないためセット不要
-		// (VS_Lit_Instanced.hlsl内でそもそも参照していない)
 	}
 
 	if (KdShaderManager::Instance().SetPixelShader(m_PS_Lit)) // ピクセルシェーダーは通常版を共用
@@ -168,6 +165,38 @@ void KdStandardShader::EndLitInstanced()
 	// VSのt0にバインドしていたボーン用StructuredBufferを解除しておく
 	// (解除しないと、次に別の描画でt0を使うシェーダーが動いたときに
 	//  古いバッファが残ってしまい、意図しない挙動やD3Dの警告の原因になる)
+	ID3D11ShaderResourceView* pNullSRV = nullptr;
+	KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, &pNullSRV);
+
+	ID3D11ShaderResourceView* pNullSRV2 = nullptr;
+	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(10, 1, &pNullSRV2);
+}
+
+void KdStandardShader::BeginLitMDInstanced()
+{
+	if (KdShaderManager::Instance().SetVertexShader(m_VS_LitMDInstanced))
+	{
+		KdShaderManager::Instance().SetInputLayout(m_inputLayoutInstancedStatic);
+
+		// cb0_Obj(UVタイリング・スキン有無フラグなど)はバッチ全体で共通の値として引き続き使う
+		KdShaderManager::Instance().SetVSConstantBuffer(0, m_cb0_Obj.GetAddress());
+	}
+
+	if (KdShaderManager::Instance().SetPixelShader(m_PS_Lit)) // ピクセルシェーダーは通常版を共用
+	{
+		KdShaderManager::Instance().SetPSConstantBuffer(0, m_cb0_Obj.GetAddress());
+		KdShaderManager::Instance().SetPSConstantBuffer(2, m_cb2_Material.GetAddress());
+	}
+
+	// シャドウマップテクスチャのセット(通常のBeginLit()と同じ)
+	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(10, 1, m_depthMapFromLightRTPack.m_RTTexture->WorkSRViewAddress());
+
+	KdShaderManager::Instance().ChangeSamplerState(KdSamplerState::Anisotropic_Wrap, 0);
+	KdShaderManager::Instance().ChangeSamplerState(KdSamplerState::Linear_Clamp_Cmp, 1);
+}
+
+void KdStandardShader::EndLitMDInstanced()
+{
 	ID3D11ShaderResourceView* pNullSRV = nullptr;
 	KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, &pNullSRV);
 
@@ -202,6 +231,35 @@ void KdStandardShader::BeginGenerateDepthMapFromLightInstanced()
 // インスタンシング描画の終了処理（影）
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void KdStandardShader::EndGenerateDepthMapFromLightInstanced()
+{
+	ID3D11ShaderResourceView* pNullSRV = nullptr;
+	KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, &pNullSRV);
+
+	// レンダーターゲットを元(バックバッファ)に戻す
+	m_depthMapFromLightRTChanger.UndoRenderTarget();
+}
+
+void KdStandardShader::BeginGenerateDepthMapFromLightMDInstanced()
+{
+	if (KdShaderManager::Instance().SetVertexShader(m_VS_GenDepthFromLightMDInstanced))
+	{
+		KdShaderManager::Instance().SetInputLayout(m_inputLayoutInstancedStatic);
+		KdShaderManager::Instance().SetVSConstantBuffer(0, m_cb0_Obj.GetAddress());
+	}
+
+	if (KdShaderManager::Instance().SetPixelShader(m_PS_GenDepthFromLight))
+	{
+		KdShaderManager::Instance().SetPSConstantBuffer(0, m_cb0_Obj.GetAddress());
+	}
+
+	// 描画先を影マップテクスチャに切り替える
+	// (ClearTextureは呼ばない！非インスタンス版が既にクリア済みの
+	// 同じ影マップに追加で描き込むだけなので、ここで赤クリアすると
+	// 非インスタンス版で描いた分が消えてしまう)
+	m_depthMapFromLightRTChanger.ChangeRenderTarget(m_depthMapFromLightRTPack);
+}
+
+void KdStandardShader::EndGenerateDepthMapFromLightMDInstanced()
 {
 	ID3D11ShaderResourceView* pNullSRV = nullptr;
 	KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, &pNullSRV);
@@ -492,7 +550,91 @@ void KdStandardShader::DrawVertices(const std::vector<KdPolygon::Vertex>& vertic
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// ★NEW: 同一モデルを複数体まとめて描画する(本体)
+// 同一モデルを複数体まとめて描画する(建物などの静的オブジェクト専用、本体)
+// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+// この関数はKdModelData(アニメーションしない静的モデル)専用です
+//
+//   instanceWorlds … 建物1体ごとのワールド行列 (サイズ＝出したい数)
+//
+// 処理の流れ:
+//   1. モデルの描画ノードごとに、各インスタンスのワールド行列から
+//      InstancedVertexDataを作り、頂点バッファへ転送
+//      (静的モデルなのでボーン行列の転送は不要)
+//   2. DrawSubsetInstanced()で1回のDrawコールにまとめて描画
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void KdStandardShader::DrawModelInstanced(
+	const std::shared_ptr<KdModelData>& modelData,
+	const std::vector<Math::Matrix>& instanceWorlds,
+	const Math::Color& colRate,
+	const Math::Vector3& emissive)
+{
+	const UINT instanceCount = (UINT)instanceWorlds.size();
+	if (instanceCount == 0) return;
+	if (!modelData) return;
+
+	// オブジェクト単位の情報転送
+	if (m_dirtyCBObj) { m_cb0_Obj.Write(); }
+
+	auto& dataNodes = modelData->GetOriginalNodes();
+
+	// ==================================================================
+	// 
+	// メッシュノードごとに描画
+	// 
+	// ==================================================================
+	std::vector<InstancedVertexDataStatic> instanceDataBuffer(instanceCount);
+
+	for (auto& nodeIdx : modelData->GetDrawMeshNodeIndices())
+	{
+		const KdMesh* pMesh = dataNodes[nodeIdx].m_spMesh.get();
+		if (!pMesh) continue;
+
+		// このノードが本来持っている「モデル内でのオフセット行列」を取得する
+		const Math::Matrix& nodeOffsetMatrix = dataNodes[nodeIdx].m_worldTransform;
+
+		// ----------------------------------------------------------------
+		// 
+		// このノードのワールド行列は各インスタンスの行列から取得
+		// 
+		// ----------------------------------------------------------------
+		for (UINT i = 0; i < instanceCount; ++i)
+		{
+			instanceDataBuffer[i].mWorld = nodeOffsetMatrix * instanceWorlds[i];
+		}
+
+		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
+		UINT neededBytes = sizeof(InstancedVertexDataStatic) * instanceCount;
+		if (instanceCount > m_instanceVertexBufferStaticCapacity)
+		{
+			m_instanceVertexBufferStaticCapacity = instanceCount;
+
+			D3D11_SUBRESOURCE_DATA srd = { instanceDataBuffer.data(), 0, 0 };
+			m_instanceVertexBufferStatic.Create(D3D11_BIND_VERTEX_BUFFER, sizeof(InstancedVertexDataStatic) * m_instanceVertexBufferStaticCapacity, D3D11_USAGE_DYNAMIC, &srd);
+		}
+		else
+		{
+			m_instanceVertexBufferStatic.WriteData(instanceDataBuffer.data(), neededBytes);
+		}
+
+		pMesh->SetToDeviceInstanced(m_instanceVertexBufferStatic.GetAddress(), sizeof(InstancedVertexDataStatic));
+
+		for (UINT subi = 0; subi < pMesh->GetSubsets().size(); subi++)
+		{
+			if (pMesh->GetSubsets()[subi].FaceCount == 0) continue;
+
+			const KdMaterial& material = modelData->GetMaterials()[pMesh->GetSubsets()[subi].MaterialNo];
+			WriteMaterial(material, colRate, emissive);
+
+			// N体まとめて1回のDrawコール
+			pMesh->DrawSubsetInstanced(subi, instanceCount);
+		}
+	}
+
+	if (m_dirtyCBObj) { ResetCBObject(); }
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 同一モデルを複数体まとめて描画する(本体)
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 // 引数の意味(再掲):
 //   instanceWorlds            … 敵1体ごとのワールド行列 (サイズ＝出したい敵の数)
@@ -701,26 +843,20 @@ bool KdStandardShader::Init()
 
 	//-------------------------------------
 	// インスタンシング描画
+	// -----
+	// 動的モデル
 	//-------------------------------------
 	{
-		// インスタンシング専用シェーダーのコンパイル済みバイナリを読み込む
-		//
-		// KdStandardShader_VS_Lit_Instanced.hlsl を、既存の他のシェーダーと
-		// 同じビルドの仕組み(.shaderIncを自動生成するカスタムビルドツール等)で
-		// コンパイルしておく必要があります。
-		// やり方は既存の KdStandardShader_VS_Lit.hlsl と全く同じでOKです。
 #include "KdStandardShader_VS_Lit_Instanced.shaderInc"
 
+		// 頂点シェーダーを作成
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS_LitInstanced))) {
 			assert(0 && "頂点シェーダー作成失敗(インスタンシング用)");
 			Release();
 			return false;
 		}
 
-		// インスタンシング専用の入力レイアウト
-		//
-		// 前半7つ(POSITION～SKINWEIGHT)は既存のlayoutInstancedと全く同じ。
-		// 違いは後半に WORLD(4行分) と BONEOFFSET を「Slot 1・per-instance」として追加している点。
+		// 配列分の詳細な情報
 		std::vector<D3D11_INPUT_ELEMENT_DESC> layoutInstancedBatch = {
 			// ----- Slot 0：頂点ごとのデータ(モデル形状。全インスタンス共通) -----
 			{ "POSITION",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0,  0, D3D11_INPUT_PER_VERTEX_DATA,   0 },
@@ -740,10 +876,6 @@ bool KdStandardShader::Init()
 			{ "WORLD",      3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 			// InstancedVertexData::boneOffset (64byte目)
 			{ "BONEOFFSET", 0, DXGI_FORMAT_R32_UINT,           1, 64, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
-
-			// 最後の引数「1」は InstanceDataStepRate。
-			// 「1インスタンスにつき1回、次のデータへ進む」という意味。
-			// (2にすると2インスタンスで1回進む…など特殊な使い方もできるが、通常は1でよい)
 		};
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateInputLayout(
@@ -760,12 +892,76 @@ bool KdStandardShader::Init()
 	}
 
 	//-------------------------------------
+	// インスタンシング描画
+	// -----
+	// 静的モデル
+	//-------------------------------------
+	{
+#include "KdStandardShader_VS_Lit_MDInstanced.shaderInc"
+
+		// 頂点シェーダーを作成
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS_LitMDInstanced))) {
+			assert(0 && "頂点シェーダー作成失敗(インスタンシング用)");
+			Release();
+			return false;
+		}
+
+		// 配列分の詳細な情報
+		std::vector<D3D11_INPUT_ELEMENT_DESC> layoutInstancedBatch = {
+			// ----- Slot 0：頂点ごとのデータ(モデル形状。全インスタンス共通) -----
+			{ "POSITION",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0,  0, D3D11_INPUT_PER_VERTEX_DATA,   0 },
+			{ "TEXCOORD",   0, DXGI_FORMAT_R32G32_FLOAT,       0, 12, D3D11_INPUT_PER_VERTEX_DATA,   0 },
+			{ "COLOR",      0, DXGI_FORMAT_R8G8B8A8_UNORM,     0, 20, D3D11_INPUT_PER_VERTEX_DATA,   0 },
+			{ "NORMAL",     0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 24, D3D11_INPUT_PER_VERTEX_DATA,   0 },
+			{ "TANGENT",    0, DXGI_FORMAT_R32G32B32_FLOAT,    0, 36, D3D11_INPUT_PER_VERTEX_DATA,   0 },
+
+			// ----- Slot 1：インスタンスごとのデータ(敵の数だけ存在) -----
+			// 4x4行列は1つのセマンティックで渡せないため、WORLD0～WORLD3の4つのfloat4に分割する
+			// (InstancedVertexData::mWorld の 0/16/32/48byte目にそれぞれ対応)
+			{ "WORLD",      0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1,  0, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+			{ "WORLD",      1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+			{ "WORLD",      2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+			{ "WORLD",      3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+		};
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateInputLayout(
+			&layoutInstancedBatch[0],
+			(UINT)layoutInstancedBatch.size(),
+			&compiledBuffer[0],
+			sizeof(compiledBuffer),
+			&m_inputLayoutInstancedStatic))
+			) {
+			assert(0 && "CreateInputLayout失敗(インスタンシング用)");
+			Release();
+			return false;
+		}
+	}
+
+	//-------------------------------------
 	// インスタンシング描画（影）
+	// -----
+	// 動的モデル用：キャラクター
 	//-------------------------------------
 	{
 #include "KdStandardShader_VS_GenDepthMapFromLight_Instanced.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS_GenDepthFromLightInstanced)))
+		{
+			assert(0 && "頂点シェーダー作成失敗(影・インスタンシング用)");
+			Release();
+			return false;
+		}
+	}
+
+	//-------------------------------------
+	// インスタンシング描画（影）
+	// -----
+	// 静的モデル用：建物
+	//-------------------------------------
+	{
+#include "KdStandardShader_VS_GenDepthMapFromLight_MDInstanced.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS_GenDepthFromLightMDInstanced)))
 		{
 			assert(0 && "頂点シェーダー作成失敗(影・インスタンシング用)");
 			Release();
@@ -873,9 +1069,12 @@ void KdStandardShader::Release()
 	KdSafeRelease(m_VS_UnLit);
 	KdSafeRelease(m_VS_LitInstanced);
 	KdSafeRelease(m_VS_GenDepthFromLightInstanced);
+	KdSafeRelease(m_VS_LitMDInstanced);
+	KdSafeRelease(m_VS_GenDepthFromLightMDInstanced);
 
 	KdSafeRelease(m_inputLayout);
 	KdSafeRelease(m_inputLayoutInstanced);
+	KdSafeRelease(m_inputLayoutInstancedStatic);
 	
 	KdSafeRelease(m_PS_Lit);
 	KdSafeRelease(m_PS_GenDepthFromLight);
@@ -887,6 +1086,7 @@ void KdStandardShader::Release()
 	// スキンメッシュ対応
 	m_cb3_Bone.Release();
 
+	m_instanceVertexBufferStatic.Release();
 	m_instanceVertexBuffer.Release();
 	m_instancedBonesBuffer.Release();
 

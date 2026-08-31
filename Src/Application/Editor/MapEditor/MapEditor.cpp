@@ -450,6 +450,7 @@ void MapEditor::GuiProcess()
 			UINT flags		= spObj->GetHitType();
 			bool ground		= flags & KdCollider::TypeGround;
 			bool bump		= flags & KdCollider::TypeBump;
+			bool bumpObj	= flags & KdCollider::TypeBumpObject;
 			bool damage		= flags & KdCollider::TypeDamage;
 			bool damageLine = flags & KdCollider::TypeDamageLine;
 			bool sight		= flags & KdCollider::TypeSight;
@@ -463,6 +464,10 @@ void MapEditor::GuiProcess()
 			ImGui::SameLine();
 
 			flagChanged				|= ImGui::Checkbox(U8("衝突"), &bump);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			flagChanged				|= ImGui::Checkbox(U8("マップ衝突"), &bumpObj);
 			anyActivated			|= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
@@ -489,6 +494,7 @@ void MapEditor::GuiProcess()
 				UINT newFlags = KdCollider::TypeEditorPick;
 				if (ground)     newFlags |= KdCollider::TypeGround;
 				if (bump)       newFlags |= KdCollider::TypeBump;
+				if (bumpObj)    newFlags |= KdCollider::TypeBumpObject;
 				if (damage)     newFlags |= KdCollider::TypeDamage;
 				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
 				if (sight)      newFlags |= KdCollider::TypeSight;
@@ -978,10 +984,9 @@ void MapEditor::PickObjectUnderCursor()
 	int hitIndex = -1;
 	float nearestDistSqr = FLT_MAX;
 
+	std::list<KdCollider::CollisionResult> results;
 	for (int i = 0; i < (int)m_mapObjects.size(); ++i)
 	{
-		std::list<KdCollider::CollisionResult> results;
-
 		if (m_mapObjects[i]->Intersects(ray, &results))
 		{
 			for (auto&& res : results)
@@ -1477,29 +1482,54 @@ void MapEditor::GuiRelease()
 	m_assetEntries.clear();
 }
 
-void MapEditor::DrawLitInstanced()
+void MapEditor::DrawLitMDInstanced()
 {
 	if (m_mapObjects.empty()) return;
 
 	// 同じモデルデータを使っているオブジェクト同士をグループ化する
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>> batchModels;
+	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
 
 	for (auto& mapObj : m_mapObjects)
 	{
-		auto modelWork = mapObj->GetModelWork();
-		if (!modelWork) continue;
+		auto model = mapObj->GetModel();
+		if (!model) continue;
 
-		KdModelData* pKey = modelWork->GetData().get();
-		if (!pKey) continue;
+		KdModelData* pKey = model.get();
 
-		batchModels[pKey].push_back(modelWork);
+		uniqueModel[pKey] = model;
 		batchWorlds[pKey].push_back(mapObj->GetMatrix());
 	}
 
-	for (auto& [pModelData, models] : batchModels)
+	for (auto& [pKey, worlds] : batchWorlds)
 	{
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models, batchWorlds[pModelData]);
+			uniqueModel[pKey], worlds);
+	}
+}
+
+void MapEditor::GenerateDepthMapFromLightMDInstanced()
+{
+	if (m_mapObjects.empty()) return;
+
+	// 同じモデルデータを使っているオブジェクト同士をグループ化する
+	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
+	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
+
+	for (auto& mapObj : m_mapObjects)
+	{
+		auto model = mapObj->GetModel();
+		if (!model) continue;
+
+		KdModelData* pKey = model.get();
+
+		uniqueModel[pKey] = model;
+		batchWorlds[pKey].push_back(mapObj->GetMatrix());
+	}
+
+	for (auto& [pKey, worlds] : batchWorlds)
+	{
+		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+			uniqueModel[pKey], worlds);
 	}
 }

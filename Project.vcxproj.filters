@@ -172,6 +172,27 @@
     <Filter Include="Src\Application\GameSystem\Transition">
       <UniqueIdentifier>{ac0de7c7-40b7-4355-91df-e64d4c2d1956}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\UI">
+      <UniqueIdentifier>{03a30df2-104c-42ca-bcb3-e44899395111}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\BaseUI">
+      <UniqueIdentifier>{64e1dc39-067a-40cc-b508-52c33210c58b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\TitleUI">
+      <UniqueIdentifier>{5840705a-da57-48db-a4d2-17ab058acd01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Scene\ResultScene">
+      <UniqueIdentifier>{71299c44-ae13-4472-b9b0-ab867e6909b8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\GameUI">
+      <UniqueIdentifier>{ab45da77-26f7-4838-ae65-b57cf755b959}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\Font">
+      <UniqueIdentifier>{1dafab45-2082-4835-be55-0681f5ef1168}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\Font\GameFont">
+      <UniqueIdentifier>{7e81e800-806c-4003-954b-f945c4440f61}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -426,6 +447,21 @@
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h">
       <Filter>Src\Application\GameSystem\Transition</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h">
+      <Filter>Src\Application\GameSystem\UI\BaseUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.h">
+      <Filter>Src\Application\GameSystem\UI\TitleUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Scene\ResultScene\ResultScene.h">
+      <Filter>Src\Application\Scene\ResultScene</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h">
+      <Filter>Src\Application\GameSystem\UI\GameUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h">
+      <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -644,6 +680,21 @@
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp">
       <Filter>Src\Application\GameSystem\Transition</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\BaseUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\TitleUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp">
+      <Filter>Src\Application\Scene\ResultScene</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\GameUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp">
+      <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Framework\Shader\inc_KdCommon.hlsli">
@@ -718,6 +769,12 @@
       <Filter>Src\Application\GameSystem\Particle</Filter>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_GenDepthMapFromLight_Instanced.hlsl">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_MDInstanced.hlsl">
+      <Filter>Src\Framework\Shader\StandardShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_GenDepthMapFromLight_MDInstanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
   </ItemGroup>

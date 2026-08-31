@@ -135,9 +135,16 @@ public:
 	// フォント描画
 	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, const char* format, ...);
 
+	// フォント描画（基準点・アウトライン対応）
+	// ・pivot				… 基準点 0.0～1.0 (例: {0.5f, 0.5f} で文字列中央基準)
+	// ・outlineColor		… アウトラインの色 nullptrでアウトラインなし
+	// ・outlineThickness	… アウトラインの太さ(px)
+	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...);
+
 private:
 	// フォント描画
-	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag);
+	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag,
+		const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness);
 
 	ID3D11VertexShader*		m_VS = nullptr;				// 頂点シェーダー
 	ID3D11InputLayout*		m_VLayout = nullptr;		// 頂点レイアウト

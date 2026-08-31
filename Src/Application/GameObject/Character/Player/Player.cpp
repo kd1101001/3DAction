@@ -10,6 +10,8 @@
 
 #include "../../Weapon/Sword/Sword.h"
 
+#include "../../../Editor/MapEditor/MapEditor.h"
+
 void Player::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
@@ -31,6 +33,13 @@ void Player::Init()
 void Player::Update()
 {
 	if (!m_spModel) return;
+	if (m_isTitle)
+	{
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_spModel->CalcNodeMatrices();
+
+		return;
+	}
 
 	// 攻撃処理
 	UpdateAttack();
@@ -83,7 +92,8 @@ void Player::Update()
 	// 
 	// ====================================================
 	float speedScale = m_isEnemyAhead ? m_frontSlowSpeedScale : 1.0f;
-	m_pos += m_moveDir * m_MoveSpeed * m_moveStartSpeed * speedScale;
+	m_move = m_MoveSpeed * m_moveStartSpeed * speedScale;
+	m_pos += m_moveDir * m_move;
 
 	// 重力処理
 	m_pos.y -= m_gravity;
@@ -115,6 +125,7 @@ void Player::Update()
 
 void Player::PostUpdate()
 {
+	if (m_isTitle)return;
 	if (m_spAttack)
 	{
 		// 攻撃の後更新処理
@@ -180,11 +191,15 @@ void Player::PostUpdate()
 	}
 
 	// ====================================================
-	// 当たり判定：衝突(敵を押しのける)
+	// 当たり判定：衝突
+	// -----
+	// 敵の押しのけ
+	// 壁の当たり判定
 	// ====================================================
 	KdCollider::SphereInfo sphere;
-	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_BumpRadius;
+	sphere.m_sphere.Center = m_pos;
+	sphere.m_sphere.Center.y += m_BumpRadius;
 	sphere.m_type = KdCollider::TypeBump;
 
 	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
@@ -192,14 +207,13 @@ void Player::PostUpdate()
 	// このフレームで押している敵がいたかどうかをリセットしてから判定する
 	m_isPushingEnemy = false;
 
-	std::list<KdCollider::CollisionResult> bumpRetList;
+	std::list<KdCollider::CollisionResult> singleRet;
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
 
-		std::list<KdCollider::CollisionResult> singleRet;
 		if (obj->Intersects(sphere, &singleRet))
 		{
 			for (auto& ret : singleRet)
@@ -213,6 +227,30 @@ void Player::PostUpdate()
 				m_isPushingEnemy = true;
 			}
 		}
+	}
+
+	sphere.m_type = KdCollider::TypeBumpObject;
+	std::list<KdCollider::CollisionResult> retBumpObjList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!mapObj) continue;
+
+		mapObj->Intersects(sphere, &retBumpObjList);
+	}
+
+	MapEditor::Instance().ClearLog();
+	MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
+
+	for (auto&& ret : retBumpObjList)
+	{
+		// 少しのめり込みは処理しない
+		if (ret.m_overlapDistance < 0.01f) continue;
+
+		// １フレームにどれだけ解決するか
+		const float resolveRatio = 0.5f;
+
+		// 当たった面から押し返す
+		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * resolveRatio);
 	}
 
 	// 前方に敵がいるかどうかを判定する
@@ -365,6 +403,15 @@ void Player::Control()
 		m_moveStartSpeed = 0.0f;
 		m_animSpeed = 1.0f;
 	}
+}
+
+void Player::SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote)
+{
+	m_pos = _pos;
+	m_rotYMat = Math::Matrix::CreateRotationY(_rote.y);
+	m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+	m_isTitle = true;
+	PlayAnimation("Idle", true);
 }
 
 int Player::GetAttackType() const

@@ -165,9 +165,17 @@ public:
 	// VSにバインドしたボーン用StructuredBufferの解除などを行う
 	void EndLitInstanced();
 
-	// 影のインスタンシング描画
+	// インスタンシング描画：静的
+	void BeginLitMDInstanced();		// 描画開始処理
+	void EndLitMDInstanced();		// 描画終了処理
+
+	// 影のインスタンシング描画：動的
 	void BeginGenerateDepthMapFromLightInstanced();
 	void EndGenerateDepthMapFromLightInstanced();
+
+	// 影のインスタンシング描画：静的
+	void BeginGenerateDepthMapFromLightMDInstanced();
+	void EndGenerateDepthMapFromLightMDInstanced();
 
 	//================================================
 	// 描画関数
@@ -191,6 +199,17 @@ public:
 	// 任意の頂点群からなるポリゴンライン描画
 	void DrawVertices(const std::vector<KdPolygon::Vertex>& vertices, const Math::Matrix& mWorld = Math::Matrix::Identity,
 		const Math::Color& colRate = kWhiteColor);
+
+	// 同一モデルを複数体まとめて描画する
+	//
+	// ・instanceModels  … 描画するモデルデータ
+	// ・instanceWorlds  … 敵1体ごとのワールド行列(何体出すか＝この配列のサイズ)
+	// ・colRate / emissive … 通常のDrawModelと同じ、色補正パラメータ
+	void DrawModelInstanced(
+		const std::shared_ptr<KdModelData>& modelData,
+		const std::vector<Math::Matrix>& instanceWorlds,
+		const Math::Color& colRate = kWhiteColor,
+		const Math::Vector3& emissive = Math::Vector3::Zero);
 
 	// 同一モデルを複数体まとめて描画する
 	//
@@ -255,16 +274,26 @@ private:
 	ID3D11VertexShader* m_VS_Lit = nullptr;					// 陰影あり
 	ID3D11VertexShader* m_VS_UnLit = nullptr;				// 陰影なし
 	ID3D11VertexShader* m_VS_GenDepthFromLight = nullptr;	// 光からの深度
-	// インスタンシング専用の頂点シェーダー
-	//        (通常のm_VS_Litとは別物。入力レイアウトも異なるため専用に用意する)
+
+	// =============================
+	// インスタンシング
+	// =============================
+	// 動的
 	ID3D11VertexShader* m_VS_LitInstanced = nullptr;
 	ID3D11VertexShader* m_VS_GenDepthFromLightInstanced = nullptr;
+
+	// 静的
+	ID3D11VertexShader* m_VS_LitMDInstanced = nullptr;
+	ID3D11VertexShader* m_VS_GenDepthFromLightMDInstanced = nullptr;
 
 	// 頂点入力レイアウト
 	ID3D11InputLayout* m_inputLayout = nullptr;
 	// インスタンシング専用の入力レイアウト
 	//        (per-instance要素であるWORLD・BONEOFFSETが追加されているため専用に用意する)
 	ID3D11InputLayout* m_inputLayoutInstanced = nullptr;
+
+	// インスタンシングレイアウト：静的
+	ID3D11InputLayout* m_inputLayoutInstancedStatic = nullptr;
 	
 	// ピクセルシェーダー
 	ID3D11PixelShader* m_PS_Lit = nullptr;					// 陰影あり
@@ -287,11 +316,17 @@ private:
 	//        (毎フレーム内容を書き換えて使い回すため、メンバとして保持する)
 	KdBuffer			m_instanceVertexBuffer;
 
+	// 静的インスタンス毎のデータを転送するための頂点バッファ
+	KdBuffer			m_instanceVertexBufferStatic;
+
 	// 全インスタンス分のボーン行列を転送するための構造化バッファ
 	//        (これも毎フレーム内容を書き換えて使い回す)
 	KdBuffer			m_instancedBonesBuffer;
 
-	// 上記2つのバッファが現在何要素分の大きさで作られているか
+	// 静的バッファの要素数
+	UINT				m_instanceVertexBufferStaticCapacity = 0;
+
+	// 上記の動的バッファが現在何要素分の大きさで作られているか
 	//        (次フレームで必要な要素数がこれ以下なら、バッファを作り直さずWriteDataだけで済ませる)
 	UINT				m_instanceVertexBufferCapacity = 0;
 	UINT				m_instancedBonesBufferCapacity = 0;

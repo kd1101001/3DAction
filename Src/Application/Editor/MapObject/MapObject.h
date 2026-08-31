@@ -29,7 +29,9 @@ public:
 	}
 
 	const std::string& GetFileName() const { return m_fileName; }
-	std::shared_ptr<KdModelData> GetModel()
+
+	// モデルを取得
+	std::shared_ptr<KdModelData> GetModel() const
 	{
 		if (!m_spModel) return nullptr;
 
@@ -43,14 +45,10 @@ public:
 	const std::string& GetObjectName() const { return m_objectName; }
 	void SetObjectName(const std::string& name) { m_objectName = name; }
 
-	// インスタンシング描画用のモデルを取得
-	const std::shared_ptr<KdModelWork>& GetModelWork()const { return m_spModelWork; }
-
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
 	std::shared_ptr<KdModelData> m_spModel = nullptr;
-	std::shared_ptr<KdModelWork> m_spModelWork = nullptr;
 
 	Math::Vector3 m_rot = Math::Vector3::Zero;
 
