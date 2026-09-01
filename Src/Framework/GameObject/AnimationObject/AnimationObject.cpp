@@ -9,7 +9,7 @@ void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, fl
 
 	if (!spAnimData) return;
 
-	// Blender のフレーム数 を Visual Studio のフレーム数に変換
+	// Blender のフレーム数 を VisualStudio のフレーム数に変換
 	const float FrameChange = 1 / 24.0f * 60.0f;
 
 	// 変換

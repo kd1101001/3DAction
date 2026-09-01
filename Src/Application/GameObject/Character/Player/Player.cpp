@@ -12,6 +12,8 @@
 
 #include "../../../Editor/MapEditor/MapEditor.h"
 
+#include "../../../main.h"
+
 void Player::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
@@ -35,7 +37,8 @@ void Player::Update()
 	if (!m_spModel) return;
 	if (m_isTitle)
 	{
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		float frameAdvance = m_animSpeed * Application::Instance().GetDeltaTime() * Application::Instance().GetMaxFPS();
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), frameAdvance);
 		m_spModel->CalcNodeMatrices();
 
 		return;
@@ -44,9 +47,12 @@ void Player::Update()
 	// 攻撃処理
 	UpdateAttack();
 
+	// ==================================
 	// アニメーション更新処理
 	// ノードの行列処理
-	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	// ==================================
+	float frameAdvance = m_animSpeed * Application::Instance().GetDeltaTime() * 60;
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), frameAdvance);
 	m_spModel->CalcNodeMatrices();
 
 	// 攻撃をしているか判定
