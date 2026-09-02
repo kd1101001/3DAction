@@ -223,6 +223,11 @@ bool Application::Init(int w, int h)
 	KdShaderManager::Instance().Init();
 
 	//===================================================================
+	// エフェクシアの生成
+	//===================================================================
+	KdEffekseerManager::GetInstance().Create(w, h);
+
+	//===================================================================
 	// オーディオ初期化
 	//===================================================================
 	KdAudioManager::Instance().Init();
@@ -375,8 +380,6 @@ void Application::Release()
 	SceneManager::Instance().Release();
 
 	GpuParticleManager::Instance().Release();
-
-	KdEffekseerManager::GetInstance().Release();
 
 	KdShaderManager::Instance().Release();
 

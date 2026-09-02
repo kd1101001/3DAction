@@ -98,11 +98,11 @@ void Attack::PostUpdate()
 			{
 				if (isLastCombo)
 				{
-					m_wpCamera.lock()->TriggerShake(10, 1.5f);
+					m_wpCamera.lock()->TriggerShake(1.5f);
 				}
 				else
 				{
-					m_wpCamera.lock()->TriggerShake(4, 0.6f);
+					m_wpCamera.lock()->TriggerShake(0.6f);
 				}
 			}
 		}

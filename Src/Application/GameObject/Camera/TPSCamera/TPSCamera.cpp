@@ -115,11 +115,11 @@ void TPSCamera::PreDraw()
 	m_spCamera->SetToShader();
 }
 
-void TPSCamera::TriggerShake(const int durationFrames, const float strength)
+void TPSCamera::TriggerShake(const float strength)
 {
-	m_isShaking = true;
 	m_shakeStrength = strength;
-	m_elapsedTime = 0.0f;
+	m_elapsedTime	= 0.0f;
+	m_isShaking		= true;
 }
 
 void TPSCamera::ScreenShake()

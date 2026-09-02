@@ -322,7 +322,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		}
 		else
 		{
-			m_gravity -= 0.15f;	
+			m_gravity -= 0.15f;
 		}
 
 		if (_hitDir != Math::Vector3::Zero)
@@ -339,11 +339,29 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	// パーティクルの生成
 	// 
 	// ====================================================
-	Math::Vector3 pos = m_pos;
-	pos.y += 1.0f;
-	GpuParticleManager::Instance().SpawnParticles(
-		pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
-		0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	//Math::Vector3 pos = m_pos;
+	//pos.y += 1.0f;
+	//GpuParticleManager::Instance().SpawnParticles(
+	//	pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
+	//	0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	//);
+
+	if (!m_spModel) return;
+
+	// 背骨のノードを取得する
+	const KdModelWork::Node* pSpine = m_spModel->FindWorkNode(m_spineName);
+
+	if (!pSpine) return;
+
+	// 背骨のワールド座標を計算する
+	Math::Matrix mSpineWorld = pSpine->m_worldTransform * m_mWorld;
+
+	// エフェクトの生成
+	m_wpHitEffect = KdEffekseerManager::GetInstance().Play
+	(
+		"Hit/Enemy/HitEffect.efkefc",
+		mSpineWorld.Translation(),
+		0.1f
 	);
 
 	m_isHitAttack = true;

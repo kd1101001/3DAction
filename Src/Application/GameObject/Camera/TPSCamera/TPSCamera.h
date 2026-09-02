@@ -11,8 +11,7 @@ public:
 	void Update()			override;
 	void PostUpdate()		override;
 	void PreDraw()			override;
-	void SetScreenShake(const bool _isShake) { m_isShaking = _isShake; }
-	void TriggerShake(const int durationFrames = 6, const float strength = 1.0f);
+	void TriggerShake(const float strength = 1.0f);
 
 private:
 	void ScreenShake();
