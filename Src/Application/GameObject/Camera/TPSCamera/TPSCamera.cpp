@@ -2,6 +2,8 @@
 
 #include "../../../Editor/MapEditor/MapEditor.h"
 
+#include "../../../main.h"
+
 void TPSCamera::Init()
 {
 	// 親クラスの初期化呼び出し
@@ -129,7 +131,7 @@ void TPSCamera::ScreenShake()
 	// duration: 揺れの持続時間
 	// frequency: 揺れの速さ（1秒あたりの振動回数の目安）
 	// amplitude: 揺れの最大振幅
-	float duration = 0.8f;
+	float duration  = 0.8f;
 	float frequency = 45.0f;
 	float amplitude = 6.0f;
 
@@ -148,7 +150,7 @@ void TPSCamera::ScreenShake()
 
 	m_localPos = m_LocalPos + m_rightUp * shakeOffset * m_shakeStrength;
 
-	m_elapsedTime += 1.0f / 60.0f; // フレームごとの時間経過を加算
+	m_elapsedTime += Application::Instance().GetDeltaTime(); // フレームごとの時間経過を加算
 
 	if (decay <= 0.0f)
 	{

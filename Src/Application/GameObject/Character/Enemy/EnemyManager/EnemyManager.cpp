@@ -82,11 +82,11 @@ void EnemyManager::PreUpdate()
 	//  同時に書き換えても他の敵のデータと衝突しない
 	// 
 	// =================================================================
-	std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
-		[](std::shared_ptr<EvilSpirit>& enemy)
-		{
-			enemy->UpdateSkeleton();
-		});
+	//std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
+	//	[](std::shared_ptr<EvilSpirit>& enemy)
+	//	{
+	//		enemy->UpdateSkeleton();
+	//	});
 }
 
 void EnemyManager::DrawLitInstanced()

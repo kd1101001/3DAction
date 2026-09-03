@@ -15,6 +15,8 @@
 
 #include "AssetManager.h"
 
+#include "../../../main.h"
+
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
@@ -76,6 +78,11 @@ void EnemyBase::Update()
 	}
 
 	// ====================================================
+	// ボーン計算処理
+	// ====================================================
+	UpdateSkeleton();
+
+	// ====================================================
 	// 
 	// ====================================================
 	if (m_isKnockDown && m_isHitGround)
@@ -89,9 +96,9 @@ void EnemyBase::Update()
 	}
 
 	// 座標処理
-	m_pos.y -= m_gravity;
+	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
 
-	m_gravity += 0.02f;
+	m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
 
 	// ====================================================
 	// 行列
@@ -486,7 +493,7 @@ void EnemyBase::UpdateRotate()
 		if (cross.y >= 0)
 		{
 			// 外積が上を向いている
-			m_angle += angle;
+			m_angle += angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle > 360)
 			{
 				m_angle -= 360;
@@ -495,7 +502,7 @@ void EnemyBase::UpdateRotate()
 		else
 		{
 			// 外積が下を向いている
-			m_angle -= angle;
+			m_angle -= angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle < -360)
 			{
 				m_angle += 360;

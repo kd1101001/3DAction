@@ -1,4 +1,5 @@
-﻿
+﻿#include "../../Application/main.h"
+
 void KdEffekseerManager::Create(int w, int h)
 {
 	// エフェクトのレンダラーの作成
@@ -237,7 +238,8 @@ void KdEffekseerManager::UpdateEffekseerEffect()
 {
 	if (m_isPause) { return; }
 
-	m_efkManager->Update();
+	float deltaTime = Application::Instance().GetDeltaTime() * 60;
+	m_efkManager->Update(deltaTime);
 
 	m_efkManager->BeginUpdate();
 

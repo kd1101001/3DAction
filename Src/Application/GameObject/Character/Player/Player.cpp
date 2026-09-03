@@ -37,23 +37,21 @@ void Player::Update()
 	if (!m_spModel) return;
 	if (m_isTitle)
 	{
-		float frameAdvance = m_animSpeed * Application::Instance().GetDeltaTime() * Application::Instance().GetMaxFPS();
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), frameAdvance);
+		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 		m_spModel->CalcNodeMatrices();
 
 		return;
 	}
 
-	// 攻撃処理
-	UpdateAttack();
-
 	// ==================================
 	// アニメーション更新処理
 	// ノードの行列処理
 	// ==================================
-	float frameAdvance = m_animSpeed * Application::Instance().GetDeltaTime() * 60;
-	m_animator.AdvanceTime(m_spModel->WorkNodes(), frameAdvance);
+	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
+
+	// 攻撃処理
+	UpdateAttack();
 
 	// 攻撃をしているか判定
 	{
@@ -99,12 +97,12 @@ void Player::Update()
 	// ====================================================
 	float speedScale = m_isEnemyAhead ? m_frontSlowSpeedScale : 1.0f;
 	m_move = m_MoveSpeed * m_moveStartSpeed * speedScale;
-	m_pos += m_moveDir * m_move;
+	m_pos += m_moveDir * m_move * (Application::Instance().GetDeltaTime() * 60);
 
 	// 重力処理
-	m_pos.y -= m_gravity;
+	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
 
-	m_gravity += 0.02f;
+	m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
 
 	// プレイヤーの回転方向を更新
 	UpdateRotateDir();
@@ -121,12 +119,17 @@ void Player::Update()
 			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
 			m_rotYMat;
 	}
-	
+
 	// 座標
 	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
 
 	// 行列合成
 	m_mWorld = mRote * mTrans;
+
+	if (m_spAttack)
+	{
+		m_spAttack->SetMatrix(m_mWorld, m_angle);
+	}
 }
 
 void Player::PostUpdate()
@@ -351,9 +354,9 @@ void Player::Control()
 			PlayAnimation("Run", true, 3);
 
 			// アニメーションの速度が1.0fを超えないように制限
-			if (m_animSpeed > 1.0f)
+			if (m_animSpeed > 1.25f)
 			{
-				m_animSpeed = 1.0f;
+				m_animSpeed = 1.25f;
 			}
 
 			// 移動方向と現在の向きの差
@@ -362,8 +365,8 @@ void Player::Control()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
 			{
-				m_moveStartSpeed += 0.01f;
-				m_moveStartSpeed *= 1.05f;
+				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
+				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -379,15 +382,15 @@ void Player::Control()
 		{
 			if (m_spAttack)
 			{
-				// 攻撃アニメーションの開始時間に達したら移動方向を設定
-				if (m_animator.GetTime() >= m_atkJson["StartTime"][m_attackCnt])
+				// 攻撃アニメーションの開始フレームに達したら移動方向を設定
+				if (m_animator.GetTime() >= m_atkJson["StartFrame"][m_attackCnt])
 				{
 					// 攻撃中の移動方向を設定
 					m_moveDir = m_mWorld.Forward();
 					m_moveDir.Normalize();
 
-					m_moveStartSpeed += 0.01f;
-					m_moveStartSpeed *= 1.05f;
+					m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
+					m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
 					// 移動開始時の速度が1.0fを超えないように制限
 					if (m_moveStartSpeed > 1.0f)
 					{
@@ -510,6 +513,27 @@ void Player::AttackControl()
 			m_isKey = true;
 		}
 	}
+	else if (GetAsyncKeyState('E') & 0x8000)
+	{
+
+	}
+	else if (GetAsyncKeyState('Q') & 0x8000)
+	{
+		if (!m_isKey)
+		{
+			if (!m_isAttack)
+			{
+				if (m_attackCoolTime <= 0)
+				{
+					// 攻撃タイプの設定（強）
+					m_attackType = Attack::heavy;
+					UpdateAttackAnimation(m_atkJson["Special"]);
+				}
+			}
+
+			m_isKey = true;
+		}
+	}
 	else
 	{
 		m_isKey = false;
@@ -556,11 +580,20 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->Init();
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
+	m_spAttack->SetMatrix(m_mWorld, m_angle);
 	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax);
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
-	m_spAttack->SetAttackEnableTime(_attackJson["AttackEnableTime"][m_attackCnt]);
+	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
+	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+	Math::Vector3 boxSize =
+	{
+		_attackJson["BoxSize"]["X"][m_attackCnt],
+		_attackJson["BoxSize"]["Y"][m_attackCnt],
+		_attackJson["BoxSize"]["Z"][m_attackCnt]
+	};
+	m_spAttack->SetBoxSize(boxSize);
 
-	if(!m_wpSword.expired())
+	if (!m_wpSword.expired())
 	{
 		m_spAttack->SetSword(m_wpSword.lock());
 		m_spAttack->SetSwordPos(m_wpSword.lock()->GetTipPos());
@@ -582,7 +615,7 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_moveStartSpeed = 0.0f;
 
 	// 攻撃アニメーションの再生
-	PlayAnimation(_attackJson["Path"][m_attackCnt], false, 5, _attackJson["StartTime"][m_attackCnt]);
+	PlayAnimation(_attackJson["Path"][m_attackCnt], false, 5, _attackJson["StartFrame"][m_attackCnt]);
 }
 
 void Player::UpdateRotateDir()
@@ -618,7 +651,7 @@ void Player::UpdateRotateDir()
 		if (cross.y >= 0)
 		{
 			// 外積が上を向いている
-			m_angle += angle;
+			m_angle += angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle > 360)
 			{
 				m_angle -= 360;
@@ -627,7 +660,7 @@ void Player::UpdateRotateDir()
 		else
 		{
 			// 外積が下を向いている
-			m_angle -= angle;
+			m_angle -= angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle < -360)
 			{
 				m_angle += 360;

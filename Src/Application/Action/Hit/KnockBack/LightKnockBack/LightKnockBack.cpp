@@ -1,5 +1,7 @@
 ﻿#include "LightKnockBack.h"
 
+#include "../../../../main.h"
+
 void LightKnockBack::Init()
 {
 	m_isAction = false;
@@ -8,12 +10,14 @@ void LightKnockBack::Init()
 
 void LightKnockBack::Update()
 {
+	if (!m_spPos) return;
+
 	// ===============================================
 	// 
 	// ノックバック対象の座標確定処理
 	// 
 	// ===============================================
-	*m_spPos += m_dir * m_knockBackSpeed;
+	*m_spPos += m_dir * m_knockBackSpeed * (Application::Instance().GetDeltaTime() * 60);
 
 
 	// ===============================================

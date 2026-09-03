@@ -102,7 +102,7 @@ void MapEditor::GuiProcess()
 	// ----------------------------------------------------------
 	// 実行中：false	有効期限切れ：true
 	//===========================================================
-	if (GetAsyncKeyState(VK_SPACE) & 0x8000)
+	if (GetAsyncKeyState('P') & 0x8000)
 	{
 		if (!m_isKeyFlg)
 		{
@@ -112,8 +112,8 @@ void MapEditor::GuiProcess()
 	}
 	else { m_isKeyFlg = false; }
 
-	if (m_isExpired) { return; }
 	// ==========================================================
+	if (m_isExpired) { return; }
 
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;

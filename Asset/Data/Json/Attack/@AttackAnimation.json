@@ -5,7 +5,7 @@
 			"LightAttackCombo2",
 			"LightAttackCombo3"
 		],
-		"StartTime": [
+		"StartFrame": [
 			2,
 			2,
 			5
@@ -15,16 +15,38 @@
 			30,
 			30
 		],
-		"AttackEnableTime": [
-			15,
+		"HitStartFrame": [
 			30,
+			20,
+			23
+		],
+		"HitFrame": [
+			5,
+			10,
 			7
 		],
 		"KnockBackSpeed": [
 			0.2,
 			0.2,
 			0.25
-		]
+		],
+		"BoxSize": {
+			"X": [
+				2,
+				2,
+				2
+			],
+			"Y": [
+				1,
+				1,
+				1
+			],
+			"Z": [
+				0.5,
+				0.75,
+				1.5
+			]
+		}
 	},
 	"Heavy": {
 		"Path": [
@@ -32,7 +54,7 @@
 			"HeavyAttackCombo2",
 			"HeavyAttackCombo3"
 		],
-		"StartTime": [
+		"StartFrame": [
 			2,
 			2,
 			5
@@ -42,15 +64,68 @@
 			30,
 			45
 		],
-		"AttackEnableTime": [
-			50,
-			30,
-			10
+		"HitStartFrame": [
+			20,
+			20,
+			40
+		],
+		"HitFrame": [
+			45,
+			10,
+			5
 		],
 		"KnockBackSpeed": [
 			0.35,
 			0.2,
 			0.4
-		]
+		],
+		"BoxSize": {
+			"X": [
+				2,
+				2,
+				2
+			],
+			"Y": [
+				1,
+				1,
+				1
+			],
+			"Z": [
+				0.5,
+				1,
+				2
+			]
+		}
+	},
+	"Special": {
+		"Path": [
+			"SpecialAttack"
+		],
+		"StartFrame": [
+			2
+		],
+		"EnableCnt": [
+			85
+		],
+		"HitStartFrame": [
+			80
+		],
+		"HitFrame": [
+			5
+		],
+		"KnockBackSpeed": [
+			0.35
+		],
+		"BoxSize": {
+			"X": [
+				5
+			],
+			"Y": [
+				1
+			],
+			"Z": [
+				5
+			]
+		}
 	}
 }
