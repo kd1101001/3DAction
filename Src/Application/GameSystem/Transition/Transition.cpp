@@ -2,6 +2,8 @@
 
 #include "AssetManager.h"
 
+#include "../../main.h"
+
 void Transition::Init()
 {
 	m_spTex = std::make_shared<KdTexture>();
@@ -14,7 +16,7 @@ void Transition::Init()
 
 void Transition::Update()
 {
-	m_alpha += m_alphaAdd;
+	m_alpha += m_alphaAdd * (Application::Instance().GetDeltaTime() * 60);
 	m_color = { 1,1,1,m_alpha };
 
 	if (m_alpha > 1.0f)

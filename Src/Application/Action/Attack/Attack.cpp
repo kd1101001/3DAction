@@ -39,19 +39,46 @@ void Attack::Update()
 
 	if (m_enableCnt > 0)
 	{
-		m_enableCnt--;
+		m_enableCnt -= (Application::Instance().GetDeltaTime() * 60);
 	}
 	else
 	{
 		// 期限切れ
 		m_isExpired = true;
 	}
+
+	// 攻撃開始からの経過フレームを加算
+	m_elapsedFrame += (Application::Instance().GetDeltaTime() * 60);
 }
 
 void Attack::PostUpdate()
 {
-	if (m_enableCnt > m_attackEnableTime) return;
+	// HitStartFrameに達するまでは判定を出さない
+	if (m_elapsedFrame < m_hitStartFrame) return;
 
+	// HitStartFrame ～ HitStartFrame + HitFrame の間だけ判定を出す
+	if (m_elapsedFrame >= m_hitStartFrame + m_hitFrame) return;
+
+	if (m_colliderType == ColliderType::sphere)
+	{
+		SphereCheck();
+	}
+	else
+	{
+		BoxCheck();
+	}
+}
+
+void Attack::DrawDebug()
+{
+	// 早期リターン
+	if (!m_pDebugWire)return;
+
+	m_pDebugWire->Draw();
+}
+
+void Attack::SphereCheck()
+{
 	// ====================================================
 	// スフィアの設定
 	// ====================================================
@@ -63,10 +90,7 @@ void Attack::PostUpdate()
 	// ====================================================
 	// デバッグワイヤー表示処理
 	// ====================================================
-	//m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
-
-	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
-	bool isLastCombo = (m_attackCnt >= m_attackCntMax);
+	m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
 
 	// ====================================================
 	// 全オブジェクトとの当たり判定
@@ -79,40 +103,79 @@ void Attack::PostUpdate()
 		// 当たり判定
 		if (obj->Intersects(sphere, nullptr))
 		{
-			// 先に分散方向を計算してから、OnHit()に直接渡す
-			Math::Vector3 knockBackDir = obj->GetPos() - m_playerPos;
-			knockBackDir.Normalize();
+			OnHit(obj);
+		}
+	}
+}
 
-			// Playerの「今の」m_attackCntを見に行かず、
-			// このAttack自身が生成された時点の値をそのまま渡す
-			obj->OnHit(knockBackDir, isLastCombo, (int)m_type);
+void Attack::BoxCheck()
+{
+	// ====================================================
+	// スフィアの設定
+	// ====================================================
+	KdCollider::BoxInfo box;
+	Math::Vector3 offset = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
+	offset.y += m_boxSize.y;
+	m_mBoxWorld = m_mPlayerWorld;
+	box = KdCollider::BoxInfo(KdCollider::TypeDamage, m_mBoxWorld, offset, m_boxSize, true);
 
-			// ヒット済みとして記録
-			m_hitObjects.insert(obj.get());
+	// ====================================================
+	// デバッグワイヤー表示処理
+	// ====================================================
+	m_pDebugWire->AddDebugBox(m_mBoxWorld, m_boxSize, offset, true);
 
-			// ====================================================
-			// 攻撃が当たったので、カメラを揺らす
-			// 最終段は大きく長め、通常段は控えめに
-			// ====================================================
-			if (!m_wpCamera.expired())
+	// ====================================================
+	// 全オブジェクトとの当たり判定
+	// ====================================================
+	for (auto& obj : SceneManager::Instance().GetDamageObjList())
+	{
+		// 既にこの振りでヒット済みならスキップ(多重ヒット防止)
+		if (m_hitObjects.count(obj.get()) > 0) continue;
+
+		// 当たり判定
+		if (obj->Intersects(box, nullptr))
+		{
+			OnHit(obj);
+
+			// ヒットストップしてない　＆　最後の攻撃
+			if (!m_isHitStop && m_attackCnt >= m_attackCntMax)
 			{
-				if (isLastCombo)
-				{
-					m_wpCamera.lock()->TriggerShake(10, 1.5f);
-				}
-				else
-				{
-					m_wpCamera.lock()->TriggerShake(4, 0.6f);
-				}
+				Application::Instance().StartHitStop(0.15f);
+				m_isHitStop = true;
 			}
 		}
 	}
 }
 
-void Attack::DrawDebug()
+void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 {
-	// 早期リターン
-	if (!m_pDebugWire)return;
+	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
+	bool isLastCombo = (m_attackCnt >= m_attackCntMax);
 
-	m_pDebugWire->Draw();
+	// 先に分散方向を計算してから、OnHit()に直接渡す
+	Math::Vector3 knockBackDir = obj->GetPos() - m_playerPos;
+	knockBackDir.Normalize();
+
+	// Playerの「今の」m_attackCntを見に行かず、
+	// このAttack自身が生成された時点の値をそのまま渡す
+	obj->OnHit(knockBackDir, isLastCombo, (int)m_type);
+
+	// ヒット済みとして記録
+	m_hitObjects.insert(obj.get());
+
+	// ====================================================
+	// 攻撃が当たったので、カメラを揺らす
+	// 最終段は大きく長め、通常段は控えめに
+	// ====================================================
+	if (!m_wpCamera.expired())
+	{
+		if (isLastCombo)
+		{
+			m_wpCamera.lock()->TriggerShake(1.5f);
+		}
+		else
+		{
+			m_wpCamera.lock()->TriggerShake(0.6f);
+		}
+	}
 }

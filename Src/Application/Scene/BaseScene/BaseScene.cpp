@@ -52,6 +52,11 @@ void BaseScene::Update()
 	{
 		obj->Update();
 	}
+
+	// エフェクトの更新
+	{
+		KdEffekseerManager::GetInstance().Update();
+	}
 }
 
 void BaseScene::PostUpdate()
@@ -170,6 +175,10 @@ void BaseScene::Draw()
 		GpuParticleManager::Instance().Draw();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
+
+	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+	// エフェクトを描画する
+	KdEffekseerManager::GetInstance().Draw();
 
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 光源オブジェクト(自ら光るオブジェクトやエフェクト)はBeginとEndの間にまとめてDrawする

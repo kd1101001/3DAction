@@ -2,6 +2,8 @@
 
 #include "../../../Editor/MapEditor/MapEditor.h"
 
+#include "../../../main.h"
+
 void TPSCamera::Init()
 {
 	// 親クラスの初期化呼び出し
@@ -115,26 +117,44 @@ void TPSCamera::PreDraw()
 	m_spCamera->SetToShader();
 }
 
-void TPSCamera::TriggerShake(const int durationFrames, const float strength)
+void TPSCamera::TriggerShake(const float strength)
 {
-	m_isShaking = true;
-	m_shakeCnt = 0;
-	m_shakeDuration = durationFrames;
 	m_shakeStrength = strength;
+	m_elapsedTime	= 0.0f;
+	m_isShaking		= true;
 }
 
 void TPSCamera::ScreenShake()
 {
-	if (m_shakeCnt >= m_shakeDuration)
+	if (!m_isShaking) return;
+
+	// duration: 揺れの持続時間
+	// frequency: 揺れの速さ（1秒あたりの振動回数の目安）
+	// amplitude: 揺れの最大振幅
+	float duration  = 0.8f;
+	float frequency = 45.0f;
+	float amplitude = 6.0f;
+
+	// progress: 0.0(開始) ～ 1.0(終了) に正規化した経過時間
+	float progress = m_elapsedTime / duration; // 0～1
+	progress = std::min(progress, 1.0f);
+
+	// 減衰カーブ：OutSineを反転させて「強→弱」にする
+	float decay = 1.0f - m_ease.OutSine(progress);
+
+	// 揺れ本体：sinで振動を作る（時間経過に応じて位相を進める）
+	float wave = sin(m_elapsedTime * frequency);
+
+	// 最終的なオフセット
+	float shakeOffset = amplitude * decay * wave;
+
+	m_localPos = m_LocalPos + m_rightUp * shakeOffset * m_shakeStrength;
+
+	m_elapsedTime += Application::Instance().GetDeltaTime(); // フレームごとの時間経過を加算
+
+	if (decay <= 0.0f)
 	{
 		m_localPos = m_LocalPos;
 		m_isShaking = false;
-		m_shakeCnt = 0;
-		return;
 	}
-
-	Math::Vector3 offset = (m_shakeCnt % 2 == 0) ? m_rightUp : m_leftDwn;
-	m_localPos = m_LocalPos + offset * m_shakeStrength;
-
-	m_shakeCnt++;
 }

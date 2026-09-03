@@ -41,9 +41,9 @@ void GameScene::Init()
 	// =================================================
 	// カメラ（ゲーム：プレイヤー追尾）
 	// =================================================
-	auto tpsCamera = std::make_shared<TPSCamera>();
-	tpsCamera->Init();
-	m_objList.push_back(tpsCamera);
+	m_spTPSCamera = std::make_shared<TPSCamera>();
+	m_spTPSCamera->Init();
+	m_objList.push_back(m_spTPSCamera);
 
 	// =================================================
 	// プレイヤー
@@ -74,15 +74,20 @@ void GameScene::Init()
 	m_objList.push_back(m_spGameUI);
 
 	// =================================================
+	// エフェクシアのカメラの設定
+	// =================================================
+	KdEffekseerManager::GetInstance().SetCamera(m_spTPSCamera->GetCamera());
+
+	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
-	m_spPlayer->SetCamera(tpsCamera);
+	m_spPlayer->SetCamera(m_spTPSCamera);
 	m_spPlayer->SetSword(sword);
 	sword->SetPlayer(m_spPlayer);
-	tpsCamera->SetTarget(m_spPlayer);
+	m_spTPSCamera->SetTarget(m_spPlayer);
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
 	{
-		tpsCamera->RegistHitObject(mapObj);
+		m_spTPSCamera->RegistHitObject(mapObj);
 	}
 }
 

@@ -18,3 +18,5 @@ SpriteFont.dat
 *.TTF
 #playerモデルの除外
 /Asset/Models/
+#エフェクシアのデータの除外
+/Asset/Data/Effect

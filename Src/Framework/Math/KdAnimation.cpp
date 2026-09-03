@@ -1,6 +1,8 @@
 ﻿#include "KdAnimation.h"
 #include "../Direct3D/KdModel.h"
 
+#include "../../Application/main.h"
+
 // 二分探索で、指定時間から次の配列要素のKeyIndexを求める関数
 // list		… キー配列
 // time		… 時間
@@ -159,6 +161,8 @@ void KdAnimator::AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed
 {
 	if (!m_spAnimation) { return; }
 
+	float _speed = speed * (Application::Instance().GetDeltaTime() * 60);
+
 	// ブレンド開始直後なら、まだ新アニメーションで上書きする前の姿勢(＝旧アニメーションの最終姿勢)を保存しておく
 	if (m_needBlendCapture)
 	{
@@ -219,13 +223,13 @@ void KdAnimator::AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed
 				Math::Matrix::CreateTranslation(blendTrans);
 		}
 
-		m_blendTime += speed;
+		m_blendTime += _speed;
 	}
 
 	// アニメーションのフレームを進める
 	if (!m_isBlending)
 	{
-		m_time += speed;
+		m_time += _speed;
 
 		// アニメーションデータの最後のフレームを超えたら
 		if (m_time >= m_spAnimation->m_maxLength)

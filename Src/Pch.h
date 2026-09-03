@@ -123,4 +123,5 @@
 
 #include "json.hpp"
 #include "Framework/ImGuizmo/ImGuizmo.h"
+#include "Application/GameSystem/HitStopController/HitStopController.h"
 //#include "Framework/GameObject/Component/Component.h"

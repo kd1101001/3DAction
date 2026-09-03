@@ -12,11 +12,23 @@ public:
 		light,
 		heavy
 	};
+	enum AttackState
+	{
+		none,
+		ready,
+		active,
+		end
+	};
+	enum ColliderType
+	{
+		sphere,
+		box
+	};
 	void SetType(const AttackType _type) { m_type = _type; }
 	AttackType GetType()const { return m_type; }
 
-	Attack(){}
-	~Attack(){}
+	Attack() {}
+	~Attack() {}
 
 	void Init();
 	void Update();
@@ -26,6 +38,12 @@ public:
 	void SetPlayerPos(const Math::Vector3& _playerPos)
 	{
 		m_playerPos = _playerPos;
+	}
+
+	void SetMatrix(const Math::Matrix& mWorld, float angle)
+	{
+		m_mPlayerWorld = mWorld;
+		m_angle = angle;
 	}
 
 	void SetSword(const std::shared_ptr<Sword>& _sword)
@@ -38,11 +56,22 @@ public:
 		m_wpCamera = _camera;
 	}
 
+	void SetColliderType(ColliderType _type)
+	{
+		m_colliderType = _type;
+	}
+
 	// 攻撃回数（コンボ数）の設定
 	void SetAttackCnt(const int _attackCnt, const int _attackCntMax)
 	{
 		m_attackCnt = _attackCnt;
 		m_attackCntMax = _attackCntMax;
+		m_isHitStop = false;
+	}
+
+	void SetBoxSize(const Math::Vector3& boxSize)
+	{
+		m_boxSize = boxSize;
 	}
 
 	void SetSwordPos(const Math::Vector3& _swordPos)
@@ -55,14 +84,25 @@ public:
 		m_enableCnt = _cnt;
 	}
 
-	void SetAttackEnableTime(const int _time)
+	// 攻撃判定が出現するフレーム（アタック開始からの経過フレーム）
+	void SetHitStartFrame(const float _frame)
 	{
-		m_attackEnableTime = _time;
+		m_hitStartFrame = _frame;
+	}
+
+	// 攻撃判定が出続けるフレーム数
+	void SetHitFrame(const float _frame)
+	{
+		m_hitFrame = _frame;
 	}
 
 	bool IsExpired()const { return m_isExpired; }
 
 private:
+
+	void SphereCheck();
+	void BoxCheck();
+	void OnHit(const std::shared_ptr<KdGameObject>& obj);
 
 	// この攻撃インスタンスで既にヒットさせた相手を記録する
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
@@ -83,8 +123,18 @@ private:
 	// プレイヤーの座標
 	Math::Vector3 m_playerPos = {};
 
+	// ボックス当たり判定のサイズ
+	Math::Vector3 m_boxSize = {};
+
+	Math::Matrix m_mBoxWorld = Math::Matrix::Identity;
+	Math::Matrix m_mPlayerWorld = Math::Matrix::Identity;
+	float m_angle = 0.0f;
+
 	// 攻撃タイプ
 	AttackType m_type = light;
+
+	// 通常はボックス
+	ColliderType m_colliderType = box;
 
 	// 半径の設定
 	float m_radius = 1.0f;
@@ -95,9 +145,17 @@ private:
 	int m_attackCntMax = 0;
 
 	// 攻撃有効時間
-	int m_enableCnt = 0;
-	// 攻撃有効時間の初期値
-	int m_attackEnableTime = 0;
+	float m_enableCnt = 0;
+
+	// 攻撃開始からの経過フレーム
+	float m_elapsedFrame = 0.0f;
+	// 攻撃判定が出現するフレーム
+	float m_hitStartFrame = 0.0f;
+	// 攻撃判定が出続けるフレーム数
+	float m_hitFrame = 0.0f;
+
+	// 
+	bool m_isHitStop = false;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;

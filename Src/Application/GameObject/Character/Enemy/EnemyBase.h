@@ -64,6 +64,7 @@ protected:
 
 	// ターゲット情報
 	std::weak_ptr<Player> m_wpTarget;
+	std::weak_ptr<KdEffekseerObject> m_wpHitEffect;
 
 	// 一時的に近くの敵を覗き見るだけなので所有しない
 	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};
@@ -108,4 +109,7 @@ protected:
 	// 生存フラグ
 	bool m_isAlive = false;
 
+	// 背骨の名前
+	// エフェクトの生成位置を決めるために使用する
+	const std::string m_spineName = "spine_05";
 };

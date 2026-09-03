@@ -15,6 +15,8 @@
 
 #include "AssetManager.h"
 
+#include "../../../main.h"
+
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
@@ -76,6 +78,11 @@ void EnemyBase::Update()
 	}
 
 	// ====================================================
+	// ボーン計算処理
+	// ====================================================
+	UpdateSkeleton();
+
+	// ====================================================
 	// 
 	// ====================================================
 	if (m_isKnockDown && m_isHitGround)
@@ -89,9 +96,9 @@ void EnemyBase::Update()
 	}
 
 	// 座標処理
-	m_pos.y -= m_gravity;
+	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
 
-	m_gravity += 0.02f;
+	m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
 
 	// ====================================================
 	// 行列
@@ -322,7 +329,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		}
 		else
 		{
-			m_gravity -= 0.15f;	
+			m_gravity -= 0.15f;
 		}
 
 		if (_hitDir != Math::Vector3::Zero)
@@ -339,11 +346,29 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	// パーティクルの生成
 	// 
 	// ====================================================
-	Math::Vector3 pos = m_pos;
-	pos.y += 1.0f;
-	GpuParticleManager::Instance().SpawnParticles(
-		pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
-		0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	//Math::Vector3 pos = m_pos;
+	//pos.y += 1.0f;
+	//GpuParticleManager::Instance().SpawnParticles(
+	//	pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
+	//	0.1f, 0.3f, 0.5f, GpuParticleShape::Square
+	//);
+
+	if (!m_spModel) return;
+
+	// 背骨のノードを取得する
+	const KdModelWork::Node* pSpine = m_spModel->FindWorkNode(m_spineName);
+
+	if (!pSpine) return;
+
+	// 背骨のワールド座標を計算する
+	Math::Matrix mSpineWorld = pSpine->m_worldTransform * m_mWorld;
+
+	// エフェクトの生成
+	m_wpHitEffect = KdEffekseerManager::GetInstance().Play
+	(
+		"Hit/Enemy/HitEffect.efkefc",
+		mSpineWorld.Translation(),
+		0.1f
 	);
 
 	m_isHitAttack = true;
@@ -468,7 +493,7 @@ void EnemyBase::UpdateRotate()
 		if (cross.y >= 0)
 		{
 			// 外積が上を向いている
-			m_angle += angle;
+			m_angle += angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle > 360)
 			{
 				m_angle -= 360;
@@ -477,7 +502,7 @@ void EnemyBase::UpdateRotate()
 		else
 		{
 			// 外積が下を向いている
-			m_angle -= angle;
+			m_angle -= angle * (Application::Instance().GetDeltaTime() * 60);
 			if (m_angle < -360)
 			{
 				m_angle += 360;

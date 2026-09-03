@@ -20,7 +20,9 @@ public:
 
 	int		GetNowFPS()			const	{ return m_fpsController.m_nowfps; }
 	int		GetMaxFPS()			const	{ return m_fpsController.m_maxFps; }
-	float	GetDeltaTime()		const	{ return m_fpsController.GetDeltaTime(); }
+
+	void	StartHitStop(const float duration) { m_hitStopController.SetHitStopTimer(duration); }
+	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }
 
 	bool	IsEditorMode()		const	{ return m_isEditorMode; }
 private:
@@ -49,6 +51,9 @@ private:
 
 	// FPSコントローラー
 	KdFPSController	m_fpsController;
+
+	// ヒットストップコントローラー
+	HitStopController m_hitStopController;
 
 	// ゲーム終了フラグ trueで終了する
 	bool		m_endFlag = false;

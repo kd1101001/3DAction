@@ -6,6 +6,8 @@
 
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
+#include "../../../../main.h"
+
 void EvilSpirit::Init()
 {
 	EnemyBase::Init();
@@ -124,8 +126,8 @@ void EvilSpirit::ChaseTarget()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
 			{
-				m_moveStartSpeed += 0.01f;
-				m_moveStartSpeed *= 1.05f;
+				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
+				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -166,7 +168,7 @@ void EvilSpirit::ChaseTarget()
 			approachScale = std::max(0.0f, std::min(1.0f, t));
 		}
 
-		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale;
+		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * (Application::Instance().GetDeltaTime() * 60);
 	}
 }
 
@@ -216,7 +218,7 @@ void EvilSpirit::FollowLeader()
 		const float kSlowDownDist = 2.0f;
 		float speedScale = std::min(1.0f, dist / kSlowDownDist);
 
-		m_pos += m_dir * m_MoveSpeed * speedScale;
+		m_pos += m_dir * m_MoveSpeed * speedScale * (Application::Instance().GetDeltaTime() * 60);
 	}
 	else
 	{

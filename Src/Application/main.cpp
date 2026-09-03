@@ -223,6 +223,11 @@ bool Application::Init(int w, int h)
 	KdShaderManager::Instance().Init();
 
 	//===================================================================
+	// エフェクシアの生成
+	//===================================================================
+	KdEffekseerManager::GetInstance().Create(w, h);
+
+	//===================================================================
 	// オーディオ初期化
 	//===================================================================
 	KdAudioManager::Instance().Init();
@@ -347,6 +352,14 @@ void Application::Execute()
 
 		m_fpsController.Update();
 
+		//=========================================
+		// 
+		// ヒットストップ処理
+		// 
+		//=========================================
+
+		m_hitStopController.Update(m_fpsController.GetDeltaTime());
+
 		std::string titleBar = "刃舞｜FPS:" + std::to_string(m_fpsController.m_nowfps);
 		SetWindowTextA(m_window.GetWndHandle(), titleBar.c_str());
 	}
@@ -367,8 +380,6 @@ void Application::Release()
 	SceneManager::Instance().Release();
 
 	GpuParticleManager::Instance().Release();
-
-	KdEffekseerManager::GetInstance().Release();
 
 	KdShaderManager::Instance().Release();
 

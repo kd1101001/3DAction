@@ -193,6 +193,9 @@
     <Filter Include="Src\Application\GameSystem\Font\GameFont">
       <UniqueIdentifier>{7e81e800-806c-4003-954b-f945c4440f61}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\HitStopController">
+      <UniqueIdentifier>{ed8d5761-f95a-4ad7-8322-7ef97e31a963}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -462,6 +465,9 @@
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h">
       <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h">
+      <Filter>Src\Application\GameSystem\HitStopController</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -694,6 +700,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp">
       <Filter>Src\Application\GameSystem\Font\GameFont</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp">
+      <Filter>Src\Application\GameSystem\HitStopController</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
