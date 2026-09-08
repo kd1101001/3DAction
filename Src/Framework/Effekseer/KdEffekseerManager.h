@@ -145,6 +145,8 @@ public:
 	// 再生するエフェクトの各種情報設定
 	void SetPlayEfkInfo(const KdEffekseerManager::PlayEfkInfo& info) { m_info = info; }
 
+	void SetRotation(const Math::Vector3& axis, const float angle);
+
 	// エフェクト取得
 	Effekseer::EffectRef& WorkEffect() { return m_effect; }
 	const Effekseer::EffectRef& GetEffect() const { return m_effect; }

@@ -351,3 +351,8 @@ void KdEffekseerObject::SetWorldMatrix(const Math::Matrix& mWorld)
 {
 	KdEffekseerManager::GetInstance().SetWorldMatrix(m_handle, mWorld);
 }
+
+void KdEffekseerObject::SetRotation(const Math::Vector3& axis, const float angle)
+{
+	KdEffekseerManager::GetInstance().SetRotation(0, axis, angle);
+}

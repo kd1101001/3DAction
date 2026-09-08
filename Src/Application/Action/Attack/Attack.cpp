@@ -27,6 +27,8 @@ void Attack::Update()
 		m_wpSword.lock()->AddTrailPoint();
 	}
 
+	m_offsetPos = m_mPlayerWorld.Forward() * 2.75f * m_boxSize;
+
 	// 最後の攻撃の場合
 	if (m_attackCnt >= m_attackCntMax)
 	{
@@ -35,6 +37,46 @@ void Attack::Update()
 	else
 	{
 		m_radius = 1.0f;
+	}
+
+	if (m_attackPath == "SpecialAttack")
+	{
+		if (m_elapsedFrame >= m_hitStartFrame - 3)
+		{
+			if (!m_isEffect)
+			{
+				m_isEffect = true;
+
+				Math::Vector3 pos = m_playerPos + m_offsetPos;
+				pos.y += 1.25f;
+				m_wpSpecialEffect = KdEffekseerManager::GetInstance().Play
+				(
+					"Attack/SpecialAttack/SpecialAttackEfk.efkefc",
+					pos,
+					0.5f,
+					1.25f
+				);
+
+				if (!m_wpSpecialEffect.expired())
+				{
+					Math::Vector3 forward = m_mPlayerWorld.Forward();
+					float yAngle = atan2f(forward.x, forward.z);
+
+					m_wpSpecialEffect.lock()->SetRotation(Math::Vector3::Up, yAngle);
+				}
+			}
+		}
+	}
+
+	if (m_isEffect)
+	{
+		if (!m_wpSpecialEffect.expired())
+		{
+			if (!m_wpSpecialEffect.lock()->IsPlaying())
+			{
+				m_isEffect = false;
+			}
+		}
 	}
 
 	if (m_enableCnt > 0)
@@ -49,6 +91,28 @@ void Attack::Update()
 
 	// 攻撃開始からの経過フレームを加算
 	m_elapsedFrame += (Application::Instance().GetDeltaTime() * 60);
+
+	//bool isLastAttack = false;
+	//if (m_type == heavy)
+	//{
+	//	if (m_attackCnt >= m_attackCntMax)
+	//	{ 
+	//		isLastAttack = true;
+	//	}
+	//}
+
+	//if (isLastAttack)
+	//{
+	//	if (m_elapsedFrame >= m_hitStartFrame)
+	//	{
+	//		m_wpHeavyAttackGroundEffect = KdEffekseerManager::GetInstance().Play
+	//		(
+	//			"Attack/HeavyAttack/FlyingSlashBlue.efkefc",
+	//			m_pos,
+	//			0.75f,
+	//		);
+	//	}
+	//}
 }
 
 void Attack::PostUpdate()
@@ -114,15 +178,15 @@ void Attack::BoxCheck()
 	// スフィアの設定
 	// ====================================================
 	KdCollider::BoxInfo box;
-	Math::Vector3 offset = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
-	offset.y += m_boxSize.y;
+	m_offsetPos = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
+	m_offsetPos.y += m_boxSize.y;
 	m_mBoxWorld = m_mPlayerWorld;
-	box = KdCollider::BoxInfo(KdCollider::TypeDamage, m_mBoxWorld, offset, m_boxSize, true);
+	box = KdCollider::BoxInfo(KdCollider::TypeDamage, m_mBoxWorld, m_offsetPos, m_boxSize, true);
 
 	// ====================================================
 	// デバッグワイヤー表示処理
 	// ====================================================
-	m_pDebugWire->AddDebugBox(m_mBoxWorld, m_boxSize, offset, true);
+	m_pDebugWire->AddDebugBox(m_mBoxWorld, m_boxSize, m_offsetPos, true);
 
 	// ====================================================
 	// 全オブジェクトとの当たり判定
