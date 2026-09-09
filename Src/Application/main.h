@@ -21,6 +21,7 @@ public:
 	int		GetNowFPS()			const	{ return m_fpsController.m_nowfps; }
 	int		GetMaxFPS()			const	{ return m_fpsController.m_maxFps; }
 
+	void	StartSlowMotion(const float duration) { m_hitStopController.SetSlowMotion(duration); }
 	void	StartHitStop(const float duration) { m_hitStopController.SetHitStopTimer(duration); }
 	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }
 

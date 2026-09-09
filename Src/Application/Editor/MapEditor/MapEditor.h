@@ -44,7 +44,6 @@ public:
 	bool IsExpired()const { return m_isExpired; }
 
 private:
-	void DrawDebugWindow();
 
 	//===========================================================
 	// オブジェクトの情報

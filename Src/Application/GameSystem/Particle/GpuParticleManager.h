@@ -7,6 +7,16 @@ enum class GpuParticleShape : UINT
 	Square = 1,	// 四角形
 };
 
+#define CREATE_SHADER(CreateFunc, DstVar, ErrMsg)																		\
+{																														\
+	if (FAILED(KdDirect3D::Instance().WorkDev()->CreateFunc(compiledBuffer, sizeof(compiledBuffer), nullptr, &DstVar)))	\
+	{																													\
+		assert(0 && ErrMsg);																							\
+		Release();																										\
+		return false;																									\
+	}																													\
+}
+
 // ============================================================================
 // GPUパーティクル 1粒分のデータ (64byte, 16byteアライメント境界に自然に揃う)
 //

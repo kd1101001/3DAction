@@ -113,7 +113,7 @@ void MapEditor::GuiProcess()
 	else { m_isKeyFlg = false; }
 
 	// ==========================================================
-	if (m_isExpired) { return; }
+	if (m_isExpired) return;
 
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;

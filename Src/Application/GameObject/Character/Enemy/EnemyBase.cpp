@@ -23,9 +23,6 @@ void EnemyBase::Init()
 
 	m_pos.y = 1.0f;
 
-	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
-	ASSET_MGR.LoadJson("EnemyData", m_json);
-
 	m_isAlive = true;
 	m_hitCnt = 0;
 }
@@ -99,16 +96,6 @@ void EnemyBase::Update()
 	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
 
 	m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
-
-	// ====================================================
-	// 行列
-	// ====================================================
-
-	// 座標行列
-	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
-
-	// 行列合成
-	m_mWorld = m_rotYMat * mTrans;
 }
 
 void EnemyBase::PostUpdate()

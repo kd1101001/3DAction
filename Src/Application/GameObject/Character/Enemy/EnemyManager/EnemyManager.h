@@ -19,7 +19,7 @@
 //   ・const Math::Matrix& GetMatrix() … KdGameObjectが標準で持っているワールド行列(そのまま使える)
 // ----------------------------------------------------------------------------
 
-class EvilSpirit;
+class EnemyBase;
 class Player;
 
 class EnemyManager : public KdGameObject
@@ -48,7 +48,7 @@ public:
 	void GenerateDepthMapFromLightInstanced() override;
 
 	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
-	void AddEnemy(const std::shared_ptr<EvilSpirit>& enemy) { m_enemyList.push_back(enemy); }
+	void AddEnemy(const std::shared_ptr<EnemyBase>& enemy) { m_enemyList.push_back(enemy); }
 
 	// プレイヤーのポインタを取得する
 	void SetPlayer(const std::shared_ptr<Player>& _wpPlayer) { m_wpPlayer = _wpPlayer; }
@@ -60,7 +60,7 @@ public:
 	// -----------------------------------
 
 	// 敵のリストを取得
-	const std::vector<std::shared_ptr<EvilSpirit>>& GetEnemyList()const { return m_enemyList; }
+	const std::vector<std::shared_ptr<EnemyBase>>& GetEnemyList()const { return m_enemyList; }
 
 	int GetWave()const { return m_waveCnt; }
 
@@ -70,7 +70,7 @@ public:
 private:
 
 	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
-	void SpawnWave2();
+	void SpawnBoss(const Math::Vector3& _pos);
 	int m_waveCnt = 0;
 
 	// 敵をモデルデータ種類ごとにグループ分けする
@@ -79,12 +79,15 @@ private:
 		std::unordered_map<KdModelData*, std::vector<Math::Matrix>>& outWorlds);
 
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
-	std::vector<std::shared_ptr<EvilSpirit>> m_enemyList = {};
+	std::vector<std::shared_ptr<EnemyBase>> m_enemyList = {};
 
 	// プレイヤーのポインタ取得用変数
 	std::weak_ptr<Player> m_wpPlayer = {};
 
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
+
+	nlohmann::json m_attackJson;
+	nlohmann::json m_json;
 
 	// キル数
 	int m_knockOutNum = 0;

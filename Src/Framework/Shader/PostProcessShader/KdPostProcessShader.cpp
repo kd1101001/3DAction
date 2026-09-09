@@ -1,5 +1,7 @@
 ﻿#include "KdPostProcessShader.h"
 
+#include "../../../Application/main.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // シェーダー本体の生成、定数バッファの生成
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -46,6 +48,20 @@ bool KdPostProcessShader::Init()
 	}
 
 	{
+#include "KdPostProcessShader_PS_RadialBlur.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_RadialBlur)))
+		{
+			assert(0 && "ピクセルシェーダー作成失敗");
+			Release();
+
+			return false;
+		}
+
+	}
+
+	{
 #include "KdPostProcessShader_PS_DoF.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
@@ -73,6 +89,8 @@ bool KdPostProcessShader::Init()
 
 	m_cb0_BlurInfo.Create();
 
+	m_cb0_RadialBlurInfo.Create();
+
 	m_cb0_DoFInfo.Create();
 
 	m_cb0_BrightInfo.Create();
@@ -85,6 +103,9 @@ bool KdPostProcessShader::Init()
 	// ぼかし画像
 	m_blurRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
 	m_strongBlurRTPack.CreateRenderTarget(backBuffer->GetWidth() / 2, backBuffer->GetHeight() / 2);
+
+	// ラジアルブラー用画像
+	m_radialBlurRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
 
 	// 被写界深度画像
 	m_depthOfFieldRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
@@ -124,16 +145,19 @@ void KdPostProcessShader::Release()
 	KdSafeRelease(m_inputLayout);
 
 	KdSafeRelease(m_PS_Blur);
+	KdSafeRelease(m_PS_RadialBlur);
 	KdSafeRelease(m_PS_DoF);
 	KdSafeRelease(m_PS_Bright);
 
 	m_cb0_BlurInfo.Release();
+	m_cb0_RadialBlurInfo.Release();
 	m_cb0_DoFInfo.Release();
 	m_cb0_BrightInfo.Release();
 
 	m_postEffectRTPack.m_RTTexture	 = nullptr;
 	m_postEffectRTPack.m_ZBuffer	 = nullptr;
 	m_blurRTPack.m_RTTexture		 = nullptr;
+	m_radialBlurRTPack.m_RTTexture	 = nullptr;
 	m_strongBlurRTPack.m_RTTexture	 = nullptr;
 	m_depthOfFieldRTPack.m_RTTexture = nullptr;
 	m_brightEffectRTPack.m_RTTexture = nullptr;
@@ -196,8 +220,16 @@ void KdPostProcessShader::PostEffectProcess()
 	LightBloomProcess();
 	BlurProcess();
 	DepthOfFieldProcess();
+	RadialBlurProcess();
 
 	KdShaderManager::Instance().m_spriteShader.DrawTex(m_depthOfFieldRTPack.m_RTTexture.get(), 0, 0);
+
+	if (m_radialBlurTimer > 0.0f)
+	{
+		KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
+		KdShaderManager::Instance().m_spriteShader.DrawTex(m_radialBlurRTPack.m_RTTexture.get(), 0, 0);
+		KdShaderManager::Instance().UndoBlendState();
+	}
 }
 
 void KdPostProcessShader::LightBloomProcess()
@@ -250,6 +282,20 @@ void KdPostProcessShader::BlurProcess()
 	GenerateBlurTexture(m_postEffectRTPack.m_RTTexture, m_blurRTPack.m_RTTexture, m_blurRTPack.m_viewPort, kBlurSamplingRadius);
 
 	GenerateBlurTexture(m_blurRTPack.m_RTTexture, m_strongBlurRTPack.m_RTTexture, m_strongBlurRTPack.m_viewPort, kBlurSamplingRadius);
+}
+
+void KdPostProcessShader::RadialBlurProcess()
+{
+	if (m_radialBlurTimer <= 0.0f) return;
+
+	m_radialBlurTimer -= (Application::Instance().GetDeltaTime() * 60);
+	if (m_radialBlurTimer < 0.0f) m_radialBlurTimer = 0.0f;
+
+	m_cb0_RadialBlurInfo.Work().Strength = (m_radialBlurTimer / m_radialBlurDuration) * kRadialBlurStrength;
+
+	SetRadialBlurToDevice();
+
+	DrawTexture(&m_postEffectRTPack.m_RTTexture, 1, m_radialBlurRTPack.m_RTTexture, &m_radialBlurRTPack.m_viewPort);
 }
 
 void KdPostProcessShader::DepthOfFieldProcess()
@@ -413,6 +459,25 @@ void KdPostProcessShader::SetBlurToDevice()
 	}
 
 	shaderMgr.SetPixelShader(m_PS_Blur);
+}
+
+void KdPostProcessShader::SetRadialBlurToDevice()
+{
+	ID3D11DeviceContext* DevCon = KdDirect3D::Instance().WorkDevContext();
+	if (!DevCon) { return; }
+
+	m_cb0_RadialBlurInfo.Write();
+
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(0, 1, m_cb0_RadialBlurInfo.GetAddress());
+
+	KdShaderManager& shaderMgr = KdShaderManager::Instance();
+
+	if (shaderMgr.SetVertexShader(m_VS))
+	{
+		DevCon->IASetInputLayout(m_inputLayout);
+	}
+
+	shaderMgr.SetPixelShader(m_PS_RadialBlur);
 }
 
 void KdPostProcessShader::SetDoFToDevice()

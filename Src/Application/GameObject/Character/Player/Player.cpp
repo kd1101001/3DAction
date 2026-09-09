@@ -80,6 +80,7 @@ void Player::Update()
 				{
 					m_isAttack = false;
 					m_isAttackNext = false;
+					m_isSpecialAttack = false;
 					m_attackCnt = 0;
 					PlayAnimation("Idle", true, 5);
 				}
@@ -270,8 +271,13 @@ void Player::DrawLit()
 {
 	if (!m_spModel) return;
 
+	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
+
 	// モデルの描画
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+
+
+	KdShaderManager::Instance().UndoRasterizerState();
 }
 
 void Player::GenerateDepthMapFromLight()
@@ -353,11 +359,9 @@ void Player::Control()
 		{
 			PlayAnimation("Run", true, 3);
 
-			// アニメーションの速度が1.0fを超えないように制限
-			if (m_animSpeed > 1.25f)
-			{
-				m_animSpeed = 1.25f;
-			}
+			m_animSpeed = 1.25f;
+			m_moveEase.add = 0.01f;
+			m_moveEase.mul = 1.05f;
 
 			// 移動方向と現在の向きの差
 			Math::Vector3 dir = m_moveDir - m_mWorld.Forward();
@@ -365,8 +369,8 @@ void Player::Control()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
 			{
-				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+				m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
+				m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -389,8 +393,8 @@ void Player::Control()
 					m_moveDir = m_mWorld.Forward();
 					m_moveDir.Normalize();
 
-					m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-					m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+					m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
+					m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
 					// 移動開始時の速度が1.0fを超えないように制限
 					if (m_moveStartSpeed > 1.0f)
 					{
@@ -453,10 +457,14 @@ void Player::AttackControl()
 	{
 		if (!m_isKey)
 		{
-			if (!m_isAttack)
+			if (!m_isAttack && !m_isSpecialAttack)
 			{
 				if (m_attackCoolTime <= 0)
 				{
+					m_animSpeed = 1.75f;
+					m_moveEase.add = 0.01f;
+					m_moveEase.mul = 1.04f;
+
 					// 攻撃タイプの設定（弱）
 					m_attackType = Attack::light;
 					UpdateAttackAnimation(m_atkJson["Light"]);
@@ -468,6 +476,10 @@ void Player::AttackControl()
 				{
 					if (!m_isAttackNext)
 					{
+						m_animSpeed = 1.75f;
+						m_moveEase.add = 0.01f;
+						m_moveEase.mul = 1.04f;
+
 						// 攻撃タイプの設定（弱）
 						m_attackType = Attack::light;
 						// 攻撃中に次の攻撃をする
@@ -485,10 +497,14 @@ void Player::AttackControl()
 	{
 		if (!m_isKey)
 		{
-			if (!m_isAttack)
+			if (!m_isAttack && !m_isSpecialAttack)
 			{
 				if (m_attackCoolTime <= 0)
 				{
+					m_animSpeed = 1.3f;
+					m_moveEase.add = 0.01f;
+					m_moveEase.mul = 1.04f;
+
 					// 攻撃タイプの設定（強）
 					m_attackType = Attack::heavy;
 					UpdateAttackAnimation(m_atkJson["Heavy"]);
@@ -500,6 +516,10 @@ void Player::AttackControl()
 				{
 					if (!m_isAttackNext)
 					{
+						m_animSpeed = 1.3f;
+						m_moveEase.add = 0.01f;
+						m_moveEase.mul = 1.04f;
+
 						// 攻撃タイプの設定（強）
 						m_attackType = Attack::heavy;
 						// 攻撃中に次の攻撃をする
@@ -525,9 +545,20 @@ void Player::AttackControl()
 			{
 				if (m_attackCoolTime <= 0)
 				{
+					m_animSpeed = 1.3f;
+					m_moveEase.add = 0.005f;
+					m_moveEase.mul = 1.02f;
+
 					// 攻撃タイプの設定（強）
-					m_attackType = Attack::heavy;
+					m_attackType = Attack::special;
 					UpdateAttackAnimation(m_atkJson["Special"]);
+					m_isSpecialAttack = true;
+
+					m_isChangeCam = false;
+					if (!m_wpCamera.expired())
+					{
+						m_wpCamera.lock()->SetRotateFlg(false, m_angle);
+					}
 				}
 			}
 
@@ -550,6 +581,43 @@ void Player::UpdateAttack()
 	else
 	{
 		AttackControl();
+	}
+
+	// ====================================
+	// 
+	// カメラの回転処理
+	// 
+	// ====================================
+	if (m_isSpecialAttack)
+	{
+		if (m_animator.GetTime() >= m_atkJson["Special"]["HitStartFrame"][0])
+		{
+			if (!m_isChangeCam)
+			{
+				m_isChangeCam = true;
+
+				Application::Instance().StartSlowMotion(0.01f);
+			}
+
+			if (!m_wpCamera.expired())
+			{
+				m_wpCamera.lock()->SetRoteStop(true);
+			}
+		}
+	}
+	if (m_isChangeCam)
+	{
+		m_changeCamCnt += (Application::Instance().GetDeltaTime() * 60) * m_animSpeed;
+		if (m_changeCamCnt > (40 + m_atkJson["Special"]["HitFrame"][0]))
+		{
+			m_changeCamCnt = 0;
+
+			if (!m_wpCamera.expired())
+			{
+				m_isChangeCam = false;
+				m_wpCamera.lock()->SetRotateFlg(true, 0);
+			}
+		}
 	}
 
 	if (m_spAttack)
@@ -585,6 +653,7 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
 	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
 	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+	m_spAttack->SetAttackPath(_attackJson["Path"][m_attackCnt]);
 	Math::Vector3 boxSize =
 	{
 		_attackJson["BoxSize"]["X"][m_attackCnt],
@@ -611,7 +680,6 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 
 	// 攻撃の設定
 	m_isAttack = true;
-	m_animSpeed = 1.3f;
 	m_moveStartSpeed = 0.0f;
 
 	// 攻撃アニメーションの再生

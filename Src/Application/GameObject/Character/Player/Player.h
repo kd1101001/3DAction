@@ -48,6 +48,8 @@ public:
 	// 攻撃が生成されているか
 	bool GetAttack()const;
 
+	bool IsSpecialAttack()const { return m_isSpecialAttack; }
+
 private:
 
 	void AttackControl();
@@ -108,6 +110,12 @@ private:
 	// 攻撃のタイプ
 	int m_attackType = 0;
 
+	struct moveEase
+	{
+		float add;
+		float mul;
+	};
+	moveEase m_moveEase;
 
 	// 移動中かどうか
 	bool m_isMove = false;
@@ -123,6 +131,12 @@ private:
 	bool m_isAttack = false;
 	// 次の攻撃をするかどうか
 	bool m_isAttackNext = false;
+
+	bool m_isSpecialAttack = false;
+
+	// 必殺技の演出後にカメラの座標、回転を戻すフラグ
+	bool m_isChangeCam = false;
+	float m_changeCamCnt = 0;
 
 	// 攻撃パスのjson
 	nlohmann::json m_atkJson = {};

@@ -10,7 +10,8 @@ public:
 	enum AttackType
 	{
 		light,
-		heavy
+		heavy,
+		special
 	};
 	enum AttackState
 	{
@@ -96,6 +97,11 @@ public:
 		m_hitFrame = _frame;
 	}
 
+	void SetAttackPath(const std::string& path)
+	{
+		m_attackPath = path;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
 
 private:
@@ -117,8 +123,16 @@ private:
 	std::weak_ptr<Sword> m_wpSword;
 	std::weak_ptr<TPSCamera> m_wpCamera;
 
+	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
+	std::weak_ptr<KdEffekseerObject> m_wpHeavyAttackGroundEffect;
+
+	// エフェクトのパス
+	std::string m_effectPath = "";
+	std::string m_attackPath = "";
+
 	// 座標
 	Math::Vector3 m_pos = {};
+	Math::Vector3 m_offsetPos = {};
 
 	// プレイヤーの座標
 	Math::Vector3 m_playerPos = {};
@@ -154,8 +168,15 @@ private:
 	// 攻撃判定が出続けるフレーム数
 	float m_hitFrame = 0.0f;
 
-	// 
+	float m_effectAngleY = 0.0f;
+
+	// ヒットストップフラグ
 	bool m_isHitStop = false;
+	// ヒットカウントのキャッシュ
+	int m_hitCntCache = -1;
+
+	// エフェクトが出ているか
+	bool m_isEffect = false;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;

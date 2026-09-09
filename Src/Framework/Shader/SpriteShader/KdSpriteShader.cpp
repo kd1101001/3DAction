@@ -199,203 +199,6 @@ void KdSpriteShader::DrawTex(const KdTexture* tex, int x, int y, int w, int h, c
 	if (!bBgn)End();
 }
 
-void KdSpriteShader::DrawPoint(int x, int y, const Math::Color* color)
-{
-	// もし開始していない場合は開始する(最後にEnd())
-	bool bBgn = m_isBegin;
-	if (!bBgn)Begin();
-
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
-
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-
-	// 描画
-	Vertex vertex[] = {
-		{ {(float)x, (float)y, 0},	{0, 0} },
-	};
-	KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_POINTLIST, 1, vertex, sizeof(Vertex));
-
-	// この関数でBeginした場合は、Endしておく
-	if (!bBgn)End();
-}
-
-void KdSpriteShader::DrawLine(int x1, int y1, int x2, int y2, const Math::Color* color)
-{
-	// もし開始していない場合は開始する(最後にEnd())
-	bool bBgn = m_isBegin;
-	if (!bBgn)Begin();
-
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
-
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-
-	// 描画
-	Vertex vertex[] = {
-		{ {(float)x1, (float)y1, 0},	{0, 0} },
-		{ {(float)x2, (float)y2, 0},	{1, 0} },
-	};
-	KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_LINESTRIP, 2, vertex, sizeof(Vertex));
-
-	// この関数でBeginした場合は、Endしておく
-	if (!bBgn)End();
-}
-
-void KdSpriteShader::DrawTriangle(int x1, int y1, int x2, int y2, int x3, int y3, const Math::Color* color, bool fill)
-{
-	// もし開始していない場合は開始する(最後にEnd())
-	bool bBgn = m_isBegin;
-	if (!bBgn)Begin();
-
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
-
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-
-	// 描画
-	Vertex vertex[] = {
-		{ {(float)x1, (float)y1, 0},	{0, 0} },
-		{ {(float)x2, (float)y2, 0},	{1, 0} },
-		{ {(float)x3, (float)y3, 0},	{0, 0} },
-		{ {(float)x1, (float)y1, 0},	{1, 0} },
-	};
-	KdDirect3D::Instance().DrawVertices(
-		fill ? D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP : D3D_PRIMITIVE_TOPOLOGY_LINESTRIP,
-		4, vertex, sizeof(Vertex));
-
-
-	// この関数でBeginした場合は、Endしておく
-	if (!bBgn)End();
-}
-
-void KdSpriteShader::DrawCircle(int x, int y, int radius, const Math::Color* color, bool fill)
-{
-	if (radius <= 0)return;
-
-	// もし開始していない場合は開始する(最後にEnd())
-	bool bBgn = m_isBegin;
-	if (!bBgn)Begin();
-
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
-
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-	// 頂点
-	if (fill)
-	{
-		int faceNum = radius + 1;
-		if (faceNum > 300)faceNum = 300;
-		std::vector<Vertex> vertex(faceNum * 3);		// 半径により頂点数を調整
-
-		// 描画
-		for (int i = 0; i < faceNum; i++)
-		{
-			int idx = i * 3;
-			vertex[idx].Pos.x = (float)x;
-			vertex[idx].Pos.y = (float)y;
-
-			vertex[idx+1].Pos.x = x + cos(DirectX::XMConvertToRadians(i * (360.0f / (faceNum - 1)))) * (float)radius;
-			vertex[idx+1].Pos.y = y + sin(DirectX::XMConvertToRadians(i * (360.0f / (faceNum - 1)))) * (float)radius;
-			vertex[idx+1].Pos.z = 0;
-
-			vertex[idx+2].Pos.x = x + cos(DirectX::XMConvertToRadians((i+1) * (360.0f / (faceNum - 1)))) * (float)radius;
-			vertex[idx+2].Pos.y = y + sin(DirectX::XMConvertToRadians((i+1) * (360.0f / (faceNum - 1)))) * (float)radius;
-			vertex[idx+2].Pos.z = 0;
-		}
-
-		KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST, (int)vertex.size(), &vertex[0], sizeof(Vertex));
-	}
-	else
-	{
-		int numVertex = radius + 1;
-		if (numVertex > 300)numVertex = 300;
-		std::vector<Vertex> vertex(numVertex);		// 半径により頂点数を調整
-
-		// 描画
-		for (int i = 0; i < numVertex; i++)
-		{
-			vertex[i].Pos.x = x + cos(DirectX::XMConvertToRadians(i * (360.0f / (numVertex - 1)))) * (float)radius;
-			vertex[i].Pos.y = y + sin(DirectX::XMConvertToRadians(i * (360.0f / (numVertex - 1)))) * (float)radius;
-			vertex[i].Pos.z = 0;
-		}
-
-		KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_LINESTRIP, numVertex, &vertex[0], sizeof(Vertex));
-	}
-
-	// この関数でBeginした場合は、Endしておく
-	if (!bBgn)End();
-}
-
-void KdSpriteShader::DrawBox(int x, int y, int extentX, int extentY, const Math::Color* color, bool fill)
-{
-	// もし開始していない場合は開始する(最後にEnd())
-	bool bBgn = m_isBegin;
-	if (!bBgn)Begin();
-
-	// 白テクスチャ
-	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, KdDirect3D::Instance().GetWhiteTex()->WorkSRViewAddress());
-
-	// 色
-	if (color) {
-		m_cb0.Work().Color = *color;
-	}
-	m_cb0.Write();
-
-	Math::Vector3 p1 = { (float)x - extentX, (float)y - extentY, 0 };
-	Math::Vector3 p2 = { (float)x - extentX, (float)y + extentY, 0 };
-	Math::Vector3 p3 = { (float)x + extentX, (float)y + extentY, 0 };
-	Math::Vector3 p4 = { (float)x + extentX, (float)y - extentY, 0 };
-
-	// 描画
-	if (fill)
-	{
-		Vertex vertex[] = {
-			{ p1, {0,0}},
-			{ p2, {0,0}},
-			{ p4, {0,0}},
-			{ p3, {0,0}}
-		};
-
-		KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP, 4, vertex, sizeof(Vertex));
-	}
-	else
-	{
-		Vertex vertex[] = {
-			{ p1, {0,0}},
-			{ p2, {0,0}},
-			{ p3, {0,0}},
-			{ p4, {0,0}},
-			{ p1, {0,0}}
-		};
-
-		KdDirect3D::Instance().DrawVertices(D3D_PRIMITIVE_TOPOLOGY_LINESTRIP, 5, vertex, sizeof(Vertex));
-	}
-
-	// この関数でBeginした場合は、Endしておく
-	if (!bBgn)End();
-}
-
 // 切り抜き範囲を設定する
 // ・rect			… 範囲
 
@@ -414,22 +217,19 @@ void KdSpriteShader::SetScissorRect(const Math::Rectangle& rect)
 	KdDirect3D::Instance().WorkDevContext()->RSSetScissorRects(1, &rc);
 }
 
-void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, const Math::Vector2& pivot = { 0.5f, 0.5f }, const Math::Color* outlineColor = &kBlackColor, int outlineThickness = 1)
+void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, float scale, const Math::Vector2& pivot = { 0.5f, 0.5f }, const Math::Color* outlineColor = &kBlackColor, int outlineThickness = 1)
 {
 	if (fontSprite == nullptr)					return;
 	if (fontSprite->GetTexList().size() == 0)	return;
 
-	// もし開始していない場合は開始する(最後にEnd())
 	bool bBgn = m_isBegin;
 	if (!bBgn)Begin();
 
-	// フォントの1行あたりの高さ
-	float lineHeight = (float)fontSprite->GetTexList()[0]->FontTex->GetInfo().Height;
+	float lineHeight = (float)fontSprite->GetTexList()[0]->FontTex->GetInfo().Height * scale;
 
-	// ------------------------------------------------
+	//------------------------------------------------
 	// 基準点補正のため、テキストブロックの幅・高さを先に計算
-	// (※改行を含む場合、幅は各行の最大値、高さは行数×行高)
-	// ------------------------------------------------
+	//------------------------------------------------
 	float blockWidth = 0.0f;
 	float blockHeight = lineHeight;
 	{
@@ -444,24 +244,24 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 			}
 			else
 			{
-				lineWidth += (float)data->FontTex->GetInfo().Width;
+				lineWidth += (float)data->FontTex->GetInfo().Width * scale;
 			}
 		}
 		blockWidth = std::max(blockWidth, lineWidth);
 	}
 
-	// 基準点(pivot)ぶん座標を補正した開始位置
 	Math::Vector2 basePos = Pos;
 	basePos.x -= pivot.x * blockWidth;
 	basePos.y -= pivot.y * blockHeight;
 
 	//------------------------------------------------
 	// 実際に1文字ずつ描画するローカル関数
-	// (offset分だけ位置をずらして描画。アウトラインの複数回描画に使う)
 	//------------------------------------------------
 	auto DrawGlyphs = [&](const Math::Vector2& offset, const Math::Color* drawColor)
 		{
-			m_cb0.Work().Color = *drawColor;
+			if (drawColor) {
+				m_cb0.Work().Color = *drawColor;
+			}
 			m_cb0.Write();
 
 			float			_moveX = 0;
@@ -482,8 +282,8 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 					Math::Vector2 uvMin = { 0, 0 };
 					Math::Vector2 uvMax = { 1, 1 };
 
-					float imageW = (float)data->FontTex->GetInfo().Width;
-					float imageH = (float)data->FontTex->GetInfo().Height;
+					float imageW = (float)data->FontTex->GetInfo().Width * scale;
+					float imageH = (float)data->FontTex->GetInfo().Height * scale;
 					float x1 = _pos.x;
 					float y1 = _pos.y;
 					float x2 = x1 + imageW;
@@ -512,7 +312,7 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 		{
 			for (int ox = -outlineThickness; ox <= outlineThickness; ox++)
 			{
-				if (ox == 0 && oy == 0) continue; // 中心(本体)はあとで描画
+				if (ox == 0 && oy == 0) continue;
 				DrawGlyphs({ (float)ox, (float)oy }, outlineColor);
 			}
 		}
@@ -521,13 +321,11 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 	//------------------------------------------------
 	// 本体描画
 	//------------------------------------------------
-	DrawGlyphs({ 0, 0 }, color ? color : &kWhiteColor);
+	DrawGlyphs({ 0, 0 }, color);
 
-	// セットしたテクスチャを解除しておく
 	ID3D11ShaderResourceView* srv = nullptr;
 	KdDirect3D::Instance().WorkDevContext()->PSSetShaderResources(0, 1, &srv);
 
-	// この関数でBeginした場合は、Endしておく
 	if (!bBgn)End();
 }
 
@@ -540,10 +338,10 @@ void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color
 	va_end(argptr);
 	std::shared_ptr<KdFontSprite> fontSprite = KdFontManager::Instance().CreateFontTexture(0, tmpStr, false);
 
-	DrawFont(fontSprite, Pos, color, 0);
+	DrawFont(fontSprite, Pos, color, 0, 1.0f);
 }
 
-void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...)
+void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color, float scale, const char* format, ...)
 {
 	char tmpStr[128]{};
 	va_list argptr;
@@ -552,5 +350,17 @@ void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color
 	va_end(argptr);
 	std::shared_ptr<KdFontSprite> fontSprite = KdFontManager::Instance().CreateFontTexture(0, tmpStr, false);
 
-	DrawFont(fontSprite, Pos, color, 0, pivot, outlineColor, outlineThickness);
+	DrawFont(fontSprite, Pos, color, 0, scale);
+}
+
+void KdSpriteShader::DrawFont(const Math::Vector2& Pos, const Math::Color* color, float scale, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...)
+{
+	char tmpStr[128]{};
+	va_list argptr;
+	va_start(argptr, format);
+	vsprintf_s(tmpStr, format, argptr);
+	va_end(argptr);
+	std::shared_ptr<KdFontSprite> fontSprite = KdFontManager::Instance().CreateFontTexture(0, tmpStr, false);
+
+	DrawFont(fontSprite, Pos, color, 0, scale, pivot, outlineColor, outlineThickness);
 }

@@ -28,6 +28,13 @@ public:
 
 	void Draw();
 
+	// ヒット演出用ブラーを発動する(強さ・持続時間は固定値)
+	void TriggerHitRadialBlur(float duration)
+	{
+		m_radialBlurDuration = duration;
+		m_radialBlurTimer = duration;
+	}
+
 	void BeginBright();
 	void EndBright();
 
@@ -38,6 +45,7 @@ public:
 private:
 
 	void BlurProcess();
+	void RadialBlurProcess();
 	void LightBloomProcess();
 	void DepthOfFieldProcess();
 
@@ -47,8 +55,10 @@ private:
 
 	void SetBlurInfo(const std::shared_ptr<KdTexture>& spSrcTex, int samplingSize, const Math::Vector2& dir);
 	void SetBlurInfo(const std::vector<Math::Vector3>& srcInfo);
+	void SetRadialBlurInfo(const std::vector<Math::Vector2>& srcInfo);
 
 	void SetBlurToDevice();
+	void SetRadialBlurToDevice();
 	void SetDoFToDevice();
 	void SetBrightToDevice();
 
@@ -56,6 +66,7 @@ private:
 	ID3D11InputLayout* m_inputLayout = nullptr;
 
 	ID3D11PixelShader* m_PS_Blur = nullptr;
+	ID3D11PixelShader* m_PS_RadialBlur = nullptr;
 	ID3D11PixelShader* m_PS_DoF = nullptr;
 	ID3D11PixelShader* m_PS_Bright = nullptr;
 
@@ -71,6 +82,14 @@ private:
 		int _blank[3] = { 0, 0 ,0 };
 	};
 	KdConstantBuffer<cbBlur>	m_cb0_BlurInfo;
+
+	struct cbRadial
+	{
+		Math::Vector2	Center = { 0.5f,0.5f };
+		float			Strength = 0.0f;
+		int				SampleNum = 12;
+	};
+	KdConstantBuffer<cbRadial> m_cb0_RadialBlurInfo;
 
 	struct cbDepthOfField
 	{
@@ -95,6 +114,7 @@ private:
 
 	KdRenderTargetPack	m_blurRTPack;
 	KdRenderTargetPack	m_strongBlurRTPack;
+	KdRenderTargetPack	m_radialBlurRTPack;
 
 	KdRenderTargetPack	m_depthOfFieldRTPack;
 
@@ -106,4 +126,9 @@ private:
 	KdRenderTargetChanger m_brightRTChanger;
 
 	Vertex m_screenVert[4];
+
+	// ラジアルブラー
+	static constexpr float kRadialBlurStrength = 0.1f;
+	float m_radialBlurDuration = 0.0f;
+	float m_radialBlurTimer = 0.0f;
 };

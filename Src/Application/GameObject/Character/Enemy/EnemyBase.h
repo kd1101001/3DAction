@@ -21,6 +21,12 @@ public:
 		m_pos = _pos;
 	}
 
+	void SetJsonData(const nlohmann::json& attackJson, const nlohmann::json& enemyJson)
+	{
+		m_attackJson = attackJson;
+		m_json = enemyJson;
+	}
+
 	void SetHitCnt(const int _hitCnt) { m_hitCntMax = _hitCnt; }
 
 	// プレイヤーとの距離からLOD(更新頻度)を決定する
@@ -35,6 +41,9 @@ public:
 	void UpdateSkeleton();
 
 	void HitBump(KdCollider::CollisionResult& _ret);
+
+	// モデルを取得
+	const std::shared_ptr<KdModelWork>& GetModelWork() const { return m_spModel; }
 
 private:
 
@@ -112,4 +121,21 @@ protected:
 	// 背骨の名前
 	// エフェクトの生成位置を決めるために使用する
 	const std::string m_spineName = "spine_05";
+
+	// プレイヤーから止まる距離(この距離まで来たら追跡をやめる)
+	static constexpr float m_StopDistance = 1.5f;
+	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
+	static constexpr float m_SlowDownDistance = 1.5f;
+	// 「前方に味方がいて塞がれている」と判定する距離
+	static constexpr float m_BlockCheckRadius = 1.2f;
+	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
+	static constexpr float m_ForwardThreshold = 0.8f;
+
+	// 探索範囲カウント
+	int m_searchRangeCnt = 0;
+
+	const float m_MoveSpeed = 0.1f;
+
+	// 移動開始時の速度
+	float m_moveStartSpeed = 0.0f;
 };

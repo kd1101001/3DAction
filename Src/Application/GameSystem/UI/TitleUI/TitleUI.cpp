@@ -11,6 +11,8 @@ void TitleUI::Init()
 	titleLogo->SetAsset("TitleTex");
 	titleLogo->SetPos(Math::Vector2(30, -15));
 	m_uiList.push_back(titleLogo);
+
+	
 }
 
 void TitleUI::PreUpdate()
@@ -45,4 +47,7 @@ void TitleUI::DrawSprite()
 	{
 		ui->DrawSprite();
 	}
+
+	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(150, -150), &kWhiteColor, "開始");
+	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(150, -300), &kWhiteColor, "終了");
 }

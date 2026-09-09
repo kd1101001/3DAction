@@ -14,6 +14,9 @@ void TPSCamera::Init()
 	// 注視点
 	m_mLocalPos = Math::Matrix::CreateTranslation(m_localPos);
 
+	m_FixMousePos.x = 640;
+	m_FixMousePos.y = 360;
+
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 }
 
@@ -42,8 +45,31 @@ void TPSCamera::PostUpdate()
 	}
 
 	// カメラの回転
-	UpdateRotateByMouse();
-	m_mRotation = GetRotationMatrix();
+	if (m_isRotate)
+	{
+		m_localOffset = Math::Vector3::Zero;
+		UpdateRotateByMouse();
+		m_mRotation = GetRotationMatrix();
+	}
+	else
+	{
+		if (!m_isRotateStop)
+		{
+			m_movieDeg.x += 0.3f * (Application::Instance().GetDeltaTime() * 60);
+			m_movieDeg.y += (Application::Instance().GetDeltaTime() * 60);
+
+			Math::Vector3 add = { 0.0f, 0.0015f, -0.1f };
+			m_localPos += add * (Application::Instance().GetDeltaTime() * 60);
+
+			m_localOffset = m_localPos - m_LocalPos;
+		}
+
+		m_mRotation = Math::Matrix::CreateFromYawPitchRoll(
+			DirectX::XMConvertToRadians(m_movieDeg.y),
+			DirectX::XMConvertToRadians(m_movieDeg.x),
+			DirectX::XMConvertToRadians(m_movieDeg.z));
+	}
+
 	m_mWorld = m_mLocalPos * m_mRotation * _targetMat;
 
 	// ↓めり込み防止の為の座標補正計算↓
@@ -140,7 +166,7 @@ void TPSCamera::ScreenShake()
 	progress = std::min(progress, 1.0f);
 
 	// 減衰カーブ：OutSineを反転させて「強→弱」にする
-	float decay = 1.0f - m_ease.OutSine(progress);
+	float decay = 1.0f - KdEase::OutSine(progress);
 
 	// 揺れ本体：sinで振動を作る（時間経過に応じて位相を進める）
 	float wave = sin(m_elapsedTime * frequency);
@@ -148,13 +174,13 @@ void TPSCamera::ScreenShake()
 	// 最終的なオフセット
 	float shakeOffset = amplitude * decay * wave;
 
-	m_localPos = m_LocalPos + m_rightUp * shakeOffset * m_shakeStrength;
+	m_localPos = m_LocalPos + m_localOffset + m_rightUp * shakeOffset * m_shakeStrength;
 
 	m_elapsedTime += Application::Instance().GetDeltaTime(); // フレームごとの時間経過を加算
 
 	if (decay <= 0.0f)
 	{
-		m_localPos = m_LocalPos;
+		m_localPos = m_LocalPos + m_localOffset;
 		m_isShaking = false;
 	}
 }

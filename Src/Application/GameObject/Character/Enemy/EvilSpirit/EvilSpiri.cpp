@@ -39,6 +39,16 @@ void EvilSpirit::Update()
 	}
 
 	EnemyBase::Update();
+
+	// ====================================================
+	// 行列
+	// ====================================================
+
+	// 座標行列
+	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
+
+	// 行列合成
+	m_mWorld = m_rotYMat * mTrans;
 }
 
 void EvilSpirit::PostUpdate()
