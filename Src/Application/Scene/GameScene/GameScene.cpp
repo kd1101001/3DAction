@@ -8,6 +8,7 @@
 
 #include "../../GameObject/Character/Player/Player.h"
 #include "../../GameObject/Character/Enemy/EvilSpirit/EvilSpiri.h"
+#include "../../GameObject/Character/Enemy/Boss/Boss.h"
 #include "../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
@@ -93,6 +94,16 @@ void GameScene::Init()
 
 void GameScene::Enter()
 {
+	if (m_spPlayer)
+	{
+		m_spPlayer->Init();
+	}
+
+	if (m_spTPSCamera)
+	{
+		m_spTPSCamera->Init();
+	}
+
 	// =================================================
 	// 敵：悪霊
 	// =================================================

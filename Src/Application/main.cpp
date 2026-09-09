@@ -221,6 +221,7 @@ bool Application::Init(int w, int h)
 	// シェーダー初期化
 	//===================================================================
 	KdShaderManager::Instance().Init();
+	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1,-1,1 }, { 1.7,1.5,1.5 });
 
 	//===================================================================
 	// エフェクシアの生成
@@ -236,7 +237,7 @@ bool Application::Init(int w, int h)
 	// フォント初期化
 	//===================================================================
 	KdFontManager::Instance().Init(GetWindowHandle());
-	KdFontManager::Instance().AddFont(0, "HGS行書体", 32);
+	KdFontManager::Instance().AddFont(0, "HGS行書体", 64);
 
 	//===================================================================
 	// GPUパーティクルマネージャー初期化

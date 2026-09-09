@@ -3,6 +3,7 @@
 #include <execution>
 
 #include "../EvilSpirit/EvilSpiri.h"
+#include "../Boss/Boss.h"
 
 #include "../../Player/Player.h"
 
@@ -16,6 +17,7 @@ void EnemyManager::Init()
 
 	Math::Vector3 pos = { -20,0,60 };
 	SpawnEnemy(pos, 1);
+	SpawnBoss(pos);
 
 	m_knockOutNum = 0;
 }
@@ -195,6 +197,30 @@ void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
 				SceneManager::Instance().AddObject(evilSpirit);
 			}
 		}
+	}
+}
+
+void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
+{
+	m_spModel = std::make_shared<KdModelWork>();
+	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
+
+	auto boss = std::make_shared<Boss>();
+	boss->SetModel(m_spModel);
+	boss->Init();
+	boss->SetPos(_pos);
+	boss->SetHitCnt(5);
+
+	if (!m_wpPlayer.expired())
+	{
+		boss->SetTarget(m_wpPlayer.lock());
+	}
+
+	m_enemyList.push_back(boss);
+
+	if (m_waveCnt != wave1)
+	{
+		SceneManager::Instance().AddObject(boss);
 	}
 }
 

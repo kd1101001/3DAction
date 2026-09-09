@@ -33,48 +33,23 @@ bool GpuParticleManager::Init()
 	m_cbSpawn.Create();
 
 	//-------------------------------------------------
-	// Compute Shader
+	// シェーダー生成
 	//-------------------------------------------------
 	{
 #include "GpuParticle_CS_Spawn.shaderInc"
-		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateComputeShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_CS_Spawn)))
-		{
-			assert(0 && "Spawn Compute Shader作成失敗");
-			Release();
-			return false;
-		}
+		CREATE_SHADER(CreateComputeShader, m_CS_Spawn, "Spawn Compute Shader作成失敗");
 	}
 	{
 #include "GpuParticle_CS_Simulate.shaderInc"
-		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateComputeShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_CS_Simulate)))
-		{
-			assert(0 && "Simulate Compute Shader作成失敗");
-			Release();
-			return false;
-		}
+		CREATE_SHADER(CreateComputeShader, m_CS_Simulate, "Simulate Compute Shader作成失敗");
 	}
-
-	//-------------------------------------------------
-	// 描画用シェーダー(VS/PS。頂点バッファを使わずSV_VertexID/SV_InstanceIDのみで完結する)
-	//-------------------------------------------------
 	{
 #include "GpuParticle_VS.shaderInc"
-		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_VS)))
-		{
-			assert(0 && "パーティクルVS作成失敗");
-			Release();
-			return false;
-		}
-		// 頂点入力を一切使わない(SV_VertexID/SV_InstanceIDのみ)ためInputLayoutは作成しない
+		CREATE_SHADER(CreateVertexShader, m_VS, "パーティクルVS作成失敗");
 	}
 	{
 #include "GpuParticle_PS.shaderInc"
-		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS)))
-		{
-			assert(0 && "パーティクルPS作成失敗");
-			Release();
-			return false;
-		}
+		CREATE_SHADER(CreatePixelShader, m_PS, "パーティクルPS作成失敗");
 	}
 
 	m_isInitialized = true;

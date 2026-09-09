@@ -40,5 +40,5 @@ void GameFont::Update()
 
 void GameFont::DrawSprite()
 {
-	KdShaderManager::Instance().m_spriteShader.DrawFont(m_koPos, &kWhiteColor, " %d K.O.", m_knockOutNum);
+	KdShaderManager::Instance().m_spriteShader.DrawFont(m_koPos, &kWhiteColor, 0.5f, " %d K.O.", m_knockOutNum);
 }

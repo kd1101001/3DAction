@@ -196,6 +196,12 @@
     <Filter Include="Src\Application\GameSystem\HitStopController">
       <UniqueIdentifier>{ed8d5761-f95a-4ad7-8322-7ef97e31a963}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\Boss">
+      <UniqueIdentifier>{f51fde99-9d06-413a-a62c-d6be9a66027f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\NewParticle">
+      <UniqueIdentifier>{c746e71a-196a-4b89-89cc-02edb650fbd5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -468,6 +474,12 @@
     <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h">
       <Filter>Src\Application\GameSystem\HitStopController</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h">
+      <Filter>Src\Application\GameSystem\NewParticle</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -703,6 +715,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp">
       <Filter>Src\Application\GameSystem\HitStopController</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp">
+      <Filter>Src\Application\GameSystem\NewParticle</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

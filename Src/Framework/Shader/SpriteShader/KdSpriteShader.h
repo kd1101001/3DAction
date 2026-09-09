@@ -87,63 +87,23 @@ public:
 		DrawTex(tex.lock().get(), x, y, tex.lock().get()->GetInfo().Width, tex.lock().get()->GetInfo().Height, srcRect, color, pivot);
 	}
 
-	// 点を描画
-	// ・x				… 点のX座標
-	// ・y				… 点のY座標
-	// ・color			… 色(RGBA)
-	void DrawPoint(int x, int y, const Math::Color* color = &kWhiteColor);
-
-	// 2D線を描画
-	// ・x1				… 点１のX座標
-	// ・y1				… 点１のY座標
-	// ・x2				… 点２のX座標
-	// ・y2				… 点２のY座標
-	// ・color			… 色(RGBA)
-	void DrawLine(int x1, int y1, int x2, int y2, const Math::Color* color = &kWhiteColor);
-
-	// 三角形を描画
-	// ・x1				… 座標１のX座標
-	// ・y1				… 座標１のY座標
-	// ・x2				… 座標２のX座標
-	// ・y2				… 座標２のY座標
-	// ・x3				… 座標３のX座標
-	// ・y3				… 座標３のY座標
-	// ・fill			… 塗りつぶし
-	void DrawTriangle(int x1, int y1, int x2, int y2, int x3, int y3, const Math::Color* color = &kWhiteColor, bool fill = true);
-
-	// 2D円を描画
-	// ・x				… 円の中心座標のX座標
-	// ・y				… 円の中心座標のY座標
-	// ・radius			… 円の半径
-	// ・color			… 色(RGBA)
-	// ・fill			… 塗りつぶし
-	void DrawCircle(int x, int y, int radius, const Math::Color* color = &kWhiteColor, bool fill = true);
-
-	// 2D箱を描画
-	// ・x				… 箱の中心座標のX座標
-	// ・y				… 箱の中心座標のY座標
-	// ・extentX		… 箱のX方向のハーフサイズ
-	// ・extentY		… 箱のY方向のハーフサイズ
-	// ・color			… 色(RGBA)
-	// ・fill			… 塗りつぶし
-	void DrawBox(int x, int y, int extentX, int extentY, const Math::Color* color = &kWhiteColor, bool fill = true);
-
 	// 切り抜き範囲を設定する
 	// ・rect			… 範囲
 	void SetScissorRect(const Math::Rectangle& rect);
 
 	// フォント描画
 	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, const char* format, ...);
+	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, float scale, const char* format, ...);
 
 	// フォント描画（基準点・アウトライン対応）
 	// ・pivot				… 基準点 0.0～1.0 (例: {0.5f, 0.5f} で文字列中央基準)
 	// ・outlineColor		… アウトラインの色 nullptrでアウトラインなし
 	// ・outlineThickness	… アウトラインの太さ(px)
-	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...);
+	void DrawFont(const Math::Vector2& Pos, const Math::Color* color, float scale, const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness, const char* format, ...);
 
 private:
 	// フォント描画
-	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag,
+	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, float scale,
 		const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness);
 
 	ID3D11VertexShader*		m_VS = nullptr;				// 頂点シェーダー

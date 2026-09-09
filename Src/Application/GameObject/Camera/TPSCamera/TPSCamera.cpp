@@ -14,6 +14,9 @@ void TPSCamera::Init()
 	// 注視点
 	m_mLocalPos = Math::Matrix::CreateTranslation(m_localPos);
 
+	m_FixMousePos.x = 640;
+	m_FixMousePos.y = 360;
+
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 }
 
