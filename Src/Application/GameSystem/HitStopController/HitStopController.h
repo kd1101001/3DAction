@@ -29,7 +29,7 @@ private:
 
 	// スローモーションのフレーム
 	float m_slowScale = 0.0f;
-	float m_slowScaleAdd = 0.0f;
+	float m_slowElapsed = 0.0f;
 	const float kSlowScaleMin = 0.01f;
 	const float kSlowScaleMax = 1.0f;
 

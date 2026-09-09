@@ -10,30 +10,21 @@ void HitStopController::Update(const float deltaTime)
 
 		// ヒットストップ中はデルタタイムを0にする
 		m_DeltaTime = 0.0f;
+
+		return;
 	}
-	else
+
+	// ヒットストップが終了した場合、通常のデルタタイムを使用する
+	m_DeltaTime = deltaTime;
+
+	if (m_slowScale < kSlowScaleMax)
 	{
-		// ヒットストップが終了した場合、通常のデルタタイムを使用する
-		m_DeltaTime = deltaTime;
+		// 経過時間(実時間)で進行度を計算し、0~1にクランプしてからイージングに渡す
+		m_slowElapsed += deltaTime;
+		float t = std::min(m_slowElapsed / m_hitStopTimer, 1.0f);
+		float eased = KdEase::OutSine(t);   // 0~1の範囲で使う(本来の用途通り)
 
-		if (m_slowScale >= kSlowScaleMax)
-		{
-			m_slowScale = kSlowScaleMax;
-		}
-		else
-		{
-			if (m_slowScale >= kSlowScaleMin)
-			{
-				// デルタタイムにスローを乗算
-				m_DeltaTime *= m_slowScale;
-
-				// スローを徐々に早くする
-				m_slowScale += m_slowScaleAdd;
-
-				// 徐々に早くする
-				m_slowScaleAdd += KdEase::InSine(m_slowScaleAdd);
-			}
-		}
+		m_slowScale = kSlowScaleMin + (kSlowScaleMax - kSlowScaleMin) * eased;
 	}
 }
 
@@ -54,7 +45,4 @@ void HitStopController::SetSlowMotion(const float slowScale)
 		// スロースケールを代入
 		m_slowScale = slowScale;
 	}
-
-	// スロー加算値を設定
-	m_slowScaleAdd = 0.01f;
 }

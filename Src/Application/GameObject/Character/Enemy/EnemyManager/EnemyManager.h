@@ -86,6 +86,9 @@ private:
 
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
 
+	nlohmann::json m_attackJson;
+	nlohmann::json m_json;
+
 	// キル数
 	int m_knockOutNum = 0;
 };

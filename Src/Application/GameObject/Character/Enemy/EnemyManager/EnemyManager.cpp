@@ -13,6 +13,9 @@
 
 void EnemyManager::Init()
 {
+	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
+	ASSET_MGR.LoadJson("EnemyData", m_json);
+
 	m_waveCnt = wave1;
 
 	Math::Vector3 pos = { -20,0,60 };
@@ -157,6 +160,7 @@ void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
 
 			auto evilSpirit = std::make_shared<EvilSpirit>();
 			evilSpirit->SetModel(m_spModel);
+			evilSpirit->SetJsonData(m_attackJson, m_json);
 			evilSpirit->Init();
 			evilSpirit->SetPos(pos);
 			evilSpirit->SetHitCnt(_hinCnt);
@@ -207,6 +211,7 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 
 	auto boss = std::make_shared<Boss>();
 	boss->SetModel(m_spModel);
+	boss->SetJsonData(m_attackJson, m_json);
 	boss->Init();
 	boss->SetPos(_pos);
 	boss->SetHitCnt(5);

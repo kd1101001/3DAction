@@ -110,6 +110,12 @@ private:
 	// 攻撃のタイプ
 	int m_attackType = 0;
 
+	struct moveEase
+	{
+		float add;
+		float mul;
+	};
+	moveEase m_moveEase;
 
 	// 移動中かどうか
 	bool m_isMove = false;

@@ -10,7 +10,8 @@ public:
 	enum AttackType
 	{
 		light,
-		heavy
+		heavy,
+		special
 	};
 	enum AttackState
 	{
@@ -169,8 +170,10 @@ private:
 
 	float m_effectAngleY = 0.0f;
 
-	// 
+	// ヒットストップフラグ
 	bool m_isHitStop = false;
+	// ヒットカウントのキャッシュ
+	int m_hitCntCache = -1;
 
 	// エフェクトが出ているか
 	bool m_isEffect = false;

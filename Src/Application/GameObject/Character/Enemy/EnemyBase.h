@@ -21,6 +21,12 @@ public:
 		m_pos = _pos;
 	}
 
+	void SetJsonData(const nlohmann::json& attackJson, const nlohmann::json& enemyJson)
+	{
+		m_attackJson = attackJson;
+		m_json = enemyJson;
+	}
+
 	void SetHitCnt(const int _hitCnt) { m_hitCntMax = _hitCnt; }
 
 	// プレイヤーとの距離からLOD(更新頻度)を決定する

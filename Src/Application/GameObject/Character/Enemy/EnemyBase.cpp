@@ -23,9 +23,6 @@ void EnemyBase::Init()
 
 	m_pos.y = 1.0f;
 
-	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
-	ASSET_MGR.LoadJson("EnemyData", m_json);
-
 	m_isAlive = true;
 	m_hitCnt = 0;
 }

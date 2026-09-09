@@ -271,8 +271,13 @@ void Player::DrawLit()
 {
 	if (!m_spModel) return;
 
+	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
+
 	// モデルの描画
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
+
+
+	KdShaderManager::Instance().UndoRasterizerState();
 }
 
 void Player::GenerateDepthMapFromLight()
@@ -354,11 +359,9 @@ void Player::Control()
 		{
 			PlayAnimation("Run", true, 3);
 
-			// アニメーションの速度が1.0fを超えないように制限
-			if (m_animSpeed > 1.25f)
-			{
-				m_animSpeed = 1.25f;
-			}
+			m_animSpeed = 1.25f;
+			m_moveEase.add = 0.01f;
+			m_moveEase.mul = 1.05f;
 
 			// 移動方向と現在の向きの差
 			Math::Vector3 dir = m_moveDir - m_mWorld.Forward();
@@ -366,8 +369,8 @@ void Player::Control()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
 			{
-				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+				m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
+				m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -390,8 +393,8 @@ void Player::Control()
 					m_moveDir = m_mWorld.Forward();
 					m_moveDir.Normalize();
 
-					m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-					m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+					m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
+					m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
 					// 移動開始時の速度が1.0fを超えないように制限
 					if (m_moveStartSpeed > 1.0f)
 					{
@@ -459,6 +462,8 @@ void Player::AttackControl()
 				if (m_attackCoolTime <= 0)
 				{
 					m_animSpeed = 1.75f;
+					m_moveEase.add = 0.01f;
+					m_moveEase.mul = 1.04f;
 
 					// 攻撃タイプの設定（弱）
 					m_attackType = Attack::light;
@@ -471,6 +476,10 @@ void Player::AttackControl()
 				{
 					if (!m_isAttackNext)
 					{
+						m_animSpeed = 1.75f;
+						m_moveEase.add = 0.01f;
+						m_moveEase.mul = 1.04f;
+
 						// 攻撃タイプの設定（弱）
 						m_attackType = Attack::light;
 						// 攻撃中に次の攻撃をする
@@ -493,6 +502,8 @@ void Player::AttackControl()
 				if (m_attackCoolTime <= 0)
 				{
 					m_animSpeed = 1.3f;
+					m_moveEase.add = 0.01f;
+					m_moveEase.mul = 1.04f;
 
 					// 攻撃タイプの設定（強）
 					m_attackType = Attack::heavy;
@@ -505,6 +516,10 @@ void Player::AttackControl()
 				{
 					if (!m_isAttackNext)
 					{
+						m_animSpeed = 1.3f;
+						m_moveEase.add = 0.01f;
+						m_moveEase.mul = 1.04f;
+
 						// 攻撃タイプの設定（強）
 						m_attackType = Attack::heavy;
 						// 攻撃中に次の攻撃をする
@@ -531,9 +546,11 @@ void Player::AttackControl()
 				if (m_attackCoolTime <= 0)
 				{
 					m_animSpeed = 1.3f;
+					m_moveEase.add = 0.005f;
+					m_moveEase.mul = 1.02f;
 
 					// 攻撃タイプの設定（強）
-					m_attackType = Attack::heavy;
+					m_attackType = Attack::special;
 					UpdateAttackAnimation(m_atkJson["Special"]);
 					m_isSpecialAttack = true;
 

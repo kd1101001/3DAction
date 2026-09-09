@@ -17,6 +17,8 @@ void Attack::Init()
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
 	m_isExpired = false;
+
+	m_hitCntCache = -1;
 }
 
 void Attack::Update()
@@ -27,7 +29,7 @@ void Attack::Update()
 		m_wpSword.lock()->AddTrailPoint();
 	}
 
-	m_offsetPos = m_mPlayerWorld.Forward() * 2.75f * m_boxSize;
+	m_offsetPos = m_mPlayerWorld.Forward() * 2.0f * m_boxSize;
 
 	// 最後の攻撃の場合
 	if (m_attackCnt >= m_attackCntMax)
@@ -138,7 +140,7 @@ void Attack::DrawDebug()
 	// 早期リターン
 	if (!m_pDebugWire)return;
 
-	m_pDebugWire->Draw();
+	//m_pDebugWire->Draw();
 }
 
 void Attack::SphereCheck()
@@ -201,12 +203,25 @@ void Attack::BoxCheck()
 		{
 			OnHit(obj);
 
-			// ヒットストップしてない　＆　最後の攻撃
-			if (!m_isHitStop && m_attackCnt >= m_attackCntMax)
+			// ヒットストップしてない
+			if (!m_isHitStop)
 			{
-				Application::Instance().StartHitStop(0.15f);
 				m_isHitStop = true;
 			}
+		}
+	}
+
+	if (m_isHitStop)
+	{
+		if (m_attackCnt != m_hitCntCache)
+		{
+			if (m_attackCnt >= m_attackCntMax)
+			{
+				Application::Instance().StartHitStop(0.15f);
+			}
+
+			m_hitCntCache = m_attackCnt;
+			m_isHitStop = false;
 		}
 	}
 }
@@ -233,13 +248,22 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// ====================================================
 	if (!m_wpCamera.expired())
 	{
+		if (m_type == special)
+		{
+			m_wpCamera.lock()->TriggerShake(10.0f);
+			Application::Instance().StartHitStop(0.1f);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(75);
+			return;
+		}
 		if (isLastCombo)
 		{
 			m_wpCamera.lock()->TriggerShake(1.5f);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(10);
 		}
 		else
 		{
 			m_wpCamera.lock()->TriggerShake(0.6f);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(5);
 		}
 	}
 }

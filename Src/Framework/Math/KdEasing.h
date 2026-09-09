@@ -2,6 +2,19 @@
 
 struct KdEase
 {
+private:
+	static float EaseClamp(float v)
+	{
+		return (std::clamp(v, 0.0f, 1.0f));
+	}
+
+	static float EaseMap(float minV, float maxV, float t)
+	{
+		return (minV + (maxV - minV) * t);
+	}
+
+public:
+
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 始めゆっくり→後半急加速
 	static inline float InSine(float progress)
