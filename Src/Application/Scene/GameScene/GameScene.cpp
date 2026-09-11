@@ -11,6 +11,8 @@
 #include "../../GameObject/Character/Enemy/Boss/Boss.h"
 #include "../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
+#include "../../GameObject/Weapon/Arrow/ArrowManager.h"
+
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
 #include "../../Editor/MapEditor/MapEditor.h"
@@ -75,6 +77,13 @@ void GameScene::Init()
 	m_objList.push_back(m_spGameUI);
 
 	// =================================================
+	// 矢管理クラスの生成
+	// =================================================
+	auto arrowManager = std::make_shared<ArrowManager>();
+	arrowManager->Init();
+	m_objList.push_back(arrowManager);
+
+	// =================================================
 	// エフェクシアのカメラの設定
 	// =================================================
 	KdEffekseerManager::GetInstance().SetCamera(m_spTPSCamera->GetCamera());
@@ -86,6 +95,7 @@ void GameScene::Init()
 	m_spPlayer->SetSword(sword);
 	sword->SetPlayer(m_spPlayer);
 	m_spTPSCamera->SetTarget(m_spPlayer);
+	arrowManager->SetPlayer(m_spPlayer);
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
 	{
 		m_spTPSCamera->RegistHitObject(mapObj);
@@ -121,6 +131,28 @@ void GameScene::Enter()
 	// 「ターゲット情報」をセットする
 	// =================================================
 	m_spGameUI->SetEnemyManager(m_spEnemyManager);
+
+	// 簡易的な計測例（main.cppのExecute()内、各関数呼び出しの前後に挟む）
+	LARGE_INTEGER freq, start, end;
+	QueryPerformanceFrequency(&freq);
+
+	QueryPerformanceCounter(&start);
+	PreUpdate();
+	QueryPerformanceCounter(&end);
+	double preUpdateMs = (end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
+
+	QueryPerformanceCounter(&start);
+	Update();
+	QueryPerformanceCounter(&end);
+	double updateMs = (end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
+
+	// 閾値を超えたら記録(毎フレームログすると出力が多すぎるため)
+	if (preUpdateMs > 16.0 || updateMs > 16.0)
+	{
+		char buf[256];
+		sprintf_s(buf, "PreUpdate:%.2fms Update:%.2fms\n", preUpdateMs, updateMs);
+		OutputDebugStringA(buf);
+	}
 }
 
 void GameScene::Exit()

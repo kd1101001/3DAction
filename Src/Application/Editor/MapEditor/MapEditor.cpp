@@ -1489,6 +1489,7 @@ void MapEditor::DrawLitMDInstanced()
 	// 同じモデルデータを使っているオブジェクト同士をグループ化する
 	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
+	std::unordered_map<KdModelData*, bool> isGroundBatch;
 
 	for (auto& mapObj : m_mapObjects)
 	{
@@ -1499,10 +1500,22 @@ void MapEditor::DrawLitMDInstanced()
 
 		uniqueModel[pKey] = model;
 		batchWorlds[pKey].push_back(mapObj->GetMatrix());
+
+		if (mapObj->GetFileName() == m_groundPath)
+		{
+			isGroundBatch[pKey] = true;
+		}
 	}
 
 	for (auto& [pKey, worlds] : batchWorlds)
 	{
+		bool isTiling = isGroundBatch.count(pKey) > 0;
+
+		if (isTiling)
+		{
+			KdShaderManager::Instance().m_StandardShader.SetUVTiling(m_groundUVTiling);
+		}
+
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			uniqueModel[pKey], worlds);
 	}

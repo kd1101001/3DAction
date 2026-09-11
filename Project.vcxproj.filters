@@ -202,6 +202,12 @@
     <Filter Include="Src\Application\GameSystem\NewParticle">
       <UniqueIdentifier>{c746e71a-196a-4b89-89cc-02edb650fbd5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon\Arrow">
+      <UniqueIdentifier>{f4ed0577-edf3-4014-988a-1c078d195f6f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon\Arrow\Shader">
+      <UniqueIdentifier>{ca3bd38b-4897-4a3c-83a4-4486cbc68d71}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -480,6 +486,12 @@
     <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h">
       <Filter>Src\Application\GameSystem\NewParticle</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -722,6 +734,12 @@
     <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp">
       <Filter>Src\Application\GameSystem\NewParticle</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Framework\Shader\inc_KdCommon.hlsli">
@@ -806,6 +824,9 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_RadialBlur.hlsl">
       <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameObject\Weapon\Arrow\Shader\Arrow_CS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Arrow\Shader</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

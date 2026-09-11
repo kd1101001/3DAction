@@ -296,6 +296,8 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h" />
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
@@ -381,6 +383,8 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
@@ -459,6 +463,12 @@
     <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_VS.hlsl">
       <FileType>Document</FileType>
     </None>
+    <FxCompile Include="Src\Application\GameObject\Weapon\Arrow\Shader\Arrow_CS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
+    </FxCompile>
     <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Simulate.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>

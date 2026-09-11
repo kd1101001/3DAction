@@ -79,7 +79,7 @@ Math::Vector3 Sword::GetTipPos() const
 {
 	// 柄頭(原点)から剣先方向にオフセットした位置をワールド座標へ変換
 	// ※どのローカル軸が刃の伸びる方向かはモデル依存のため要確認（下記は仮）
-	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 1.0f };
+	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 1.1f };
 
 	return Math::Vector3::Transform(_localTipOffset, m_mWorld);
 }
@@ -88,7 +88,7 @@ Math::Vector3 Sword::GetRootPos() const
 {
 	// 柄頭(原点)から剣元方向にオフセットした位置をワールド座標へ変換
 	// ※どのローカル軸が刃の伸びる方向かはモデル依存のため要確認（下記は仮）
-	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 0.0f };
+	Math::Vector3 _localTipOffset = { 0.0f, 0.0f, 0.1f };
 
 	return Math::Vector3::Transform(_localTipOffset, m_mWorld);
 }

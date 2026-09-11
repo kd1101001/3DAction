@@ -101,6 +101,12 @@ private:
 	bool m_isPendingLoadConfirm = false;
 	std::string m_pendingLoadPath;
 
+	// 地面のUVタイリング
+	// 地面のパス
+	std::string m_groundPath = "Asset/Models/Ground\\@Ground.gltf";
+	// UVタイリング値
+	Math::Vector2 m_groundUVTiling = { 100,100 };
+
 	// ギズモの操作モード
 	ImGuizmo::OPERATION m_gizmoOperation = ImGuizmo::TRANSLATE;
 

@@ -1,5 +1,7 @@
 ﻿#include "CameraBase.h"
 
+#include "../../main.h"
+
 void CameraBase::Init()
 {
 	if (!m_spCamera)
@@ -43,11 +45,21 @@ void CameraBase::UpdateRotateByMouse()
 	_mouseMove.x = _nowPos.x - m_FixMousePos.x;
 	_mouseMove.y = _nowPos.y - m_FixMousePos.y;
 
+	LONG moveMin = -35;
+	LONG moveMax = 35;
+	_mouseMove.x = std::clamp(_mouseMove.x, moveMin, moveMax);
+	_mouseMove.y = std::clamp(_mouseMove.y, moveMin, moveMax);
+
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 
+	// デルタタイムを取得
+	float dt = Application::Instance().GetDeltaTime() * 60;
+	// カメラ回転の補正値
+	float value = 0.15f;
+
 	// 実際にカメラを回転させる処理(0.15はただの補正値)
-	m_DegAng.x += _mouseMove.y * 0.15f;
-	m_DegAng.y += _mouseMove.x * 0.15f;
+	m_DegAng.x += _mouseMove.y * value;
+	m_DegAng.y += _mouseMove.x * value;
 
 	// 回転制御
 	m_DegAng.x = std::clamp(m_DegAng.x, -45.f, 45.f);
