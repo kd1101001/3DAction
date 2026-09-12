@@ -307,6 +307,7 @@
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h" />
+    <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.h" />
     <ClInclude Include="Src\Application\main.h" />
     <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h" />
@@ -340,6 +341,7 @@
     <ClInclude Include="Src\Framework\Direct3D\KdModel.h" />
     <ClInclude Include="src\Framework\Direct3D\KdTexture.h" />
     <ClInclude Include="Src\Framework\Math\KdUVAnimation.h" />
+    <ClInclude Include="Src\Framework\Shader\ColorSphereManager.h" />
     <ClInclude Include="Src\Framework\Shader\KdAmbientController.h" />
     <ClInclude Include="Src\Framework\Shader\KdRenderTargetChange.h" />
     <ClInclude Include="Src\Framework\Shader\StandardShader\KdStandardShader.h" />
@@ -394,6 +396,7 @@
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.cpp" />
     <ClCompile Include="Src\Application\main.cpp" />
     <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp" />
@@ -429,6 +432,7 @@
     <ClCompile Include="Src\Framework\Direct3D\KdModel.cpp" />
     <ClCompile Include="src\Framework\Direct3D\KdTexture.cpp" />
     <ClCompile Include="Src\Framework\Math\KdUVAnimation.cpp" />
+    <ClCompile Include="Src\Framework\Shader\ColorSphereManager.cpp" />
     <ClCompile Include="Src\Framework\Shader\KdAmbientController.cpp" />
     <ClCompile Include="Src\Framework\Shader\KdRenderTargetChange.cpp" />
     <ClCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader.cpp" />

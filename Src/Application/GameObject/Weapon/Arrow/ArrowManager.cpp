@@ -4,6 +4,8 @@
 
 #include "AssetManager.h"
 
+#include "../../../../Framework/Shader/ColorSphereManager.h"
+
 #include "../../Character/Player/Player.h"
 
 #include "../../../main.h"
@@ -69,18 +71,85 @@ void ArrowManager::Update()
 	if (m_shotTimer >= kShotInterval)
 	{
 		m_shotTimer = 0.0f;
-		for (int i = 0;i < 15;++i)
-		{
-			ShotArrow();
-		}
+		ShotArrowGroup();
 	}
 
 	for (auto& arrow : m_arrowVec)
 	{
 		arrow->Update();
 	}
+
+	UpdateColorSpheres();
+
+	ColorSphereManager::Instance().Update();
+
 	//WriteArrowBuffer();
 	//DispatchDeltaTime();
+}
+
+void ArrowManager::ShotArrowGroup()
+{
+	auto spPlayer = m_wpPlayer.lock();
+	if (!spPlayer) return;
+
+	int groupId = m_nextGroupId++;
+
+	// 着弾予測地点(プレイヤー座標)にカラースフィアを登録。矢が全部着弾するまで手動で消す
+	int sphereId = ColorSphereManager::Instance().AddSphere(spPlayer->GetPos());
+
+	m_activeGroups.push_back({ groupId, sphereId });
+
+	for (int i = 0; i < 30; ++i)
+	{
+		ShotArrow(groupId);
+	}
+}
+
+void ArrowManager::ShotArrow(int groupId)
+{
+	auto spPlayer = m_wpPlayer.lock();
+	if (!spPlayer)return;
+
+	Math::Vector3 nearPlayerPos = spPlayer->GetPos();
+	nearPlayerPos +=
+	{
+		KdRandom::GetFloat(-3, 3),
+		KdRandom::GetFloat(-3, 3),
+		KdRandom::GetFloat(-3, 3)
+	};
+
+	m_spArrow = std::make_shared<Arrow>();
+	m_spArrow->Init();
+	m_spArrow->SetGroupId(groupId);
+	m_spArrow->Shot({ 65,10,28 }, nearPlayerPos);
+	m_arrowVec.push_back(m_spArrow);
+}
+
+void ArrowManager::UpdateColorSpheres()
+{
+	auto itr = m_activeGroups.begin();
+
+	while (itr != m_activeGroups.end())
+	{
+		int groupId = itr->groupId;
+
+		// このグループの矢で、まだ着弾していない(非Expired)ものが1本でも残っているか
+		bool stillFlying = std::any_of(m_arrowVec.begin(), m_arrowVec.end(),
+			[groupId](const std::shared_ptr<Arrow>& _arrow)
+			{
+				return _arrow->GetGroupId() == groupId && !_arrow->IsExpired();
+			});
+
+		if (!stillFlying)
+		{
+			ColorSphereManager::Instance().RemoveSphere(itr->sphereId);
+			itr = m_activeGroups.erase(itr);
+		}
+		else
+		{
+			++itr;
+		}
+	}
 }
 
 void ArrowManager::DrawLitMDInstanced()
@@ -105,25 +174,6 @@ void ArrowManager::DrawLitMDInstanced()
 void ArrowManager::ReadData(void* pDstData, UINT size)
 {
 
-}
-
-void ArrowManager::ShotArrow()
-{
-	auto spPlayer = m_wpPlayer.lock();
-	if (!spPlayer)return;
-
-	Math::Vector3 nearPlayerPos = spPlayer->GetPos();
-	nearPlayerPos +=
-	{
-		KdRandom::GetFloat(-5, 5),
-		KdRandom::GetFloat(-5, 5),
-		KdRandom::GetFloat(-5, 5)
-	};
-
-	m_spArrow = std::make_shared<Arrow>();
-	m_spArrow->Init();
-	m_spArrow->Shot({ 65,10,28 }, nearPlayerPos);
-	m_arrowVec.push_back(m_spArrow);
 }
 
 void ArrowManager::WriteArrowBuffer()

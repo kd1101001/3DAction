@@ -1514,10 +1514,16 @@ void MapEditor::DrawLitMDInstanced()
 		if (isTiling)
 		{
 			KdShaderManager::Instance().m_StandardShader.SetUVTiling(m_groundUVTiling);
+			KdShaderManager::Instance().WriteCBColorSphereEnable(true);
 		}
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			uniqueModel[pKey], worlds);
+
+		if (isTiling)
+		{
+			KdShaderManager::Instance().WriteCBColorSphereEnable(false);
+		}
 	}
 }
 

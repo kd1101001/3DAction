@@ -62,8 +62,21 @@ private:
 
 
 	float m_shotTimer = 0.0f;
-	static constexpr float kShotInterval = 120.0f;
-	void ShotArrow();
+	static constexpr float kShotInterval = 150.0f;
+
+	// 発射グループ1つ分の管理情報
+	struct ArrowGroup
+	{
+		int groupId = 0;
+		int sphereId = 0;
+	};
+
+	std::vector<ArrowGroup> m_activeGroups;
+	int m_nextGroupId = 0;
+
+	void ShotArrowGroup();			// 15本まとめて1グループとして発射
+	void ShotArrow(int groupId);	// 1本発射(所属グループIDを付与)
+	void UpdateColorSpheres();		// グループの生存状況に応じてカラースフィアを更新
 
 	void WriteArrowBuffer();
 	void DispatchDeltaTime();

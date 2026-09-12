@@ -88,6 +88,23 @@ float4 main(VSOutput In) : SV_Target0
 	// ラフネスを逆転させ「滑らか」さにする
 	float smoothness = 1.0 - roughness; 
 	float specPower = pow(2, 11 * smoothness); // 1～2048
+
+	if (g_colorSphereEnable)
+	{
+		for (int i = 0; i < 3; ++i)
+		{
+			if (g_colorSpheres[i].w > 0.5)
+			{
+				float3 v = g_colorSpheres[i].xyz - In.wPos;
+
+				if (length(v) < 3)
+				{
+					baseColor += float4(0.5, 0, 0, 0);
+					break;
+				}
+			}
+		}
+	}
 	
 	//------------------------------------------
 	// ライティング

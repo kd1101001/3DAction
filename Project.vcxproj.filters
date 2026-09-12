@@ -208,6 +208,9 @@
     <Filter Include="Src\Application\GameObject\Weapon\Arrow\Shader">
       <UniqueIdentifier>{ca3bd38b-4897-4a3c-83a4-4486cbc68d71}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\ResultUI">
+      <UniqueIdentifier>{3ac11754-a206-40bc-b60f-c287a36c1e1c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -492,6 +495,12 @@
     <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Framework\Shader\ColorSphereManager.h">
+      <Filter>Src\Framework\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h">
+      <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -739,6 +748,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\Shader\ColorSphereManager.cpp">
+      <Filter>Src\Framework\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

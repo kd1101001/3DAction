@@ -14,6 +14,9 @@ public:
 
 	void SetExpired(bool isExpired) { m_isExpired = isExpired; }
 
+	void SetGroupId(int groupId) { m_groupId = groupId; }
+	int GetGroupId() const { return m_groupId; }
+
 	Math::Matrix GetMatrix() const { return m_mWorld; }
 
 private:
@@ -23,4 +26,7 @@ private:
 	Math::Vector3 m_dir = {};
 	static constexpr float kGravity = 0.005f;
 	static constexpr float kSpeed = 0.75f;
+
+	// グループ内のID
+	int m_groupId = -1;
 };

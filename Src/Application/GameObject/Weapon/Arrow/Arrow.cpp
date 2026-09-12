@@ -39,7 +39,7 @@ void Arrow::Update()
 
 	Math::Matrix mRot = Math::Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f);
 
-	m_mWorld = Math::Matrix::CreateScale(3.0f) * mRot * Math::Matrix::CreateTranslation(m_pos);
+	m_mWorld = Math::Matrix::CreateScale(1.5f) * mRot * Math::Matrix::CreateTranslation(m_pos);
 }
 
 void Arrow::Shot(const Math::Vector3& startPos, const Math::Vector3& targetPos)

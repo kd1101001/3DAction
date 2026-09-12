@@ -38,6 +38,12 @@ void KdShaderManager::Init()
 	KdDirect3D::Instance().WorkDevContext()->VSSetConstantBuffers(9, 1, m_cb9_Light.GetAddress());
 	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(9, 1, m_cb9_Light.GetAddress());
 
+	// カラースフィア
+	m_cb10_ColorSphere.Create();
+	m_cb10_ColorSphere.Write();
+	KdDirect3D::Instance().WorkDevContext()->VSSetConstantBuffers(10, 1, m_cb10_ColorSphere.GetAddress());
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(10, 1, m_cb10_ColorSphere.GetAddress());
+
 	//============================================
 	// パイプラインステート関係
 	//============================================
@@ -538,6 +544,35 @@ void KdShaderManager::WriteCBPointLight(const std::list<PointLight>& pointLights
 	m_cb9_Light.Write();
 }
 
+void KdShaderManager::WriteCBColorSpheres(const std::vector<ColorSphereData>& spheres)
+{
+	cbColorSphere& cb = m_cb10_ColorSphere.Work();
+
+	int num = (std::min)((int)spheres.size(), cbColorSphere::MaxColorSphereNum);
+
+	for (int i = 0; i < num; ++i)
+	{
+		const ColorSphereData& s = spheres[i];
+
+		cb.ColorSpheres[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, s.IsAlive ? 1.0f : 0.0f);
+	}
+
+	// 余ったスロットは非生存として明示的にクリア(前フレームの値が残らないように)
+	for (int i = num; i < cbColorSphere::MaxColorSphereNum; ++i)
+	{
+		cb.ColorSpheres[i].w = 0.0f;
+	}
+
+	m_cb10_ColorSphere.Write();
+}
+
+void KdShaderManager::WriteCBColorSphereEnable(bool enable)
+{
+	m_cb10_ColorSphere.Work().ColorSphereEnable = enable;
+
+	m_cb10_ColorSphere.Write();
+}
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // パラメータの解放：シェーダー本体・共通の定数バッファ・各パイプラインステート
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -551,6 +586,7 @@ void KdShaderManager::Release()
 	m_cb7_Camera.Release();
 	m_cb8_Fog.Release();
 	m_cb9_Light.Release();
+	m_cb10_ColorSphere.Release();
 
 	//深度ステンシルステート開放
 	for (auto& state : m_depthStencilStates)

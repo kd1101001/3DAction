@@ -61,3 +61,13 @@ cbuffer cbLight : register(b9)
 	    int			IsBright;		// 明度用ライトかどうか
 	} g_PointLights[100];
 };
+
+//------------------------------
+// 定数バッファ(カラースフィア)
+//------------------------------
+cbuffer cbColorSphere : register(b10)
+{
+	int g_colorSphereEnable;
+	int3 g_colorSphereBlank;
+	float4 g_colorSpheres[3];
+};
