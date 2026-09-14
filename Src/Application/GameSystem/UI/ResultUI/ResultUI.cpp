@@ -2,16 +2,19 @@
 
 #include "../BaseUI/BaseUI.h"
 
-#include "../../Font/GameFont/GameFont.h"
+#include "../../../main.h"
 
-#include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
+#include "AssetManager.h"
 
 void ResultUI::Init()
 {
-	m_knockOutNum = 0;
+	m_spBackTex = std::make_shared<KdTexture>();
+	m_spBackTex->Load(ASSET_MGR.GetFilePath("TransitionTex"));
 
-	m_spGameFont = std::make_shared<GameFont>();
-	m_spGameFont->Init();
+	m_backCol = { 1,1,1,0 };
+	m_alpha = 0.0f;
+	m_isClear = false;
+	m_clearFrame = 0;
 }
 
 void ResultUI::PreUpdate()
@@ -34,37 +37,43 @@ void ResultUI::PreUpdate()
 
 void ResultUI::Update()
 {
+	// 背景色を付ける
+	{
+		if (m_alpha >= kMaxAlpha)
+		{
+			m_alpha = kMaxAlpha;
+			m_clearFrame += Application::Instance().GetDeltaTime() * 60;
+		}
+		else
+		{
+			m_alpha += 0.01f * Application::Instance().GetDeltaTime() * 60;
+		}
+
+		if (m_clearFrame > 30)
+		{
+			m_isClear = true;
+		}
+
+		m_backCol = { 1,1,1,m_alpha };
+	}
+
 	for (auto& ui : m_uiList)
 	{
 		ui->Update();
-	}
-
-	if (!m_wpEnemyManager.expired())
-	{
-		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
-	}
-
-	if (m_spGameFont)
-	{
-		m_spGameFont->SetKnockOutNum(m_knockOutNum);
-		m_spGameFont->Update();
 	}
 }
 
 void ResultUI::DrawSprite()
 {
+	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spBackTex, 0, 0, 1280, 720, nullptr, &m_backCol);
+
 	for (auto& ui : m_uiList)
 	{
 		ui->DrawSprite();
 	}
 
-	if (m_spGameFont)
+	if (m_alpha == kMaxAlpha)
 	{
-		m_spGameFont->DrawSprite();
+		KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kYellowColor, 2.0f, "勝利");
 	}
-}
-
-void ResultUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager)
-{
-	m_wpEnemyManager = _enemyManager;
 }

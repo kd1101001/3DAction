@@ -20,12 +20,26 @@
 #include "../../GameObject/Environment/Sky/Sky.h"
 
 #include "../../GameSystem/UI/GameUI/GameUI.h"
+#include "../../GameSystem/UI/ResultUI/ResultUI.h"
 
 void GameScene::Event()
 {
 	if (m_spEnemyManager)
 	{
-		if (m_spEnemyManager->GetEnemyList().empty() && m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear)
+		if (m_spEnemyManager->GetEnemyList().empty() && m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear || GetAsyncKeyState('U') & 0x8000)
+		{
+			if (!m_spResultUI)
+			{
+				m_spResultUI = std::make_shared<ResultUI>();
+				m_spResultUI->Init();
+				m_objList.push_back(m_spResultUI);
+			}
+		}
+	}
+
+	if (m_spResultUI)
+	{
+		if (m_spResultUI->IsClear())
 		{
 			SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
 		}
@@ -157,5 +171,5 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
-
+	m_spResultUI->SetExpired(true);
 }
