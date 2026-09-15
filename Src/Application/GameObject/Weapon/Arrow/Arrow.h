@@ -12,8 +12,6 @@ public:
 
 	void Shot(const Math::Vector3& startPos, const Math::Vector3& targetPos);
 
-	void SetExpired(bool isExpired) { m_isExpired = isExpired; }
-
 	void SetGroupId(int groupId) { m_groupId = groupId; }
 	int GetGroupId() const { return m_groupId; }
 

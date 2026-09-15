@@ -10,7 +10,6 @@ public:
 	void PreUpdate()	override;
 	void Update()		override;
 	void DrawSprite()	override;
-	void SetExpired(bool isExpired) { m_isExpired = isExpired; }
 
 	bool IsClear()const { return m_isClear; }
 

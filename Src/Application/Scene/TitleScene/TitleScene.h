@@ -15,4 +15,8 @@ private :
 	void Init()  override;
 	void Enter() override;
 	void Exit()	 override;
+
+private:
+
+	std::shared_ptr<KdGameObject> m_spTitleUI = nullptr;
 };

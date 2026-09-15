@@ -94,24 +94,29 @@ void ArrowManager::ShotArrowGroup()
 
 	int groupId = m_nextGroupId++;
 
+	Math::Vector3 spherePos = spPlayer->GetPos();
+	spherePos +=
+	{
+		(float)KdRandom::GetInt(-4, 4) * 5,
+		0,
+		(float)KdRandom::GetInt(-4, 4) * 5
+	};
+
 	// 着弾予測地点(プレイヤー座標)にカラースフィアを登録。矢が全部着弾するまで手動で消す
-	int sphereId = ColorSphereManager::Instance().AddSphere(spPlayer->GetPos());
+	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos);
 
 	m_activeGroups.push_back({ groupId, sphereId });
 
 	for (int i = 0; i < 30; ++i)
 	{
-		ShotArrow(groupId);
+		ShotArrow(groupId, spherePos);
 	}
 }
 
-void ArrowManager::ShotArrow(int groupId)
+void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos)
 {
-	auto spPlayer = m_wpPlayer.lock();
-	if (!spPlayer)return;
-
-	Math::Vector3 nearPlayerPos = spPlayer->GetPos();
-	nearPlayerPos +=
+	Math::Vector3 pos = targetPos;
+	pos +=
 	{
 		KdRandom::GetFloat(-3, 3),
 		KdRandom::GetFloat(-3, 3),
@@ -121,7 +126,7 @@ void ArrowManager::ShotArrow(int groupId)
 	m_spArrow = std::make_shared<Arrow>();
 	m_spArrow->Init();
 	m_spArrow->SetGroupId(groupId);
-	m_spArrow->Shot({ 65,10,28 }, nearPlayerPos);
+	m_spArrow->Shot({ 65,10,28 }, pos);
 	m_arrowVec.push_back(m_spArrow);
 }
 

@@ -211,6 +211,9 @@
     <Filter Include="Src\Application\GameSystem\UI\ResultUI">
       <UniqueIdentifier>{3ac11754-a206-40bc-b60f-c287a36c1e1c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\Button">
+      <UniqueIdentifier>{456213d3-1802-41fc-8f59-a6d311020a94}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -501,6 +504,12 @@
     <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Button\UIButtonManager.h">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Button\UIButton.h">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -754,6 +763,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Button\UIButtonManager.cpp">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Button\UIButton.cpp">
+      <Filter>Src\Application\GameSystem\Button</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

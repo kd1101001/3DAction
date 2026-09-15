@@ -2,6 +2,8 @@
 
 #include "../BaseUI/BaseUI.h"
 
+#include "../../Button/UIButtonManager.h"
+
 void TitleUI::Init()
 {
 	// ===============================
@@ -12,7 +14,13 @@ void TitleUI::Init()
 	titleLogo->SetPos(Math::Vector2(30, -15));
 	m_uiList.push_back(titleLogo);
 
-	
+	// ===============================
+	// タイトルロゴ
+	// ===============================
+	m_spButtonManager = std::make_shared<UIButtonManager>();
+	m_spButtonManager->Init();
+	m_spButtonManager->AddButton({ 0,-100 }, "開始", ButtonID::Start);
+	m_spButtonManager->AddButton({ 0,-250 }, "終了", ButtonID::Exit);
 }
 
 void TitleUI::PreUpdate()
@@ -39,6 +47,11 @@ void TitleUI::Update()
 	{
 		ui->Update();
 	}
+
+	if (m_spButtonManager)
+	{
+		m_spButtonManager->Update();
+	}
 }
 
 void TitleUI::DrawSprite()
@@ -48,6 +61,8 @@ void TitleUI::DrawSprite()
 		ui->DrawSprite();
 	}
 
-	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(150, -150), &kWhiteColor, "開始");
-	KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2(150, -300), &kWhiteColor, "終了");
+	if (m_spButtonManager)
+	{
+		m_spButtonManager->DrawSprite();
+	}
 }

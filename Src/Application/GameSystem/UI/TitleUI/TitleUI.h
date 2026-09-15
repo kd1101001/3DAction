@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class BaseUI;
+class UIButtonManager;
 
 class TitleUI : public KdGameObject
 {
@@ -15,4 +16,6 @@ private:
 
 	// UI管理用のリスト
 	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
+
+	std::shared_ptr<UIButtonManager> m_spButtonManager = nullptr;
 };

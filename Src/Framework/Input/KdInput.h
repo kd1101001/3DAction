@@ -39,6 +39,9 @@ public:
 	const std::unique_ptr<KdInputCollector>& GetDevice(std::string_view name) const;
 	std::unique_ptr<KdInputCollector>& WorkDevice(std::string_view name);
 
+	// マウス座標の取得
+	static Math::Vector2 GetMousePos();
+
 	void Release();
 
 private:
