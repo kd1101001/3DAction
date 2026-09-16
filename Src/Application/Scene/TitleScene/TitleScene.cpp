@@ -11,13 +11,7 @@
 
 void TitleScene::Event()
 {
-	if (GetAsyncKeyState(VK_RETURN) & 0x8000)
-	{
-		SceneManager::Instance().SetNextScene
-		(
-			SceneManager::SceneType::Game
-		);
-	}
+
 }
 
 void TitleScene::Init()
@@ -46,21 +40,19 @@ void TitleScene::Init()
 	player->Init();
 	player->SetParam(Math::Vector3(28, 0, -14), Math::Vector3(0, 0, 0));
 	m_objList.push_back(player);
-
-	// =================================================
-	// タイトルUI
-	// =================================================
-	auto titleUI = std::make_shared<TitleUI>();
-	titleUI->Init();
-	m_objList.push_back(titleUI);
 }
 
 void TitleScene::Enter()
 {
-	
+	// =================================================
+	// タイトルUI
+	// =================================================
+	m_spTitleUI = std::make_shared<TitleUI>();
+	m_spTitleUI->Init();
+	m_objList.push_back(m_spTitleUI);
 }
 
 void TitleScene::Exit()
 {
-
+	m_spTitleUI->SetExpired(true);
 }

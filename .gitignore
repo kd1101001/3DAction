@@ -20,3 +20,5 @@ SpriteFont.dat
 /Asset/Models/
 #エフェクシアのデータの除外
 /Asset/Data/Effect
+#テクスチャの除外
+/Asset/Textures

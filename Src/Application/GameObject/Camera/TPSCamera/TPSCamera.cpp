@@ -74,25 +74,36 @@ void TPSCamera::PostUpdate()
 
 	// ↓めり込み防止の為の座標補正計算↓
 	// ①当たり判定(レイ判定)用の情報作成
-	KdCollider::RayInfo rayInfo;
+	KdCollider::RayInfo rayGroundInfo;
+	KdCollider::RayInfo rayBumpInfo;
+
 	// レイの発射位置を設定
-	rayInfo.m_pos = GetPos();
+	rayGroundInfo.m_pos = GetPos();
+	rayBumpInfo.m_pos = _spTarget->GetPos();
+	rayBumpInfo.m_pos.y += 0.5f;
 
 	// レイの発射方向を設定
-	rayInfo.m_dir = Math::Vector3::Down;
+	rayGroundInfo.m_dir = Math::Vector3::Down;
+	Math::Vector3 srcDir = _spTarget->GetPos() - m_mWorld.Translation();
+	srcDir.Normalize();
+	rayBumpInfo.m_dir = srcDir;
+
 	// レイの長さを設定
-	rayInfo.m_range = 1000.f;
+	rayGroundInfo.m_range = 100.f;
+	rayBumpInfo.m_range = 100.f;
+
 	if (_spTarget)
 	{
 		Math::Vector3 _targetPos = _spTarget->GetPos();
 		_targetPos.y += 0.1f;
-		rayInfo.m_dir = _targetPos - GetPos();
-		rayInfo.m_range = rayInfo.m_dir.Length();
-		rayInfo.m_dir.Normalize();
+		rayGroundInfo.m_dir = _targetPos - GetPos();
+		rayGroundInfo.m_range = rayGroundInfo.m_dir.Length();
+		rayGroundInfo.m_dir.Normalize();
 	}
 
 	// 当たり判定をしたいタイプを設定
-	rayInfo.m_type = KdCollider::TypeGround;
+	rayGroundInfo.m_type = KdCollider::TypeGround;
+	rayBumpInfo.m_type = KdCollider::TypeBumpObject;
 
 	// ②HIT判定対象オブジェクトに総当たり
 	for (std::weak_ptr<KdGameObject> wpGameObj : m_wpHitObjectList)
@@ -101,7 +112,9 @@ void TPSCamera::PostUpdate()
 		if (spGameObj)
 		{
 			std::list<KdCollider::CollisionResult> retRayList;
-			spGameObj->Intersects(rayInfo, &retRayList);
+			std::list<KdCollider::CollisionResult> retRayBumpList;
+			spGameObj->Intersects(rayGroundInfo, &retRayList);
+			spGameObj->Intersects(rayBumpInfo, &retRayBumpList);
 
 			// ③ 結果を使って座標を補完する
 			// レイに当たったリストから一番近いオブジェクトを検出
@@ -123,7 +136,7 @@ void TPSCamera::PostUpdate()
 			{
 				// 何かしらの障害物に当たっている
 				Math::Vector3 _hitPos = hitPos;
-				_hitPos += rayInfo.m_dir * 0.4f;
+				_hitPos += rayGroundInfo.m_dir * 0.4f;
 				SetPos(_hitPos);
 			}
 		}
@@ -141,6 +154,7 @@ void TPSCamera::PreDraw()
 
 	m_spCamera->SetCameraMatrix(m_mWorld);
 	m_spCamera->SetToShader();
+	//m_spCamera->SetFocus(5, 3, 120);
 }
 
 void TPSCamera::TriggerShake(const float strength)

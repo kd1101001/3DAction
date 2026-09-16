@@ -11,8 +11,6 @@ public:
 	// 既に読み込み済みのモデルデータを直接受け取る版(再ロードなし)
 	void SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName);
 
-	void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
-
 	void SetRotation(const Math::Vector3& _rot)
 	{
 		m_mWorld =

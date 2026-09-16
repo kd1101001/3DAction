@@ -121,6 +121,27 @@ public:
 		std::array<PointLight, MaxPointLightNum> PointLights;
 	};
 
+	struct cbColorSphere
+	{
+		static const int MaxColorSphereNum = 3;
+
+		int ColorSphereEnable = 0;
+		int _blank[3] = {};
+
+		// 座標と生存フラグを持たせる
+		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheres = {};
+	};
+
+	struct ColorSphereData
+	{
+		ColorSphereData() {}
+		ColorSphereData(const Math::Vector3& pos, bool isAlive)
+			: Pos(pos), IsAlive(isAlive) {}
+
+		Math::Vector3 Pos;
+		bool IsAlive = false;
+	};
+
 	static KdShaderManager& Instance()
 	{
 		static KdShaderManager instance;
@@ -216,6 +237,9 @@ public:
 	void WriteCBShadowArea(const Math::Matrix& proj, float dirLightHeight);
 	void WriteCBPointLight(const std::list<PointLight>& pointLights);
 
+	void WriteCBColorSphereEnable(bool enable);
+	void WriteCBColorSpheres(const std::vector<ColorSphereData>& spheres);
+
 	//==========================
 	//
 	// その他
@@ -244,6 +268,9 @@ private:
 
 	// ライト定数バッファ
 	KdConstantBuffer<cbLight>	m_cb9_Light;
+
+	// カラースフィア定数バッファ
+	KdConstantBuffer<cbColorSphere> m_cb10_ColorSphere;
 
 	KdAmbientController m_ambientController;
 

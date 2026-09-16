@@ -98,7 +98,7 @@ void Player::Update()
 	// ====================================================
 	float speedScale = m_isEnemyAhead ? m_frontSlowSpeedScale : 1.0f;
 	m_move = m_MoveSpeed * m_moveStartSpeed * speedScale;
-	m_pos += m_moveDir * m_move * (Application::Instance().GetDeltaTime() * 60);
+	m_pos += m_mWorld.Forward() * m_move * (Application::Instance().GetDeltaTime() * 60);
 
 	// 重力処理
 	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
@@ -248,8 +248,8 @@ void Player::PostUpdate()
 		mapObj->Intersects(sphere, &retBumpObjList);
 	}
 
-	MapEditor::Instance().ClearLog();
-	MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
+	//MapEditor::Instance().ClearLog();
+	//MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
 
 	for (auto&& ret : retBumpObjList)
 	{
@@ -366,16 +366,12 @@ void Player::Control()
 			// 移動方向と現在の向きの差
 			Math::Vector3 dir = m_moveDir - m_mWorld.Forward();
 
-			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
-			if (dir.Length() < 0.8f)
+			m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
+			m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
+			// 移動開始時の速度が1.0fを超えないように制限
+			if (m_moveStartSpeed > 1.0f)
 			{
-				m_moveStartSpeed += m_moveEase.add * (Application::Instance().GetDeltaTime() * 60);
-				m_moveStartSpeed *= std::pow(m_moveEase.mul, (Application::Instance().GetDeltaTime() * 60));
-				// 移動開始時の速度が1.0fを超えないように制限
-				if (m_moveStartSpeed > 1.0f)
-				{
-					m_moveStartSpeed = 1.0f;
-				}
+				m_moveStartSpeed = 1.0f;
 			}
 		}
 

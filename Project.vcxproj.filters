@@ -202,6 +202,18 @@
     <Filter Include="Src\Application\GameSystem\NewParticle">
       <UniqueIdentifier>{c746e71a-196a-4b89-89cc-02edb650fbd5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon\Arrow">
+      <UniqueIdentifier>{f4ed0577-edf3-4014-988a-1c078d195f6f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Weapon\Arrow\Shader">
+      <UniqueIdentifier>{ca3bd38b-4897-4a3c-83a4-4486cbc68d71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\ResultUI">
+      <UniqueIdentifier>{3ac11754-a206-40bc-b60f-c287a36c1e1c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\Button">
+      <UniqueIdentifier>{456213d3-1802-41fc-8f59-a6d311020a94}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -480,6 +492,24 @@
     <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h">
       <Filter>Src\Application\GameSystem\NewParticle</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Framework\Shader\ColorSphereManager.h">
+      <Filter>Src\Framework\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h">
+      <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Button\UIButtonManager.h">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Button\UIButton.h">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -722,6 +752,24 @@
     <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp">
       <Filter>Src\Application\GameSystem\NewParticle</Filter>
     </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp">
+      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\Shader\ColorSphereManager.cpp">
+      <Filter>Src\Framework\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Button\UIButtonManager.cpp">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Button\UIButton.cpp">
+      <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="Src\Framework\Shader\inc_KdCommon.hlsli">
@@ -806,6 +854,9 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_RadialBlur.hlsl">
       <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameObject\Weapon\Arrow\Shader\Arrow_CS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Arrow\Shader</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

@@ -5,6 +5,7 @@
 class EnemyManager;
 class Player;
 class GameUI;
+class ResultUI;
 class TPSCamera;
 
 class GameScene : public BaseScene
@@ -24,5 +25,6 @@ private:
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
 	std::shared_ptr<GameUI>			m_spGameUI = nullptr;
+	std::shared_ptr<ResultUI>		m_spResultUI = nullptr;
 	std::shared_ptr<TPSCamera>		m_spTPSCamera = nullptr;
 };

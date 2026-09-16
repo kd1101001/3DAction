@@ -1,5 +1,6 @@
 ﻿#include "KdInput.h"
 
+#include "../../Application/main.h"
 
 // ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### ##### #####
 // InputManager
@@ -163,6 +164,17 @@ std::unique_ptr<KdInputCollector>& KdInputManager::WorkDevice(std::string_view n
 	}
 
 	return device->second;
+}
+
+Math::Vector2 KdInputManager::GetMousePos()
+{
+	POINT pos;
+	GetCursorPos(&pos);
+
+	// スクリーン座標→クライアント座標に変換（ウィンドウハンドルが必要）
+	ScreenToClient(Application::Instance().GetWindowHandle(), &pos);
+
+	return Math::Vector2(static_cast<float>(pos.x), static_cast<float>(pos.y));
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////

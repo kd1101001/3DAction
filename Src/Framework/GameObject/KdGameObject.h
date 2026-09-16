@@ -58,6 +58,7 @@ public:
 
 	const Math::Matrix& GetMatrix() const { return m_mWorld; }
 
+	virtual void SetExpired(bool isExpired) { m_isExpired = isExpired; }
 	virtual bool IsExpired() const { return m_isExpired; }
 
 	virtual bool IsVisible()	const { return false; }

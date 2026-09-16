@@ -234,6 +234,27 @@ std::weak_ptr<KdEffekseerObject> KdEffekseerManager::Play(
 	return Play(spObject->GetPlayEfkInfo());
 }
 
+void KdEffekseerManager::ReplayEffect(const std::shared_ptr<KdEffekseerObject>& spEffObj)
+{
+	if (!spEffObj) return;
+
+	const PlayEfkInfo& info = spEffObj->GetPlayEfkInfo();
+
+	Effekseer::Vector3D efkPos = GetEfkVec3D(info.Pos);
+
+	Effekseer::Handle handle = m_efkManager->Play(spEffObj->GetEffect(), efkPos);
+
+	m_efkManager->SetScale(handle, info.Size.x, info.Size.y, info.Size.z);
+	m_efkManager->SetSpeed(handle, info.Speed);
+	Math::Vector3 rotate = ConvertToRadian(info.Rotate);
+	m_efkManager->SetRotation(handle, rotate.x, rotate.y, rotate.z);
+
+	// ハンドルだけ差し替える(オブジェクト自体は使い回すので、外部が持つweak_ptrは有効なまま)
+	spEffObj->SetHandle(handle);
+
+	m_nowEffectPlayList.emplace_back(spEffObj);
+}
+
 void KdEffekseerManager::UpdateEffekseerEffect()
 {
 	if (m_isPause) { return; }
@@ -246,25 +267,24 @@ void KdEffekseerManager::UpdateEffekseerEffect()
 	// ループ再生監視
 	{
 		// エフェクト再再生対象エフェクトリスト
-		std::vector<PlayEfkInfo> replayList{};
+		std::vector<std::shared_ptr<KdEffekseerObject>> replayList{};
 
 		auto efkFoundItr = m_nowEffectPlayList.begin();
 		while (efkFoundItr != m_nowEffectPlayList.end())
 		{
-			KdEffekseerObject* effObj = efkFoundItr->get();
-			if (effObj)
+			std::shared_ptr<KdEffekseerObject> spEffObj = *efkFoundItr;
+			if (spEffObj)
 			{
-				int handle = effObj->GetHandle();
+				int handle = spEffObj->GetHandle();
 				// 再生が終了している
 				if (m_efkManager->GetInstanceCount(handle) == 0)
 				{
-					bool isLoop = effObj->IsLoop();
+					bool isLoop = spEffObj->IsLoop();
 
 					// ループ対象なら再再生リストに追加して後程全て再生させる
 					if (isLoop)
 					{
-						const PlayEfkInfo& info = effObj->GetPlayEfkInfo();
-						replayList.push_back(info);
+						replayList.push_back(spEffObj);
 					}
 
 					// ハンドル値が変わるので今の再生リストから除外する
@@ -279,7 +299,7 @@ void KdEffekseerManager::UpdateEffekseerEffect()
 		// リプレイ対象エフェクトを全て再生させる
 		for (auto&& efkInfo : replayList)
 		{
-			Play(efkInfo);
+			ReplayEffect(efkInfo);
 		}
 		replayList.clear();
 	}
