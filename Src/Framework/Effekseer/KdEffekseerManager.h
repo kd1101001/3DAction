@@ -67,6 +67,8 @@ private:
 	std::weak_ptr<KdEffekseerObject> Play(const PlayEfkInfo& info);
 	std::weak_ptr<KdEffekseerObject> Play(const std::shared_ptr<KdEffekseerObject>& spObject);
 
+	void ReplayEffect(const std::shared_ptr<KdEffekseerObject>& spEffObj);
+
 	void UpdateEffekseerEffect();
 	void UpdateEkfCameraMatrix();
 
@@ -147,6 +149,9 @@ public:
 
 	void SetRotation(const Math::Vector3& axis, const float angle);
 
+	void SetExpired(bool isExpired) { m_isExpired = isExpired; }
+	bool IsExpired() const { return m_isExpired; }
+
 	// エフェクト取得
 	Effekseer::EffectRef& WorkEffect() { return m_effect; }
 	const Effekseer::EffectRef& GetEffect() const { return m_effect; }
@@ -177,6 +182,8 @@ private:
 	Effekseer::Handle					m_handle = -1;
 
 	KdEffekseerManager::PlayEfkInfo		m_info = {};
+
+	bool								m_isExpired = false;
 };
 
 #define EffekseerPath "Asset/Data/Effect/"

@@ -74,8 +74,11 @@ private:
 	std::vector<ArrowGroup> m_activeGroups;
 	int m_nextGroupId = 0;
 
+	// エフェクトフラグ
+	bool m_isEffect = false;
+
 	void ShotArrowGroup();			// 15本まとめて1グループとして発射
-	void ShotArrow(int groupId, const Math::Vector3& targetPos);	// 1本発射(所属グループIDを付与)
+	void ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect);	// 1本発射(所属グループIDを付与)
 	void UpdateColorSpheres();		// グループの生存状況に応じてカラースフィアを更新
 
 	void WriteArrowBuffer();

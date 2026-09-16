@@ -11,7 +11,8 @@ void TitleUI::Init()
 	// ===============================
 	auto titleLogo = std::make_shared<BaseUI>();
 	titleLogo->SetAsset("TitleTex");
-	titleLogo->SetPos(Math::Vector2(30, -15));
+	titleLogo->SetPos(Math::Vector2(10, 130));
+	titleLogo->SetSize({ 900,600 });
 	m_uiList.push_back(titleLogo);
 
 	// ===============================

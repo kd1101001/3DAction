@@ -107,26 +107,34 @@ void ArrowManager::ShotArrowGroup()
 
 	m_activeGroups.push_back({ groupId, sphereId });
 
+	m_isEffect = true;
+
 	for (int i = 0; i < 30; ++i)
 	{
-		ShotArrow(groupId, spherePos);
+		ShotArrow(groupId, spherePos, m_isEffect);
+
+		m_isEffect = false;
 	}
 }
 
-void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos)
+void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect)
 {
 	Math::Vector3 pos = targetPos;
-	pos +=
+	if (!m_isEffect)
 	{
-		KdRandom::GetFloat(-3, 3),
-		KdRandom::GetFloat(-3, 3),
-		KdRandom::GetFloat(-3, 3)
-	};
+		pos +=
+		{
+			KdRandom::GetFloat(-3, 3),
+				KdRandom::GetFloat(-3, 3),
+				KdRandom::GetFloat(-3, 3)
+		};
+	}
 
 	m_spArrow = std::make_shared<Arrow>();
 	m_spArrow->Init();
 	m_spArrow->SetGroupId(groupId);
 	m_spArrow->Shot({ 65,10,28 }, pos);
+	m_spArrow->SetEffect(isEffect);
 	m_arrowVec.push_back(m_spArrow);
 }
 
@@ -138,14 +146,28 @@ void ArrowManager::UpdateColorSpheres()
 	{
 		int groupId = itr->groupId;
 
-		// このグループの矢で、まだ着弾していない(非Expired)ものが1本でも残っているか
-		bool stillFlying = std::any_of(m_arrowVec.begin(), m_arrowVec.end(),
-			[groupId](const std::shared_ptr<Arrow>& _arrow)
-			{
-				return _arrow->GetGroupId() == groupId && !_arrow->IsExpired();
-			});
+		bool isFlying = false;
 
-		if (!stillFlying)
+		auto arrow = m_arrowVec.begin();
+
+		while (arrow != m_arrowVec.end())
+		{
+			if ((*arrow)->GetGroupId() == groupId)
+			{
+				if ((*arrow)->IsExpired())
+				{
+					isFlying = false;
+				}
+				else
+				{
+					isFlying = true;
+					break;
+				}
+			}
+			++arrow;
+		}
+
+		if (!isFlying)
 		{
 			ColorSphereManager::Instance().RemoveSphere(itr->sphereId);
 			itr = m_activeGroups.erase(itr);

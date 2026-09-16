@@ -44,4 +44,8 @@ private:
 
 	// 
 	bool m_isProcess = false;
+
+	bool m_isKey = false;
+
+	bool m_isHover = false;
 };

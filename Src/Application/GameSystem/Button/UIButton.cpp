@@ -29,20 +29,34 @@ void UIButton::Update()
 		360 - KdInputManager::GetMousePos().y,
 	};
 
-	if (IsHover(mousePos, m_pos))
+	m_isHover = IsHover(mousePos, m_pos);
+
+	if (m_isHover)
 	{
 		m_buttonSize *= 1.05f;
 		m_fontSize *= 1.05f;
-
-		if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
-		{
-			m_isProcess = true;
-		}
 	}
 	else
 	{
 		m_buttonSize *= 0.95f;
 		m_fontSize *= 0.95f;
+	}
+
+	if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+	{
+		m_isProcess = false;
+		if (m_isHover)
+		{
+			if (!m_isKey)
+			{
+				m_isProcess = true;
+			}
+		}
+		m_isKey = true;
+	}
+	else
+	{
+		m_isKey = false;
 	}
 
 	m_buttonSize.x = std::clamp(m_buttonSize.x, kButtonSize.x, kHoverSize.x);

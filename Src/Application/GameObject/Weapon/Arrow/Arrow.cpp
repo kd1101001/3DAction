@@ -27,6 +27,11 @@ void Arrow::Update()
 	if (m_pos.y < 0)
 	{
 		m_isExpired = true;
+
+		if (!m_wpEffect.expired())
+		{
+			m_wpEffect.lock()->StopEffect();
+		}
 	}
 
 	Math::Vector3 dir = m_move;
@@ -40,6 +45,16 @@ void Arrow::Update()
 	Math::Matrix mRot = Math::Matrix::CreateFromYawPitchRoll(yaw, pitch, 0.0f);
 
 	m_mWorld = Math::Matrix::CreateScale(1.5f) * mRot * Math::Matrix::CreateTranslation(m_pos);
+
+	// エフェクトの行列
+	if (!m_wpEffect.expired())
+	{
+		Math::Matrix mRotate = Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) * mRot;
+		Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
+		Math::Matrix mWorld = mRotate * mTrans;
+
+		m_wpEffect.lock()->SetWorldMatrix(mWorld);
+	}
 }
 
 void Arrow::Shot(const Math::Vector3& startPos, const Math::Vector3& targetPos)
@@ -90,4 +105,18 @@ void Arrow::Shot(const Math::Vector3& startPos, const Math::Vector3& targetPos)
 	m_move.x = dirXZ.x * speedXZ;
 	m_move.z = dirXZ.z * speedXZ;
 	m_move.y = speedY;
+}
+
+void Arrow::SetEffect(bool isEffect)
+{
+	if (!isEffect) return;
+
+	m_wpEffect = KdEffekseerManager::GetInstance().Play
+	(
+		"Attack/Arrow/Fire.efkefc",
+		m_pos,
+		1.0f,
+		1.0f,
+		true
+	);
 }

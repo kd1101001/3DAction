@@ -105,7 +105,7 @@ private:
 	// 地面のパス
 	std::string m_groundPath = "Asset/Models/Ground\\@Ground.gltf";
 	// UVタイリング値
-	Math::Vector2 m_groundUVTiling = { 100,100 };
+	Math::Vector2 m_groundUVTiling = { 50,50 };
 
 	// ギズモの操作モード
 	ImGuizmo::OPERATION m_gizmoOperation = ImGuizmo::TRANSLATE;
