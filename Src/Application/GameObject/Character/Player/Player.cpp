@@ -248,8 +248,8 @@ void Player::PostUpdate()
 		mapObj->Intersects(sphere, &retBumpObjList);
 	}
 
-	MapEditor::Instance().ClearLog();
-	MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
+	//MapEditor::Instance().ClearLog();
+	//MapEditor::Instance().AddLog("%d", (int)retBumpObjList.size());
 
 	for (auto&& ret : retBumpObjList)
 	{

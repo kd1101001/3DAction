@@ -154,6 +154,7 @@ void TPSCamera::PreDraw()
 
 	m_spCamera->SetCameraMatrix(m_mWorld);
 	m_spCamera->SetToShader();
+	//m_spCamera->SetFocus(5, 3, 120);
 }
 
 void TPSCamera::TriggerShake(const float strength)

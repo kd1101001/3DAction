@@ -31,11 +31,6 @@ void EnemyBase::PreUpdate()
 {
 	if (!m_isAlive)
 	{
-		//GpuParticleManager::Instance().SpawnParticles(
-		//	m_pos, 20, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 1.0f),
-		//	0.5f, 0.3f, 0.5f, GpuParticleShape::Square
-		//);
-
 		if (m_isHitGround)
 		{
 			m_isExpired = true;
@@ -48,13 +43,6 @@ void EnemyBase::Update()
 	// ====================================================
 	// 攻撃を一度だけするフラグ
 	// ====================================================
-	if (!m_wpTarget.expired())
-	{
-		if (!m_wpTarget.lock()->GetAttack())
-		{
-			//m_isAttackOnce = false;
-		}
-	}
 	if (m_isHitAttack)
 	{
 		if (m_animator.IsAnimationEnd())
@@ -107,8 +95,6 @@ void EnemyBase::PostUpdate()
 	KdCollider::RayInfo ray;
 	// レイの発射位置を設定
 	ray.m_pos = m_pos;
-	//// 足元からの位置にする
-	//ray.m_pos.y += 0.5f;
 	// 段差の許容範囲
 	float enableStepHigh = 0.2f;
 	ray.m_pos.y += enableStepHigh;
@@ -210,9 +196,6 @@ void EnemyBase::PostUpdate()
 		// 当たり判定
 		obj->Intersects(sphere, &retBumpList);
 	}
-
-	// 無駄なメモリを保持しないため
-	//m_nearByBumpCache.clear();
 
 	for (auto& ret : retBumpList)
 	{
@@ -327,18 +310,6 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		ChangeKnockBack(spKnockBack);
 		PlayAnimation("HitBig", false, 3);
 	}
-
-	// ====================================================
-	// 
-	// パーティクルの生成
-	// 
-	// ====================================================
-	//Math::Vector3 pos = m_pos;
-	//pos.y += 1.0f;
-	//GpuParticleManager::Instance().SpawnParticles(
-	//	pos, 1, Math::Vector3(0.0, 2.5f, 0.0), Math::Vector3(1.0f, 0.0f, 0.0f),
-	//	0.1f, 0.3f, 0.5f, GpuParticleShape::Square
-	//);
 
 	if (!m_spModel) return;
 

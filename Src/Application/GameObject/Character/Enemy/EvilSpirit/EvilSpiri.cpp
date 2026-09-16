@@ -51,16 +51,6 @@ void EvilSpirit::Update()
 	m_mWorld = m_rotYMat * mTrans;
 }
 
-void EvilSpirit::PostUpdate()
-{
-	EnemyBase::PostUpdate();
-}
-
-void EvilSpirit::SetDir(const Math::Vector3& _dir)
-{
-	m_dir = _dir;
-}
-
 void EvilSpirit::ChaseTarget()
 {
 	if (m_isHitAttack) return;

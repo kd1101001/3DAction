@@ -125,15 +125,18 @@ void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos, bool i
 		pos +=
 		{
 			KdRandom::GetFloat(-3, 3),
-				KdRandom::GetFloat(-3, 3),
-				KdRandom::GetFloat(-3, 3)
+			KdRandom::GetFloat(-3, 3),
+			KdRandom::GetFloat(-3, 3)
 		};
 	}
+
+	const int i = KdRandom::GetInt(0, kInitPosNum - 1);
+	Math::Vector3 InitPos = kArrowInitPos[i];
 
 	m_spArrow = std::make_shared<Arrow>();
 	m_spArrow->Init();
 	m_spArrow->SetGroupId(groupId);
-	m_spArrow->Shot({ 65,10,28 }, pos);
+	m_spArrow->Shot(InitPos, pos);
 	m_spArrow->SetEffect(isEffect);
 	m_arrowVec.push_back(m_spArrow);
 }

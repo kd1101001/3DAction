@@ -4,6 +4,14 @@
 
 #include "../../Player/Player.h"
 
+#include "../../../../Scene/SceneManager.h"
+
+#include "../../../../Editor/MapEditor/MapEditor.h"
+
+#include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
+
+#include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
+#include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 #include "../../../../main.h"
@@ -46,12 +54,124 @@ void Boss::Update()
 
 void Boss::PostUpdate()
 {
-	EnemyBase::PostUpdate();
-}
+	// ====================================================
+	// 当たり判定：レイ
+	// ====================================================
+	// レイ判定用の変数を作成
+	KdCollider::RayInfo ray;
+	// レイの発射位置を設定
+	ray.m_pos = m_pos;
+	// 段差の許容範囲
+	float enableStepHigh = 0.2f;
+	ray.m_pos.y += enableStepHigh;
+	// レイの発射方向を設置
+	ray.m_dir = { 0,-1,0 };
+	// レイの長さを設定
+	ray.m_range = m_gravity + enableStepHigh;
+	// 当たり判定をしたいタイプを設定
+	ray.m_type = KdCollider::TypeGround;
 
-void Boss::SetDir(const Math::Vector3& _dir)
-{
-	m_dir = _dir;
+	// ====================================================
+	// デバッグワイヤー：レイ
+	// ====================================================
+	//m_pDebugWire->AddDebugLine(ray.m_pos, ray.m_dir, ray.m_range);
+
+	// レイに当たったオブジェクト情報を格納するリスト
+	std::list<KdCollider::CollisionResult>retRayList;
+
+	// 全オブジェクトと当たり判定を行う
+	for (auto& obj : SceneManager::Instance().GetGroundObjList())
+	{
+		// レイと当たり判定！！
+		obj->Intersects(ray, &retRayList);
+	}
+
+	// レイに当たったリストから一番近いオブジェクトを探す
+	float maxOverLap = 0;
+	Math::Vector3 hitPos;
+	bool isHit = false;
+
+	for (auto& ret : retRayList)
+	{
+		// レイを遮断しオーバーした長さが一番長いものを探す
+		if (maxOverLap < ret.m_overlapDistance)
+		{
+			// 更新
+			maxOverLap = ret.m_overlapDistance;
+			hitPos = ret.m_hitPos;
+			isHit = true;
+		}
+	}
+
+	if (isHit)
+	{
+		// 当たっていたら当たった座標をプレイヤー座標にセット
+		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
+		m_gravity = 0.0f;
+	}
+
+	// ====================================================
+	// 当たり判定：衝突
+	// -----
+	// 敵の押しのけ
+	// 壁の当たり判定
+	// ====================================================
+	KdCollider::SphereInfo sphere;
+	sphere.m_sphere.Radius = m_BumpRadius;
+	sphere.m_sphere.Center = m_pos;
+	sphere.m_sphere.Center.y += m_BumpRadius;
+	sphere.m_type = KdCollider::TypeBump;
+
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	// このフレームで押している敵がいたかどうかをリセットしてから判定する
+	m_isPushingEnemy = false;
+
+	std::list<KdCollider::CollisionResult> singleRet;
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		std::shared_ptr<KdGameObject> obj = wpObj.lock();
+		if (!obj) continue;
+		if (obj.get() == this) continue;
+
+		if (obj->Intersects(sphere, &singleRet))
+		{
+			for (auto& ret : singleRet)
+			{
+				if (ret.m_overlapDistance < 0.01f) continue;
+
+				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
+				PushOther(obj, ret);
+
+				// 押しているフラグを立てる
+				m_isPushingEnemy = true;
+			}
+		}
+	}
+
+	sphere.m_type = KdCollider::TypeBumpObject;
+	std::list<KdCollider::CollisionResult> retBumpObjList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!mapObj) continue;
+
+		mapObj->Intersects(sphere, &retBumpObjList);
+	}
+
+	for (auto&& ret : retBumpObjList)
+	{
+		// 少しのめり込みは処理しない
+		if (ret.m_overlapDistance < 0.01f) continue;
+
+		// １フレームにどれだけ解決するか
+		const float resolveRatio = 0.5f;
+
+		// 当たった面から押し返す
+		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * resolveRatio);
+	}
+
+	// 前方に敵がいるかどうかを判定する
+	CheckEnemyAhead();
 }
 
 void Boss::ChaseTarget()
@@ -67,10 +187,13 @@ void Boss::ChaseTarget()
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		const float Dist = targetDistance.Length();
-		const float SearchMaxDistance = 15.0f;
+		const float SearchMaxDistance = 20.0f;
 
 		if (targetDistance.Length() < SearchMaxDistance)
 		{
+			m_dir = targetDistance;
+			m_dir.Normalize();
+
 			UpdateRotate();
 		}
 
@@ -145,20 +268,11 @@ void Boss::ChaseTarget()
 			m_animSpeed = 1.0f;
 			m_moveStartSpeed = 0.0f;
 
-			// 方向リセット
-			m_dir = {};
-
 			// 探索範囲カウントのリセット
 			m_searchRangeCnt = 0;
 
 			// アニメーションの再生
 			PlayAnimation("Idle", true, 5);
-		}
-
-		if (m_searchRangeCnt > 30)
-		{
-			m_dir = targetDistance;
-			m_dir.Normalize();
 		}
 
 		// kStopDistanceに近づくほど、moveStartSpeedとは別に速度を落とす
@@ -172,5 +286,53 @@ void Boss::ChaseTarget()
 		}
 
 		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * (Application::Instance().GetDeltaTime() * 60);
+	}
+}
+
+void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret)
+{
+	_ret.m_hitDir.y = 0;
+	_ret.m_hitDir.Normalize();
+
+	const float resolveRaito = 0.2f;
+
+	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
+	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
+	Math::Vector3 pushDir = -_ret.m_hitDir;
+
+	Math::Vector3 newPos = _target->GetPos() + pushDir * (_ret.m_overlapDistance * resolveRaito);
+	_target->SetPos(newPos);
+}
+
+void Boss::CheckEnemyAhead()
+{
+	m_isEnemyAhead = false;
+
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	Math::Vector3 forwardDir = m_mWorld.Forward();
+	forwardDir.Normalize();
+
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		std::shared_ptr<KdGameObject> obj = wpObj.lock();
+		if (!obj) continue;
+		if (obj.get() == this) continue;
+
+		Math::Vector3 toObj = obj->GetPos() - m_pos;
+		float dist = toObj.Length();
+
+		if (dist > kFrontCheckDistance) continue;
+
+		toObj.Normalize();
+
+		// 自分の前方方向と、相手への方向がどれだけ近いか(内積)
+		float dot = forwardDir.Dot(toObj);
+
+		if (dot > kFrontCheckDotThreshold)
+		{
+			m_isEnemyAhead = true;
+			break;
+		}
 	}
 }

@@ -64,6 +64,14 @@ private:
 	float m_shotTimer = 0.0f;
 	static constexpr float kShotInterval = 150.0f;
 
+	static constexpr int kInitPosNum = 3;
+	static constexpr Math::Vector3 kArrowInitPos[kInitPosNum]
+	{
+		{54,14,40},
+		{54,14,28},
+		{54,14,16}
+	};
+
 	// 発射グループ1つ分の管理情報
 	struct ArrowGroup
 	{
