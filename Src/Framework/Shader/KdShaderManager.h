@@ -123,23 +123,24 @@ public:
 
 	struct cbColorSphere
 	{
-		static const int MaxColorSphereNum = 3;
+		static const int MaxColorSphereNum = 5;
 
 		int ColorSphereEnable = 0;
-		int _blank[3] = {};
+		int ColorSphereNum = 0;
+		int _blank[2] = {};
 
-		// 座標と生存フラグを持たせる
+		// 座標と半径を持たせる
 		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheres = {};
 	};
 
 	struct ColorSphereData
 	{
 		ColorSphereData() {}
-		ColorSphereData(const Math::Vector3& pos, bool isAlive)
-			: Pos(pos), IsAlive(isAlive) {}
+		ColorSphereData(const Math::Vector3& pos, float radius)
+			: Pos(pos), Radius(radius) {}
 
 		Math::Vector3 Pos;
-		bool IsAlive = false;
+		float Radius = 0.0f;
 	};
 
 	static KdShaderManager& Instance()
@@ -238,6 +239,7 @@ public:
 	void WriteCBPointLight(const std::list<PointLight>& pointLights);
 
 	void WriteCBColorSphereEnable(bool enable);
+	void WriteCBColorSphereNum(int num);
 	void WriteCBColorSpheres(const std::vector<ColorSphereData>& spheres);
 
 	//==========================

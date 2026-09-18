@@ -9,6 +9,8 @@
 
 #include "../../../../Scene/SceneManager.h"
 
+#include "../../../Weapon/Sword/Sword.h"
+
 #include "AssetManager.h"
 
 void EnemyManager::Init()
@@ -19,7 +21,7 @@ void EnemyManager::Init()
 	m_waveCnt = wave1;
 
 	Math::Vector3 pos = { -20,0,60 };
-	SpawnEnemy(pos, 1);
+	//SpawnEnemy(pos, 1);
 	SpawnBoss(pos);
 
 	m_knockOutNum = 0;
@@ -227,6 +229,18 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 	{
 		SceneManager::Instance().AddObject(boss);
 	}
+
+	Math::Matrix mSwordOffsetWorld =
+		Math::Matrix::CreateScale(2.0f) *
+		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
+		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
+		Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+
+	auto sword = std::make_shared<Sword>();
+	sword->Init();
+	sword->SetOwner(boss);
+	sword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
+	SceneManager::Instance().AddObject(sword);
 }
 
 void EnemyManager::BuildInstanceBatches(

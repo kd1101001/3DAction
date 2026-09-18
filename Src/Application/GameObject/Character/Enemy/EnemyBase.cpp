@@ -428,7 +428,9 @@ void EnemyBase::UpdateRotate()
 	}
 
 	// 内積を求める（ここから！）
-	float dot = m_mWorld.Forward().Dot(toDir);
+	Math::Vector3 forward = m_mWorld.Forward();
+	forward.Normalize();
+	float dot = forward.Dot(toDir);
 	//	  ↑cos（なす角）
 
 	// 角度を出す（ラジアン角）

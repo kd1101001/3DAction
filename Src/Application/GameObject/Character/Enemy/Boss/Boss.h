@@ -28,12 +28,14 @@ private:
 	// プレイヤーから止まる距離(この距離まで来たら追跡をやめる)
 	static constexpr float m_StopDistance = 2.5f;
 	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
-	static constexpr float m_SlowDownDistance = 3.0f;
+	static constexpr float m_SlowDownDistance = 2.5f;
 
-	static constexpr float kFrontCheckDistance = 2.5f;
+	static constexpr float kFrontCheckDistance = 3.0f;
 	static constexpr float kFrontCheckDotThreshold = 0.7f;
 
 	bool m_isPushingEnemy = false;
-	bool m_isEnemyAhead = false;
+	bool m_isPlayerAhead = false;
 	
+	// 攻撃をしているか
+	bool m_isAttack = false;
 };

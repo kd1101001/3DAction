@@ -65,6 +65,8 @@ private:
 	static constexpr float kShotInterval = 150.0f;
 
 	static constexpr int kInitPosNum = 3;
+
+	// 矢を発射する初期位置
 	static constexpr Math::Vector3 kArrowInitPos[kInitPosNum]
 	{
 		{54,14,40},
@@ -77,6 +79,12 @@ private:
 	{
 		int groupId = 0;
 		int sphereId = 0;
+		std::weak_ptr<Arrow> wpArrow;
+		Math::Vector3 startPos;
+		Math::Vector3 targetPos;
+		Math::Vector3 nowPos;
+		float distance = 0;
+		float ratio = 0;
 	};
 
 	std::vector<ArrowGroup> m_activeGroups;
@@ -86,8 +94,9 @@ private:
 	bool m_isEffect = false;
 
 	void ShotArrowGroup();			// 15本まとめて1グループとして発射
-	void ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect);	// 1本発射(所属グループIDを付与)
+	std::shared_ptr<Arrow> ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect);	// 1本発射(所属グループIDを付与)
 	void UpdateColorSpheres();		// グループの生存状況に応じてカラースフィアを更新
+	void UpdateCalcDistance(std::vector<ArrowGroup>::iterator itr);
 
 	void WriteArrowBuffer();
 	void DispatchDeltaTime();

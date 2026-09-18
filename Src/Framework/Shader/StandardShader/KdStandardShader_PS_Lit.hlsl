@@ -89,18 +89,25 @@ float4 main(VSOutput In) : SV_Target0
 	float smoothness = 1.0 - roughness; 
 	float specPower = pow(2, 11 * smoothness); // 1～2048
 
-	if (g_colorSphereEnable)
+	//------------------------------------------
+	// カラースフィア
+	//------------------------------------------
+	// カラースフィアを描画させるためのフラグ
+	if (g_ColorSphereEnable)
 	{
-		for (int i = 0; i < 3; ++i)
+		for (int i = 0; i < g_ColorSphereNum; ++i)
 		{
-			if (g_colorSpheres[i].w > 0.5)
+			if (g_ColorSpheres[i].w > 0.01)
 			{
-				float3 v = g_colorSpheres[i].xyz - In.wPos;
+				float3 v = g_ColorSpheres[i].xyz - In.wPos;
 
-				if (length(v) < 3)
+				if (length(v) < 3.0)
+				{
+					baseColor += float4(0.3, 0, 0, 0);
+				}
+				if (length(v) < g_ColorSpheres[i].w)
 				{
 					baseColor += float4(0.5, 0, 0, 0);
-					break;
 				}
 			}
 		}

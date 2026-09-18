@@ -62,8 +62,8 @@ protected:
 	bool m_isDoFullUpdateThisFrame = true;
 
 	// LOD切り替えのしきい値(距離の2乗、㎡。sqrtを避けるため2乗のまま比較する)
-	static constexpr float m_MidDistSq = 20.0f * 20.0f;	// 15m以内：Mid
-	static constexpr float m_FarDistSq = 35.0f * 35.0f;	// 30m以内：Far、それ以遠も同じFar扱い
+	static constexpr float m_MidDistSq = 35.0f * 35.0f;	// Mid
+	static constexpr float m_FarDistSq = 50.0f * 50.0f;	// Far、それ以遠も同じFar扱い
 
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.7f;
