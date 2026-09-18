@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
+
 class TPSCamera;
 class Attack;
 class Sword;

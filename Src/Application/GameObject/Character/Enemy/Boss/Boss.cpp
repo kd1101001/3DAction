@@ -36,6 +36,20 @@ void Boss::Update()
 		ChaseTarget();
 	}
 
+	// --------------------------
+	// 攻撃
+	// --------------------------
+	if (m_isAttack)
+	{
+		if (m_animator.IsAnimationEnd())
+		{
+			m_isAttack = false;
+
+			// アニメーションの再生
+			PlayAnimation("Idle", true, 5);
+		}
+	}
+
 	EnemyBase::Update();
 
 	// ====================================================
@@ -108,6 +122,14 @@ void Boss::PostUpdate()
 		// 当たっていたら当たった座標をプレイヤー座標にセット
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
 		m_gravity = 0.0f;
+
+		if (m_spKnockBack)
+		{
+			if (m_spKnockBack->IsAction())
+			{
+				m_spKnockBack->SetExpired(true);   // ← ここでノックバックを終了させている
+			}
+		}
 	}
 
 	// ====================================================
@@ -177,6 +199,7 @@ void Boss::PostUpdate()
 void Boss::ChaseTarget()
 {
 	if (m_isHitAttack) return;
+	if (m_isAttack) return;
 
 	// 移動フラグの初期化
 	m_isMove = false;
@@ -271,8 +294,16 @@ void Boss::ChaseTarget()
 			// 探索範囲カウントのリセット
 			m_searchRangeCnt = 0;
 
-			// アニメーションの再生
-			PlayAnimation("Idle", true, 5);
+			if (m_isPlayerAhead)
+			{
+				if (!m_isAttack)
+				{
+					m_isAttack = true;
+
+					// アニメーションの再生
+					PlayAnimation("Attack", false, 30);
+				}
+			}
 		}
 
 		// kStopDistanceに近づくほど、moveStartSpeedとは別に速度を落とす
@@ -306,7 +337,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 
 void Boss::CheckEnemyAhead()
 {
-	m_isEnemyAhead = false;
+	m_isPlayerAhead = false;
 
 	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
 
@@ -331,7 +362,7 @@ void Boss::CheckEnemyAhead()
 
 		if (dot > kFrontCheckDotThreshold)
 		{
-			m_isEnemyAhead = true;
+			m_isPlayerAhead = true;
 			break;
 		}
 	}

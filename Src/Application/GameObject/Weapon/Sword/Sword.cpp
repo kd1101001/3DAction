@@ -3,15 +3,12 @@
 #include "AssetManager.h"
 
 #include "../../Character/Player/Player.h"
-
+#include "../../Character/Enemy/Boss/Boss.h"
 
 #include "../../../main.h"
 
 void Sword::Init()
 {
-	m_spModel = std::make_shared<KdModelWork>();
-	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Tachi"));
-
 	m_trail.Init();
 }
 
@@ -23,28 +20,22 @@ void Sword::Update()
 	std::shared_ptr<KdModelWork>spPlayerModel = nullptr;
 	Math::Matrix mPlayerWorld = Math::Matrix::Identity;
 
-	if (!m_wpPlayer.expired())
+	if (!m_wpOwner.expired())
 	{
-		spPlayerModel = m_wpPlayer.lock()->GetModel();
-		mPlayerWorld  = m_wpPlayer.lock()->GetMatrix();
+		spPlayerModel = m_wpOwner.lock()->GetModel();
+		mPlayerWorld  = m_wpOwner.lock()->GetMatrix();
 	}
 
 	// ③手のボーンノードを検索(②で再計算済みの最新ワールド行列を持っている)
-	const KdModelWork::Node* pHandNode = spPlayerModel->FindNode(m_weaponBoneName);
+	const KdModelWork::Node* pHandNode = spPlayerModel->FindNode(m_handBoneName);
 
 	if (!pHandNode) { return; }
 
 	// ④ボーンのワールド行列(モデル内階層基準) × キャラクター自身のワールド行列
 	Math::Matrix boneWorldMatrix = pHandNode->m_worldTransform * mPlayerWorld;
 
-	// ⑤刀を握らせるための位置・回転の微調整
-	Math::Matrix weaponOffset =
-		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(180.0f)) *
-		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
-		Math::Matrix::CreateTranslation(-0.05f, -0.02f, -0.02f);
-
 	// 行列の合成
-	m_mWorld = weaponOffset * boneWorldMatrix;
+	m_mWorld = m_mOffsetWorld * boneWorldMatrix;
 
 	// 攻撃の有無に関わらず、毎フレーム経過時間を進める
 	// (これが無いと、攻撃が終わった瞬間にトレイルの時間経過が止まってしまう)
@@ -73,6 +64,24 @@ void Sword::DrawEffect()
 	DirectX::XMMATRIX matVP = cam.mView * cam.mProj;
 
 	m_trail.Draw(matVP);
+}
+
+void Sword::SetOwner(const std::shared_ptr<AnimationObject>& owner)
+{
+	m_wpOwner = owner;
+}
+
+void Sword::SetParam(const std::string& modelName, const std::string& handBonName, const Math::Matrix& mOffsetWorld)
+{
+	// 刀のモデル読み込み
+	m_spModel = std::make_shared<KdModelData>();
+	m_spModel->Load(ASSET_MGR.GetFilePath(modelName));
+
+	// オーナーの手のボーン情報
+	m_handBoneName = handBonName;
+
+	// 
+	m_mOffsetWorld = mOffsetWorld;
 }
 
 Math::Vector3 Sword::GetTipPos() const

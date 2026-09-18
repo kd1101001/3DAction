@@ -554,10 +554,10 @@ void KdShaderManager::WriteCBColorSpheres(const std::vector<ColorSphereData>& sp
 	{
 		const ColorSphereData& s = spheres[i];
 
-		cb.ColorSpheres[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, s.IsAlive ? 1.0f : 0.0f);
+		cb.ColorSpheres[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, s.Radius);
 	}
 
-	// 余ったスロットは非生存として明示的にクリア(前フレームの値が残らないように)
+	// 余ったスロットは半径を０にする
 	for (int i = num; i < cbColorSphere::MaxColorSphereNum; ++i)
 	{
 		cb.ColorSpheres[i].w = 0.0f;
@@ -569,6 +569,15 @@ void KdShaderManager::WriteCBColorSpheres(const std::vector<ColorSphereData>& sp
 void KdShaderManager::WriteCBColorSphereEnable(bool enable)
 {
 	m_cb10_ColorSphere.Work().ColorSphereEnable = enable;
+
+	m_cb10_ColorSphere.Write();
+}
+
+void KdShaderManager::WriteCBColorSphereNum(int num)
+{
+	int _num = (std::min)(num, cbColorSphere::MaxColorSphereNum);
+
+	m_cb10_ColorSphere.Work().ColorSphereNum = _num;
 
 	m_cb10_ColorSphere.Write();
 }

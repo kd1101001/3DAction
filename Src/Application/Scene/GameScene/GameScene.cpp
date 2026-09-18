@@ -72,8 +72,15 @@ void GameScene::Init()
 	// =================================================
 	// 刀
 	// =================================================
+	Math::Matrix mSwordOffsetWorld =
+		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(180.0f)) *
+		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
+		Math::Matrix::CreateTranslation(-0.05f, -0.02f, -0.02f);
+
 	auto sword = std::make_shared<Sword>();
 	sword->Init();
+	sword->SetOwner(m_spPlayer);
+	sword->SetParam("Tachi", "J_Bip_R_Hand", mSwordOffsetWorld);
 	m_objList.push_back(sword);
 
 	// =================================================
@@ -107,7 +114,6 @@ void GameScene::Init()
 	// =================================================
 	m_spPlayer->SetCamera(m_spTPSCamera);
 	m_spPlayer->SetSword(sword);
-	sword->SetPlayer(m_spPlayer);
 	m_spTPSCamera->SetTarget(m_spPlayer);
 	arrowManager->SetPlayer(m_spPlayer);
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
@@ -171,5 +177,8 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
-	m_spResultUI->SetExpired(true);
+	if (m_spResultUI)
+	{
+		m_spResultUI->SetExpired(true);
+	}
 }

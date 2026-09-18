@@ -103,7 +103,7 @@ void ArrowManager::ShotArrowGroup()
 	};
 
 	// 着弾予測地点(プレイヤー座標)にカラースフィアを登録。矢が全部着弾するまで手動で消す
-	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos);
+	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos, 0.1f);
 
 	m_activeGroups.push_back({ groupId, sphereId });
 
@@ -111,16 +111,32 @@ void ArrowManager::ShotArrowGroup()
 
 	for (int i = 0; i < 30; ++i)
 	{
-		ShotArrow(groupId, spherePos, m_isEffect);
+		if (i == 0)
+		{
+			auto spArrow = ShotArrow(groupId, spherePos, m_isEffect);
+			m_activeGroups.back().wpArrow = spArrow;
+			m_activeGroups.back().startPos = spArrow->GetPos();
+			m_activeGroups.back().startPos.y = 0;
+			m_activeGroups.back().targetPos = spherePos;
+			m_activeGroups.back().targetPos.y = 0;
+
+			// 初期値からカラースフィアまでの距離を計算
+			const Math::Vector3 calcDistance = m_activeGroups.back().targetPos - m_activeGroups.back().startPos;
+			m_activeGroups.back().distance = calcDistance.Length();
+		}
+		else
+		{
+			ShotArrow(groupId, spherePos, m_isEffect);
+		}
 
 		m_isEffect = false;
 	}
 }
 
-void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect)
+std::shared_ptr<Arrow> ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos, bool isEffect)
 {
 	Math::Vector3 pos = targetPos;
-	if (!m_isEffect)
+	if (!isEffect)
 	{
 		pos +=
 		{
@@ -139,6 +155,7 @@ void ArrowManager::ShotArrow(int groupId, const Math::Vector3& targetPos, bool i
 	m_spArrow->Shot(InitPos, pos);
 	m_spArrow->SetEffect(isEffect);
 	m_arrowVec.push_back(m_spArrow);
+	return m_spArrow;
 }
 
 void ArrowManager::UpdateColorSpheres()
@@ -177,9 +194,31 @@ void ArrowManager::UpdateColorSpheres()
 		}
 		else
 		{
+			UpdateCalcDistance(itr);
+
 			++itr;
 		}
 	}
+}
+
+void ArrowManager::UpdateCalcDistance(std::vector<ArrowGroup>::iterator itr)
+{
+	if (itr->wpArrow.expired()) return;
+
+	// 矢の座標を取得
+	itr->nowPos = itr->wpArrow.lock()->GetPos();
+	itr->nowPos.y = 0;
+
+	// 現在の距離を取得
+	Math::Vector3 calcDistance = itr->targetPos - itr->nowPos;
+	float nowDistance = calcDistance.Length();
+
+	// 割合を取得
+	itr->ratio = std::clamp((itr->distance - nowDistance) / itr->distance, 0.001f, 1.0f);
+
+	float radius = 3.0f * itr->ratio;
+
+	ColorSphereManager::Instance().SetRadius(itr->sphereId, radius);
 }
 
 void ArrowManager::DrawLitMDInstanced()

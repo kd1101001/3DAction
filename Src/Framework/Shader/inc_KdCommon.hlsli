@@ -67,7 +67,8 @@ cbuffer cbLight : register(b9)
 //------------------------------
 cbuffer cbColorSphere : register(b10)
 {
-	int g_colorSphereEnable;
-	int3 g_colorSphereBlank;
-	float4 g_colorSpheres[3];
+	int g_ColorSphereEnable;
+	int g_ColorSphereNum;
+	int2 g_ColorSphereBlank;
+	float4 g_ColorSpheres[5];
 };
