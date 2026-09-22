@@ -17,17 +17,29 @@ void Sword::Update()
 	// ========================================================
 	// プレイヤーからモデル情報を取得する
 	// ========================================================
-	std::shared_ptr<KdModelWork>spPlayerModel = nullptr;
+	std::shared_ptr<KdModelWork>spModel = nullptr;
 	Math::Matrix mPlayerWorld = Math::Matrix::Identity;
 
 	if (!m_wpOwner.expired())
 	{
-		spPlayerModel = m_wpOwner.lock()->GetModel();
+		spModel = m_wpOwner.lock()->GetModel();
 		mPlayerWorld  = m_wpOwner.lock()->GetMatrix();
 	}
 
+	// --------------------------------------------------------
+	// 
+	// モデルが存在しない場合は期限フラグを切る
+	// 
+	// --------------------------------------------------------
+	if (!spModel)
+	{
+		m_isExpired = true;
+
+		return;
+	}
+
 	// ③手のボーンノードを検索(②で再計算済みの最新ワールド行列を持っている)
-	const KdModelWork::Node* pHandNode = spPlayerModel->FindNode(m_handBoneName);
+	const KdModelWork::Node* pHandNode = spModel->FindNode(m_handBoneName);
 
 	if (!pHandNode) { return; }
 

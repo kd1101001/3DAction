@@ -99,6 +99,9 @@ protected:
 	// 回転角度Y
 	float m_angle = 0.0f;
 
+	// 攻撃をしているか
+	bool m_isAttack = false;
+
 	// 攻撃に当たっているか
 	bool m_isHitAttack = false;
 

@@ -37,20 +37,66 @@ void Boss::Update()
 	}
 
 	// --------------------------
+	// ベースの更新処理
+	// --------------------------
+	EnemyBase::Update();
+
+	// --------------------------
+	// 
+	// ・ヒットリアクション
+	// ・ノックダウン
+	// 上記の２点が処理されている時は攻撃を継続しない
+	// 
+	// --------------------------
+	if (m_isHitAttack || m_isKnockDown)
+	{
+		m_isAttack = false;
+		m_attackType = eNone;
+		m_attackFrame = 0.0f;
+	}
+
+	// --------------------------
 	// 攻撃
 	// --------------------------
 	if (m_isAttack)
 	{
+		m_attackFrame = 0;
+
+		if (m_attackType == eAttack)
+		{
+			Attack();
+		}
+		else if(m_attackType == eForwardAttack)
+		{
+			ForwardAttack();
+		}
+		else
+		{
+			RotationAttack();
+		}
+
 		if (m_animator.IsAnimationEnd())
 		{
+			m_attackType = eNone;
+
+			m_animSpeed = 1.0f;
+
 			m_isAttack = false;
 
 			// アニメーションの再生
 			PlayAnimation("Idle", true, 5);
 		}
 	}
+	else
+	{
+		AttackManager();
+	}
 
-	EnemyBase::Update();
+	
+	if (m_targetDistance > kRotationAttackDistance)
+	{
+		m_attackCnt = 0;
+	}
 
 	// ====================================================
 	// 行列
@@ -103,7 +149,7 @@ void Boss::PostUpdate()
 	// レイに当たったリストから一番近いオブジェクトを探す
 	float maxOverLap = 0;
 	Math::Vector3 hitPos;
-	bool isHit = false;
+	m_isHitGround = false;
 
 	for (auto& ret : retRayList)
 	{
@@ -113,11 +159,11 @@ void Boss::PostUpdate()
 			// 更新
 			maxOverLap = ret.m_overlapDistance;
 			hitPos = ret.m_hitPos;
-			isHit = true;
+			m_isHitGround = true;
 		}
 	}
 
-	if (isHit)
+	if (m_isHitGround)
 	{
 		// 当たっていたら当たった座標をプレイヤー座標にセット
 		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
@@ -209,7 +255,7 @@ void Boss::ChaseTarget()
 		Math::Vector3 targetPos = m_wpTarget.lock()->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
-		const float Dist = targetDistance.Length();
+		m_targetDistance = targetDistance.Length();
 		const float SearchMaxDistance = 20.0f;
 
 		if (targetDistance.Length() < SearchMaxDistance)
@@ -255,7 +301,7 @@ void Boss::ChaseTarget()
 
 		// 距離による停止条件に加えて、味方によるブロックも判定する
 		bool isShouldMove = false;
-		if ((Dist > m_StopDistance) && (Dist < SearchMaxDistance) && !isBlockedByAlly)
+		if ((m_targetDistance > m_StopDistance) && (m_targetDistance < SearchMaxDistance) && !isBlockedByAlly)
 		{
 			isShouldMove = true;
 		}
@@ -263,6 +309,15 @@ void Boss::ChaseTarget()
 		if (isShouldMove)
 		{
 			m_isMove = true;
+
+			static bool isSound = false;
+
+			if (!isSound)
+			{
+				KdAudioManager::Instance().StopAllSound();
+				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+				isSound = true;
+			}
 
 			// アニメーションの再生
 			PlayAnimation("Run", true, 3);
@@ -293,26 +348,15 @@ void Boss::ChaseTarget()
 
 			// 探索範囲カウントのリセット
 			m_searchRangeCnt = 0;
-
-			if (m_isPlayerAhead)
-			{
-				if (!m_isAttack)
-				{
-					m_isAttack = true;
-
-					// アニメーションの再生
-					PlayAnimation("Attack", false, 30);
-				}
-			}
 		}
 
 		// kStopDistanceに近づくほど、moveStartSpeedとは別に速度を落とす
 		// (kSlowDownDistanceを切ってから徐々に0に近づけることで、
 		// 止まる直前の急な突っ込み=オーバーシュートを防ぐ)
 		float approachScale = 1.0f;
-		if (Dist < m_SlowDownDistance)
+		if (m_targetDistance < m_SlowDownDistance)
 		{
-			float t = (Dist - m_StopDistance) / (m_SlowDownDistance - m_StopDistance);
+			float t = (m_targetDistance - m_StopDistance) / (m_SlowDownDistance - m_StopDistance);
 			approachScale = std::max(0.0f, std::min(1.0f, t));
 		}
 
@@ -365,5 +409,89 @@ void Boss::CheckEnemyAhead()
 			m_isPlayerAhead = true;
 			break;
 		}
+	}
+}
+
+void Boss::Attack()
+{
+	// アニメーションの再生
+	PlayAnimation("Attack", false, 30);
+}
+
+void Boss::ForwardAttack()
+{
+	// アニメーションの再生
+	PlayAnimation("ForwardAttack", false, 30);
+
+	if (m_animator.GetTime() > 13.0f && m_animator.GetTime() < 19.0f)
+	{
+		m_animSpeed = 2.0f;
+
+		Math::Vector3 dir = m_mWorld.Forward();
+		dir.y = 0;
+		dir.Normalize();
+
+		m_pos += dir * 2 * Application::Instance().GetDeltaTime() * 60;
+	}
+	else
+	{
+		m_animSpeed = 1.0f;
+	}
+}
+
+void Boss::RotationAttack()
+{
+	// アニメーションの再生
+	PlayAnimation("RotationAttack", false, 30, 5);
+}
+
+void Boss::AttackManager()
+{
+	// 通常攻撃
+	if (m_isPlayerAhead)
+	{
+		m_isAttack = true;
+		m_attackType = eAttack;
+
+		++m_attackCnt;
+
+		if (m_attackCnt > 3)
+		{
+			m_attackType = eForwardAttack;
+		}
+		else if (m_attackCnt > 2)
+		{
+			m_attackType = eRotationAttack;
+		}
+
+		return;
+	}
+
+	// 回転攻撃
+	if (m_targetDistance < kRotationAttackDistance)
+	{
+		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+
+		if (m_attackFrame > kAttackFrame)
+		{
+			m_isAttack = true;
+			m_attackType = eRotationAttack;
+		}
+
+		return;
+	}
+
+	// 前方攻撃
+	if (m_targetDistance < kForwardAttackDistance)
+	{
+		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+
+		if (m_attackFrame > kAttackFrame)
+		{
+			m_isAttack = true;
+			m_attackType = eForwardAttack;
+		}
+
+		return;
 	}
 }

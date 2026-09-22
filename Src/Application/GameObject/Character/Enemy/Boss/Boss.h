@@ -4,6 +4,14 @@
 
 class KnockBackBase;
 
+enum
+{
+	eNone,
+	eAttack,
+	eForwardAttack,
+	eRotationAttack
+};
+
 class Boss : public EnemyBase
 {
 public:
@@ -25,6 +33,19 @@ public:
 
 private:
 
+	void Attack();
+	void ForwardAttack();
+	void RotationAttack();
+	void AttackManager();
+
+	static constexpr float	kAttackFrame = 180.0f;	// 攻撃を発生させる最大フレーム
+	static constexpr float	kRotationAttackDistance = 7.0f;	// 回転攻撃発生距離
+	static constexpr float	kForwardAttackDistance = 20.0f;	// 前方攻撃発生距離
+	float					m_attackFrame = 0.0f;		// 攻撃を発生させるためのフレーム
+	float					m_targetDistance = 0.0f;// ターゲットまでの距離
+	int						m_attackCnt = 0;		// 攻撃のカウント
+	UINT					m_attackType = eNone;
+
 	// プレイヤーから止まる距離(この距離まで来たら追跡をやめる)
 	static constexpr float m_StopDistance = 2.5f;
 	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
@@ -35,7 +56,7 @@ private:
 
 	bool m_isPushingEnemy = false;
 	bool m_isPlayerAhead = false;
-	
-	// 攻撃をしているか
-	bool m_isAttack = false;
+
+	//std::shared_ptr<KdSoundInstance> m_spSound = nullptr;
+	std::shared_ptr<KdSoundEffect>m_spSound = nullptr;
 };

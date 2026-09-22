@@ -261,54 +261,57 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	Math::Vector3 hitDir = _hitDir;
 	hitDir.y = 0.0f;
 
-	if (!_isLastCombo && m_isAlive)
+	if (!m_isAttack)
 	{
-		spKnockBack = std::make_shared<LightKnockBack>();
-
-		if (_hitDir != Math::Vector3::Zero)
+		if (!_isLastCombo && m_isAlive)
 		{
-			spKnockBack->SetKnockBackDir(hitDir);
-		}
+			spKnockBack = std::make_shared<LightKnockBack>();
 
-		// ====================================================
-		// 
-		// 通常ヒットは「怯み」のみ。吹き飛ばさない
-		// 
-		// ====================================================
-		ChangeKnockBack(spKnockBack);
-		PlayAnimation("HitSmall", false, 0.5f);
-	}
-	else
-	{
-		// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
-		spKnockBack = std::make_shared<HeavyKnockBack>();
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				spKnockBack->SetKnockBackDir(hitDir);
+			}
 
-		m_gravity = 0.0f;
-
-		// ノックダウンした
-		m_isKnockDown = true;
-
-		// ====================================================
-		// 
-		// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
-		// 
-		// ====================================================
-		if (isHeavyAttack)
-		{
-			m_gravity -= 0.3f;
+			// ====================================================
+			// 
+			// 通常ヒットは「怯み」のみ。吹き飛ばさない
+			// 
+			// ====================================================
+			ChangeKnockBack(spKnockBack);
+			PlayAnimation("HitSmall", false, 0.5f);
 		}
 		else
 		{
-			m_gravity -= 0.15f;
-		}
+			// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
+			spKnockBack = std::make_shared<HeavyKnockBack>();
 
-		if (_hitDir != Math::Vector3::Zero)
-		{
-			spKnockBack->SetKnockBackDir(hitDir);
-		}
+			m_gravity = 0.0f;
 
-		ChangeKnockBack(spKnockBack);
-		PlayAnimation("HitBig", false, 3);
+			// ノックダウンした
+			m_isKnockDown = true;
+
+			// ====================================================
+			// 
+			// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
+			// 
+			// ====================================================
+			if (isHeavyAttack)
+			{
+				m_gravity -= 0.3f;
+			}
+			else
+			{
+				m_gravity -= 0.15f;
+			}
+
+			if (_hitDir != Math::Vector3::Zero)
+			{
+				spKnockBack->SetKnockBackDir(hitDir);
+			}
+
+			ChangeKnockBack(spKnockBack);
+			PlayAnimation("HitBig", false, 3);
+		}
 	}
 
 	if (!m_spModel) return;
