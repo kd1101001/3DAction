@@ -4,6 +4,7 @@ struct ColorSphereParam
 {
 	Math::Vector3	pos;
 	float			radius;
+	float			baseRadius;
 	int				id = 0;
 };
 
@@ -19,7 +20,7 @@ public:
 
 	// カラースフィアを追加する
 	// 戻り値     : 手動で消したい場合にRemoveSphereへ渡すID
-	int AddSphere(const Math::Vector3& _pos, float radius);
+	int AddSphere(const Math::Vector3& _pos, float baseRadius);
 
 	// IDを指定してカラースフィアを消す
 	void RemoveSphere(int _id);
@@ -28,6 +29,8 @@ public:
 	void Update();
 
 	void SetRadius(int id, float radius);
+
+	void Clear();
 
 private:
 	ColorSphereManager() {}

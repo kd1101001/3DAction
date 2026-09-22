@@ -70,5 +70,6 @@ cbuffer cbColorSphere : register(b10)
 	int g_ColorSphereEnable;
 	int g_ColorSphereNum;
 	int2 g_ColorSphereBlank;
-	float4 g_ColorSpheres[5];
+	float4 g_ColorSpheresPos[5];
+	float4 g_ColorSpheresRadius[5];
 };

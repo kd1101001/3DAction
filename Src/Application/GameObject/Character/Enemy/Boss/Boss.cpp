@@ -8,7 +8,7 @@
 
 #include "../../../../Editor/MapEditor/MapEditor.h"
 
-#include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
+#include "../../../../../Framework/Shader/ColorSphereManager.h"
 
 #include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
@@ -36,18 +36,20 @@ void Boss::Update()
 		ChaseTarget();
 	}
 
-	// --------------------------
+	// ----------------------------------------------------
+	// 
 	// ベースの更新処理
-	// --------------------------
+	// 
+	// ----------------------------------------------------
 	EnemyBase::Update();
 
-	// --------------------------
+	// ----------------------------------------------------
 	// 
 	// ・ヒットリアクション
 	// ・ノックダウン
 	// 上記の２点が処理されている時は攻撃を継続しない
 	// 
-	// --------------------------
+	// ----------------------------------------------------
 	if (m_isHitAttack || m_isKnockDown)
 	{
 		m_isAttack = false;
@@ -55,9 +57,11 @@ void Boss::Update()
 		m_attackFrame = 0.0f;
 	}
 
-	// --------------------------
+	// ----------------------------------------------------
+	// 
 	// 攻撃
-	// --------------------------
+	// 
+	// ----------------------------------------------------
 	if (m_isAttack)
 	{
 		m_attackFrame = 0;
@@ -81,6 +85,12 @@ void Boss::Update()
 
 			m_animSpeed = 1.0f;
 
+			if (m_colorSphereID >= 0)
+			{
+				ColorSphereManager::Instance().RemoveSphere(m_colorSphereID);
+				m_colorSphereID = -1;
+			}
+
 			m_isAttack = false;
 
 			// アニメーションの再生
@@ -92,14 +102,20 @@ void Boss::Update()
 		AttackManager();
 	}
 
-	
+	// ----------------------------------------------------
+	// 
+	// ターゲットの距離が回転攻撃範囲外になったら攻撃カウントをリセット
+	// 
+	// ----------------------------------------------------
 	if (m_targetDistance > kRotationAttackDistance)
 	{
 		m_attackCnt = 0;
 	}
-
+	
 	// ====================================================
+	// 
 	// 行列
+	// 
 	// ====================================================
 
 	// 
@@ -443,6 +459,23 @@ void Boss::RotationAttack()
 {
 	// アニメーションの再生
 	PlayAnimation("RotationAttack", false, 30, 5);
+
+	static float radius = 0.0f;
+
+	if (m_colorSphereID < 0)
+	{
+		radius = 0.0f;
+		m_colorSphereID = ColorSphereManager::Instance().AddSphere(m_pos, kRotationAttackDistance);
+	}
+
+	radius += 0.1f * Application::Instance().GetDeltaTime() * 60;
+
+	if (radius >= kRotationAttackDistance)
+	{
+		radius = kRotationAttackDistance;
+	}
+
+	ColorSphereManager::Instance().SetRadius(m_colorSphereID, radius);
 }
 
 void Boss::AttackManager()

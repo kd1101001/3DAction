@@ -89,6 +89,10 @@ public:
 	// タイムを取得
 	const float GetTime() const { return m_time; }
 
+	// ブレンドしているか
+	// false : ブレンドしていない
+	const bool IsBlendTime() const { return m_isBlending; }
+
 	// アニメーションの更新
 	void AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed = 1.0f);
 

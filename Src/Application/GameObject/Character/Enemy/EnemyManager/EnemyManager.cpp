@@ -18,6 +18,8 @@ void EnemyManager::Init()
 	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 
+	m_enemyList.clear();
+
 	m_waveCnt = wave1;
 
 	Math::Vector3 pos = { -20,0,60 };
@@ -25,6 +27,8 @@ void EnemyManager::Init()
 	SpawnBoss(pos);
 
 	m_knockOutNum = 0;
+
+	m_isBossSpawn = false;
 }
 
 void EnemyManager::PreUpdate()
@@ -35,6 +39,11 @@ void EnemyManager::PreUpdate()
 	{
 		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
 		{
+			if ((*it) == m_spBoss)
+			{
+				m_waveCnt = waveClear;
+			}
+
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
 			++m_knockOutNum;
@@ -73,9 +82,10 @@ void EnemyManager::PreUpdate()
 			Math::Vector3 pos = { 35, 0, 0 };
 			SpawnEnemy(pos, 2);
 		}
-		else
+		
+		if (m_isBossSpawn)
 		{
-			m_waveCnt = waveClear;
+
 		}
 	}
 
@@ -211,23 +221,23 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 	m_spModel = std::make_shared<KdModelWork>();
 	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
 
-	auto boss = std::make_shared<Boss>();
-	boss->SetModel(m_spModel);
-	boss->SetJsonData(m_attackJson, m_json);
-	boss->Init();
-	boss->SetPos(_pos);
-	boss->SetHitCnt(5);
+	m_spBoss = std::make_shared<Boss>();
+	m_spBoss->SetModel(m_spModel);
+	m_spBoss->SetJsonData(m_attackJson, m_json);
+	m_spBoss->Init();
+	m_spBoss->SetPos(_pos);
+	m_spBoss->SetHitCnt(5);
 
 	if (!m_wpPlayer.expired())
 	{
-		boss->SetTarget(m_wpPlayer.lock());
+		m_spBoss->SetTarget(m_wpPlayer.lock());
 	}
 
-	m_enemyList.push_back(boss);
+	m_enemyList.push_back(m_spBoss);
 
 	if (m_waveCnt != wave1)
 	{
-		SceneManager::Instance().AddObject(boss);
+		SceneManager::Instance().AddObject(m_spBoss);
 	}
 
 	Math::Matrix mSwordOffsetWorld =
@@ -238,9 +248,11 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 
 	auto sword = std::make_shared<Sword>();
 	sword->Init();
-	sword->SetOwner(boss);
+	sword->SetOwner(m_spBoss);
 	sword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
 	SceneManager::Instance().AddObject(sword);
+
+	m_isBossSpawn = true;
 }
 
 void EnemyManager::BuildInstanceBatches(

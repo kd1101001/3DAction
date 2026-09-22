@@ -103,7 +103,7 @@ void ArrowManager::ShotArrowGroup()
 	};
 
 	// 着弾予測地点(プレイヤー座標)にカラースフィアを登録。矢が全部着弾するまで手動で消す
-	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos, 0.1f);
+	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos, 3.0f);
 
 	m_activeGroups.push_back({ groupId, sphereId });
 
@@ -238,6 +238,13 @@ void ArrowManager::DrawLitMDInstanced()
 		m_spModel,
 		mWorldVec
 	);
+}
+
+void ArrowManager::Clear()
+{
+	m_arrowVec.clear();
+	m_activeGroups.clear();
+	ColorSphereManager::Instance().Clear();
 }
 
 void ArrowManager::ReadData(void* pDstData, UINT size)

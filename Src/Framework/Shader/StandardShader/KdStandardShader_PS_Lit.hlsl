@@ -97,15 +97,15 @@ float4 main(VSOutput In) : SV_Target0
 	{
 		for (int i = 0; i < g_ColorSphereNum; ++i)
 		{
-			if (g_ColorSpheres[i].w > 0.01)
+			if (g_ColorSpheresRadius[i].y > 0.01)
 			{
-				float3 v = g_ColorSpheres[i].xyz - In.wPos;
+				float3 v = g_ColorSpheresPos[i].xyz - In.wPos;
 
-				if (length(v) < 3.0)
+				if (length(v) < g_ColorSpheresRadius[i].y)
 				{
 					baseColor += float4(0.3, 0, 0, 0);
 				}
-				if (length(v) < g_ColorSpheres[i].w)
+				if (length(v) < g_ColorSpheresRadius[i].x)
 				{
 					baseColor += float4(0.5, 0, 0, 0);
 				}

@@ -554,13 +554,14 @@ void KdShaderManager::WriteCBColorSpheres(const std::vector<ColorSphereData>& sp
 	{
 		const ColorSphereData& s = spheres[i];
 
-		cb.ColorSpheres[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, s.Radius);
+		cb.ColorSpheresPos[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, 0);
+		cb.ColorSpheresRadius[i] = Math::Vector4(s.Radius, s.BaseRadius, 0, 0);
 	}
 
-	// 余ったスロットは半径を０にする
+	// 余ったスロットはベース半径を０にする
 	for (int i = num; i < cbColorSphere::MaxColorSphereNum; ++i)
 	{
-		cb.ColorSpheres[i].w = 0.0f;
+		cb.ColorSpheresRadius[i].y = 0.0f;
 	}
 
 	m_cb10_ColorSphere.Write();

@@ -1,11 +1,12 @@
 ﻿#include "ColorSphereManager.h"
 
-int ColorSphereManager::AddSphere(const Math::Vector3& _pos, float radius)
+int ColorSphereManager::AddSphere(const Math::Vector3& _pos, float baseRadius)
 {
 	ColorSphereParam param;
-	param.pos = _pos;
-	param.radius = radius;
-	param.id = m_nextId++;
+	param.pos			= _pos;
+	param.radius		= 0.0f;
+	param.baseRadius	= baseRadius;
+	param.id			= m_nextId++;
 
 	m_spheres.push_back(param);
 
@@ -30,7 +31,7 @@ void ColorSphereManager::Update()
 
 	for (const auto& sphere : m_spheres)
 	{
-		data.emplace_back(sphere.pos, sphere.radius);
+		data.emplace_back(sphere.pos, sphere.radius, sphere.baseRadius);
 	}
 
 	KdShaderManager::Instance().WriteCBColorSphereNum(m_spheres.size());
@@ -50,4 +51,9 @@ void ColorSphereManager::SetRadius(int id, float radius)
 		}
 		++itr;
 	}
+}
+
+void ColorSphereManager::Clear()
+{
+	m_spheres.clear();
 }

@@ -98,13 +98,6 @@ void GameScene::Init()
 	m_objList.push_back(m_spGameUI);
 
 	// =================================================
-	// 矢管理クラスの生成
-	// =================================================
-	auto arrowManager = std::make_shared<ArrowManager>();
-	arrowManager->Init();
-	m_objList.push_back(arrowManager);
-
-	// =================================================
 	// エフェクシアのカメラの設定
 	// =================================================
 	KdEffekseerManager::GetInstance().SetCamera(m_spTPSCamera->GetCamera());
@@ -115,7 +108,6 @@ void GameScene::Init()
 	m_spPlayer->SetCamera(m_spTPSCamera);
 	m_spPlayer->SetSword(sword);
 	m_spTPSCamera->SetTarget(m_spPlayer);
-	arrowManager->SetPlayer(m_spPlayer);
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
 	{
 		m_spTPSCamera->RegistHitObject(mapObj);
@@ -135,6 +127,14 @@ void GameScene::Enter()
 	}
 
 	// =================================================
+	// 矢管理クラスの生成
+	// =================================================
+	m_spArrowManager = std::make_shared<ArrowManager>();
+	m_spArrowManager->Init();
+	m_spArrowManager->SetPlayer(m_spPlayer);
+	m_objList.push_back(m_spArrowManager);
+
+	// =================================================
 	// 敵：悪霊
 	// =================================================
 	m_spEnemyManager = std::make_shared<EnemyManager>();
@@ -151,28 +151,6 @@ void GameScene::Enter()
 	// 「ターゲット情報」をセットする
 	// =================================================
 	m_spGameUI->SetEnemyManager(m_spEnemyManager);
-
-	// 簡易的な計測例（main.cppのExecute()内、各関数呼び出しの前後に挟む）
-	LARGE_INTEGER freq, start, end;
-	QueryPerformanceFrequency(&freq);
-
-	QueryPerformanceCounter(&start);
-	PreUpdate();
-	QueryPerformanceCounter(&end);
-	double preUpdateMs = (end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
-
-	QueryPerformanceCounter(&start);
-	Update();
-	QueryPerformanceCounter(&end);
-	double updateMs = (end.QuadPart - start.QuadPart) * 1000.0 / freq.QuadPart;
-
-	// 閾値を超えたら記録(毎フレームログすると出力が多すぎるため)
-	if (preUpdateMs > 16.0 || updateMs > 16.0)
-	{
-		char buf[256];
-		sprintf_s(buf, "PreUpdate:%.2fms Update:%.2fms\n", preUpdateMs, updateMs);
-		OutputDebugStringA(buf);
-	}
 }
 
 void GameScene::Exit()
@@ -180,5 +158,26 @@ void GameScene::Exit()
 	if (m_spResultUI)
 	{
 		m_spResultUI->SetExpired(true);
+		m_spResultUI = nullptr;
 	}
+
+	if (m_spEnemyManager)
+	{
+		for (auto& enemy : m_spEnemyManager->GetEnemyList())
+		{
+			enemy->SetExpired(true);
+		}
+
+		m_spEnemyManager->SetExpired(true);
+		m_spEnemyManager = nullptr;
+	}
+
+	if (m_spArrowManager)
+	{
+		m_spArrowManager->Clear();
+		m_spArrowManager->SetExpired(true);
+		m_spArrowManager = nullptr;
+	}
+
+	KdEffekseerManager::GetInstance().Reset();
 }

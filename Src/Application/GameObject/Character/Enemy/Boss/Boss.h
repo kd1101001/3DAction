@@ -22,11 +22,6 @@ public:
 	void Update()		override;
 	void PostUpdate()	override;
 
-	void SetModel(const std::shared_ptr<KdModelWork>& _spModel)
-	{
-		m_spModel = _spModel;
-	}
-
 	void ChaseTarget();
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
 	void CheckEnemyAhead();
@@ -59,4 +54,7 @@ private:
 
 	//std::shared_ptr<KdSoundInstance> m_spSound = nullptr;
 	std::shared_ptr<KdSoundEffect>m_spSound = nullptr;
+
+	// カラースフィアのID
+	int m_colorSphereID = -1;
 };

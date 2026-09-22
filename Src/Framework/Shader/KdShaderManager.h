@@ -129,18 +129,21 @@ public:
 		int ColorSphereNum = 0;
 		int _blank[2] = {};
 
-		// 座標と半径を持たせる
-		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheres = {};
+		// 座標xyz(3),ダミー(1)
+		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheresPos = {};
+		// 半径,ベース半径(2),ダミー(2)
+		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheresRadius = {};
 	};
 
 	struct ColorSphereData
 	{
 		ColorSphereData() {}
-		ColorSphereData(const Math::Vector3& pos, float radius)
-			: Pos(pos), Radius(radius) {}
+		ColorSphereData(const Math::Vector3& pos, float radius, float baseRadius)
+			: Pos(pos), Radius(radius), BaseRadius(baseRadius) {}
 
 		Math::Vector3 Pos;
 		float Radius = 0.0f;
+		float BaseRadius = 0.0f;
 	};
 
 	static KdShaderManager& Instance()
