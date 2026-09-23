@@ -2,17 +2,17 @@
 
 class Arrow;
 
-struct sbArrow
-{
-	DirectX::XMFLOAT3 pos = {};
-	float speed = 0;			//16
-
-	DirectX::XMFLOAT3 dir = {};
-	int dummy = 0;				//32
-
-	Math::Matrix mWorld = Math::Matrix::Identity;
-								//64
-};
+//struct sbArrow
+//{
+//	DirectX::XMFLOAT3 pos = {};
+//	float speed = 0;			//16
+//
+//	DirectX::XMFLOAT3 dir = {};
+//	int dummy = 0;				//32
+//
+//	Math::Matrix mWorld = Math::Matrix::Identity;
+//								//64
+//};
 
 class Player;
 
@@ -32,6 +32,8 @@ public:
 	{
 		m_wpPlayer = player;
 	}
+
+	void Clear();
 
 private:
 
@@ -55,7 +57,7 @@ private:
 
 	KdBuffer						m_arrowBuffer;
 	std::vector<std::shared_ptr<Arrow>>				m_arrowVec = {};
-	std::vector<sbArrow>			m_arrowBufferVec = {};
+	//std::vector<sbArrow>			m_arrowBufferVec = {};
 
 	ID3D11ComputeShader*			m_pCS_Arrow = nullptr;
 	KdConstantBuffer<cbDeltaTime>	m_cbDeltaTime;

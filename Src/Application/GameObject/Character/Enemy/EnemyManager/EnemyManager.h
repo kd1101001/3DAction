@@ -85,10 +85,14 @@ private:
 	std::weak_ptr<Player> m_wpPlayer = {};
 
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
+	std::shared_ptr<EnemyBase> m_spBoss = nullptr;
 
 	nlohmann::json m_attackJson;
 	nlohmann::json m_json;
 
 	// キル数
 	int m_knockOutNum = 0;
+
+	// ボス召喚フラグ
+	bool m_isBossSpawn = false;
 };

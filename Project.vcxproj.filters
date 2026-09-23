@@ -498,9 +498,6 @@
     <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Framework\Shader\ColorSphereManager.h">
-      <Filter>Src\Framework\Shader</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
     </ClInclude>
@@ -509,6 +506,9 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\Button\UIButton.h">
       <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Framework\Shader\ColorShapeManager.h">
+      <Filter>Src\Framework\Shader</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -758,9 +758,6 @@
     <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Framework\Shader\ColorSphereManager.cpp">
-      <Filter>Src\Framework\Shader</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
     </ClCompile>
@@ -769,6 +766,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\Button\UIButton.cpp">
       <Filter>Src\Application\GameSystem\Button</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Framework\Shader\ColorShapeManager.cpp">
+      <Filter>Src\Framework\Shader</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

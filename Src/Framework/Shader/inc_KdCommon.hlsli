@@ -70,5 +70,18 @@ cbuffer cbColorSphere : register(b10)
 	int g_ColorSphereEnable;
 	int g_ColorSphereNum;
 	int2 g_ColorSphereBlank;
-	float4 g_ColorSpheres[5];
+	float4 g_ColorSpheresPos[5];
+	float4 g_ColorSpheresRadius[5];
+};
+
+//------------------------------
+// 定数バッファ(カラーボックス)
+//------------------------------
+cbuffer cbColorBox : register(b11)
+{
+	int g_ColorBoxEnable;
+	int g_ColorBoxNum;
+	int2 g_ColorBoxBlank;
+	float4 g_ColorBoxesPosAndWid[3];
+	float4 g_ColorBoxesDepthAndFwd[3];
 };

@@ -27,6 +27,11 @@ public:
 		m_json = enemyJson;
 	}
 
+	void SetModel(const std::shared_ptr<KdModelWork>& _spModel)
+	{
+		m_spModel = _spModel;
+	}
+
 	void SetHitCnt(const int _hitCnt) { m_hitCntMax = _hitCnt; }
 
 	// プレイヤーとの距離からLOD(更新頻度)を決定する
@@ -98,6 +103,9 @@ protected:
 
 	// 回転角度Y
 	float m_angle = 0.0f;
+
+	// 攻撃をしているか
+	bool m_isAttack = false;
 
 	// 攻撃に当たっているか
 	bool m_isHitAttack = false;

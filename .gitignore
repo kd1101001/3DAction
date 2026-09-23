@@ -22,3 +22,5 @@ SpriteFont.dat
 /Asset/Data/Effect
 #テクスチャの除外
 /Asset/Textures
+#サウンドの除外
+/Asset/Sound

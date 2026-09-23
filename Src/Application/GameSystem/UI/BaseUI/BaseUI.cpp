@@ -14,7 +14,7 @@ void BaseUI::SetAsset(const std::string& _texName)
 {
 	m_spTex = std::make_shared<KdTexture>();
 
-	m_spTex->Load(ASSET_MGR.GetFilePath(_texName));
+	m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(_texName));
 
 	m_size =
 	{

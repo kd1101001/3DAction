@@ -3,6 +3,16 @@
 #include <d3dcompiler.h>
 #pragma comment(lib, "d3dcompiler.lib")
 
+// --------------------------------------------
+// static共有リソースの実体（定義）
+// --------------------------------------------
+bool                          SlashTrail::m_isSharedInit = false;
+ComPtr<ID3D11VertexShader>    SlashTrail::m_vs;
+ComPtr<ID3D11PixelShader>     SlashTrail::m_ps;
+ComPtr<ID3D11InputLayout>     SlashTrail::m_inputLayout;
+ComPtr<ID3D11BlendState>      SlashTrail::m_blendState;
+ComPtr<ID3D11RasterizerState> SlashTrail::m_rasterizerState;
+
 bool SlashTrail::Init(int maxPoints)
 {
 	m_isInitialized = false;
@@ -19,73 +29,6 @@ bool SlashTrail::Init(int maxPoints)
 	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	if (FAILED(dev->CreateBuffer(&bd, nullptr, &m_vertexBuffer))) return false;
 
-	// --- 頂点シェーダー・InputLayout ---
-	Microsoft::WRL::ComPtr<ID3DBlob> vsBlob;
-	Microsoft::WRL::ComPtr<ID3DBlob> vsErrorBlob;
-	HRESULT hrVS = D3DCompileFromFile(
-		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_VS.hlsl", nullptr, nullptr,
-		"main", "vs_5_0", 0, 0, &vsBlob, &vsErrorBlob);
-
-	if (FAILED(hrVS)) {
-		if (vsErrorBlob) {
-			// ★一時デバッグ: メッセージボックスで確実に表示する
-			MessageBoxA(nullptr, (char*)vsErrorBlob->GetBufferPointer(), "VSコンパイルエラー", MB_OK);
-			OutputDebugStringA((char*)vsErrorBlob->GetBufferPointer());
-		}
-		else
-		{
-			// ★追加: vsErrorBlobがnullの場合(ファイルが見つからない等)の原因も分かるようにする
-			char buf[256];
-			sprintf_s(buf, "hr=0x%08X (エラーメッセージなし。ファイルパスが見つからない可能性)", hrVS);
-			MessageBoxA(nullptr, buf, "VSコンパイルエラー", MB_OK);
-		}
-		OutputDebugStringA("VS コンパイル失敗\n");
-		return false;
-	}
-
-	dev->CreateVertexShader(vsBlob->GetBufferPointer(),
-		vsBlob->GetBufferSize(), nullptr, &m_vs);
-
-	D3D11_INPUT_ELEMENT_DESC layout[] = {
-	{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,  0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	{ "TEXCOORD", 1, DXGI_FORMAT_R32_FLOAT,        0, 20, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	//  ↑ "ALPHA" → "TEXCOORD" index 1 に変更
-	};
-	dev->CreateInputLayout(layout, 3,
-		vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &m_inputLayout);
-
-	// --- ピクセルシェーダー ---
-	Microsoft::WRL::ComPtr<ID3DBlob> psBlob;
-	Microsoft::WRL::ComPtr<ID3DBlob> psErrorBlob;
-	HRESULT hrPS = D3DCompileFromFile(
-		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_PS.hlsl", nullptr, nullptr,
-		"main", "ps_5_0", 0, 0, &psBlob, &psErrorBlob);
-
-	if (FAILED(hrPS)) {
-		if (psErrorBlob) {
-			OutputDebugStringA((char*)psErrorBlob->GetBufferPointer());
-		}
-		OutputDebugStringA("PS コンパイル失敗\n");
-		return false;
-	}
-
-	dev->CreatePixelShader(psBlob->GetBufferPointer(),
-		psBlob->GetBufferSize(), nullptr, &m_ps);
-
-	// --- 加算合成ブレンドステート ---
-	D3D11_BLEND_DESC blendDesc = {};
-	blendDesc.RenderTarget[0].BlendEnable = TRUE;
-	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
-	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-	blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
-	blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
-	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-	dev->CreateBlendState(&blendDesc, &m_blendState);
-
-
 	D3D11_BUFFER_DESC cbd = {};
 	cbd.Usage = D3D11_USAGE_DYNAMIC;
 	cbd.ByteWidth = sizeof(CbScene);
@@ -93,11 +36,15 @@ bool SlashTrail::Init(int maxPoints)
 	cbd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	dev->CreateBuffer(&cbd, nullptr, &m_cbScene);
 
-	D3D11_RASTERIZER_DESC rsDesc = {};
-	rsDesc.FillMode = D3D11_FILL_SOLID;
-	rsDesc.CullMode = D3D11_CULL_NONE;  // 両面描画
-	rsDesc.FrontCounterClockwise = FALSE;
-	dev->CreateRasterizerState(&rsDesc, &m_rasterizerState);
+	// --- シェーダー・パイプラインステートは初回のみ生成し、以降は共有 ---
+	if (!m_isSharedInit)
+	{
+		if (!SharedResourcesInit())
+		{
+			return false;
+		}
+		m_isSharedInit = true;
+	}
 
 	m_isInitialized = true;
 	return true;
@@ -299,4 +246,83 @@ void SlashTrail::AppendCurveSegment(std::vector<XMFLOAT3>& outTipPoints, std::ve
 		outBasePoints.push_back(EvalCubicBezier(p0.base, baseC1, baseC2, p1.base, t));
 		outAlphas.push_back(alpha0 + (alpha1 - alpha0) * t); // 透明度は素直に線形補間
 	}
+}
+
+bool SlashTrail::SharedResourcesInit()
+{
+	auto* dev = KdDirect3D::Instance().WorkDev();
+
+	// --- 頂点シェーダー・InputLayout ---
+	Microsoft::WRL::ComPtr<ID3DBlob> vsBlob;
+	Microsoft::WRL::ComPtr<ID3DBlob> vsErrorBlob;
+	HRESULT hrVS = D3DCompileFromFile(
+		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_VS.hlsl", nullptr, nullptr,
+		"main", "vs_5_0", 0, 0, &vsBlob, &vsErrorBlob);
+
+	if (FAILED(hrVS)) {
+		if (vsErrorBlob) {
+			// ★一時デバッグ: メッセージボックスで確実に表示する
+			MessageBoxA(nullptr, (char*)vsErrorBlob->GetBufferPointer(), "VSコンパイルエラー", MB_OK);
+			OutputDebugStringA((char*)vsErrorBlob->GetBufferPointer());
+		}
+		else
+		{
+			// ★追加: vsErrorBlobがnullの場合(ファイルが見つからない等)の原因も分かるようにする
+			char buf[256];
+			sprintf_s(buf, "hr=0x%08X (エラーメッセージなし。ファイルパスが見つからない可能性)", hrVS);
+			MessageBoxA(nullptr, buf, "VSコンパイルエラー", MB_OK);
+		}
+		OutputDebugStringA("VS コンパイル失敗\n");
+		return false;
+	}
+
+	dev->CreateVertexShader(vsBlob->GetBufferPointer(),
+		vsBlob->GetBufferSize(), nullptr, &m_vs);
+
+	D3D11_INPUT_ELEMENT_DESC layout[] = {
+	{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,  0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+	{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+	{ "TEXCOORD", 1, DXGI_FORMAT_R32_FLOAT,        0, 20, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+	//  ↑ "ALPHA" → "TEXCOORD" index 1 に変更
+	};
+	dev->CreateInputLayout(layout, 3,
+		vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &m_inputLayout);
+
+	// --- ピクセルシェーダー ---
+	Microsoft::WRL::ComPtr<ID3DBlob> psBlob;
+	Microsoft::WRL::ComPtr<ID3DBlob> psErrorBlob;
+	HRESULT hrPS = D3DCompileFromFile(
+		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_PS.hlsl", nullptr, nullptr,
+		"main", "ps_5_0", 0, 0, &psBlob, &psErrorBlob);
+
+	if (FAILED(hrPS)) {
+		if (psErrorBlob) {
+			OutputDebugStringA((char*)psErrorBlob->GetBufferPointer());
+		}
+		OutputDebugStringA("PS コンパイル失敗\n");
+		return false;
+	}
+
+	dev->CreatePixelShader(psBlob->GetBufferPointer(),
+		psBlob->GetBufferSize(), nullptr, &m_ps);
+
+	// --- 加算合成ブレンドステート ---
+	D3D11_BLEND_DESC blendDesc = {};
+	blendDesc.RenderTarget[0].BlendEnable = TRUE;
+	blendDesc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+	blendDesc.RenderTarget[0].DestBlend = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+	blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
+	blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+	dev->CreateBlendState(&blendDesc, &m_blendState);
+
+	D3D11_RASTERIZER_DESC rsDesc = {};
+	rsDesc.FillMode = D3D11_FILL_SOLID;
+	rsDesc.CullMode = D3D11_CULL_NONE;  // 両面描画
+	rsDesc.FrontCounterClockwise = FALSE;
+	dev->CreateRasterizerState(&rsDesc, &m_rasterizerState);
+
+	return true;
 }
