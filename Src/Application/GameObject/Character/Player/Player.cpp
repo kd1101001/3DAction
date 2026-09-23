@@ -228,6 +228,7 @@ void Player::PostUpdate()
 		{
 			for (auto& ret : singleRet)
 			{
+				if (!obj->IsPush()) continue;
 				if (ret.m_overlapDistance < 0.01f) continue;
 
 				// 自分(プレイヤー)ではなく、相手(敵)を押しのける

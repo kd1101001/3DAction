@@ -16,10 +16,8 @@ public:
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
 	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) override;
-	virtual void SetPos(const Math::Vector3& _pos)override
-	{
-		m_pos = _pos;
-	}
+	virtual void SetPos(const Math::Vector3& _pos)override { m_pos = _pos; }
+	virtual void Clear() {}
 
 	void SetJsonData(const nlohmann::json& attackJson, const nlohmann::json& enemyJson)
 	{

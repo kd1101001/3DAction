@@ -47,61 +47,53 @@ void Boss::Update()
 
 	// ----------------------------------------------------
 	// 
-	// ・ヒットリアクション
-	// ・ノックダウン
-	// 上記の２点が処理されている時は攻撃を継続しない
-	// 
-	// ----------------------------------------------------
-	if (m_isHitAttack || m_isKnockDown)
-	{
-		m_isAttack = false;
-		m_attackType = eNone;
-		m_attackFrame = 0.0f;
-	}
-
-	// ----------------------------------------------------
-	// 
 	// 攻撃
 	// 
 	// ----------------------------------------------------
-	if (m_isAttack)
+	if (m_isAlive)
 	{
-		m_attackFrame = 0;
+		if (m_isAttack)
+		{
+			m_attackFrame = 0;
 
-		if (m_attackType == eAttack)
-		{
-			Attack();
-		}
-		else if(m_attackType == eForwardAttack)
-		{
-			ForwardAttack();
+			if (m_attackType == eAttack)
+			{
+				Attack();
+			}
+			else if (m_attackType == eForwardAttack)
+			{
+				ForwardAttack();
+			}
+			else
+			{
+				RotationAttack();
+			}
+
+			if (m_animator.IsAnimationEnd())
+			{
+				m_attackType = eNone;
+
+				m_animSpeed = 1.0f;
+
+				ClearColorShape();
+
+				m_isAttack = false;
+				m_isHitAttack = false;
+
+				// アニメーションの再生
+				PlayAnimation("Idle", true, 5);
+			}
 		}
 		else
 		{
-			RotationAttack();
-		}
-
-		if (m_animator.IsAnimationEnd())
-		{
-			m_attackType = eNone;
-
-			m_animSpeed = 1.0f;
-
-			if (m_colorShapeID >= 0)
-			{
-				ColorShapeManager::Instance().RemoveShape(m_colorShapeID);
-				m_colorShapeID = -1;
-			}
-
-			m_isAttack = false;
-
-			// アニメーションの再生
-			PlayAnimation("Idle", true, 5);
+			AttackManager();
 		}
 	}
-	else
+	else if (m_isAttack)
 	{
-		AttackManager();
+		m_isAttack = false;
+		m_attackType = eNone;
+		ClearColorShape();
 	}
 
 	// ----------------------------------------------------
@@ -258,6 +250,11 @@ void Boss::PostUpdate()
 
 	// 前方に敵がいるかどうかを判定する
 	CheckEnemyAhead();
+}
+
+void Boss::Clear()
+{
+	ClearColorShape();
 }
 
 void Boss::ChaseTarget()
@@ -428,6 +425,15 @@ void Boss::CheckEnemyAhead()
 	}
 }
 
+void Boss::ClearColorShape()
+{
+	if (m_colorShapeID >= 0)
+	{
+		ColorShapeManager::Instance().RemoveShape(m_colorShapeID);
+		m_colorShapeID = -1;
+	}
+}
+
 void Boss::Attack()
 {
 	// アニメーションの再生
@@ -460,33 +466,47 @@ void Boss::ForwardAttack()
 
 	if (m_colorShapeID < 0)
 	{
+		m_dashStartPos = m_pos;
+		m_dashDistance = std::clamp(m_targetDistance, kDashMinDistance, kDashMaxDistance);
+
 		depth = 0.0f;
-		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, 20.0f, m_rotYMat);
+		m_baseDepth = m_dashDistance + 2.0f;
+		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, m_baseDepth, m_rotYMat);
+
+		m_forwardAttackElapsed = 0.0f;
 	}
 
-	depth += 0.2f * Application::Instance().GetDeltaTime() * 60;
+	m_forwardAttackElapsed += Application::Instance().GetDeltaTime() * 24.0f;
 
-	if (depth >= 20.0f)
 	{
-		depth = 20.0f;
+		static constexpr float kBlendTime = 30;
+		float progress = std::clamp(m_forwardAttackElapsed / kBlendTime, 0.0f, 1.0f);
+		depth = m_baseDepth * progress;
+		depth = std::min(depth, m_baseDepth);
+
+		ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 	}
+
 
 	if (m_animator.GetTime() > 13.0f && m_animator.GetTime() < 19.0f)
 	{
 		m_animSpeed = 2.0f;
 
+		// このウィンドウ内での進行割合(0～1)
+		float progress = (m_animator.GetTime() - 13.0f) / (19.0f - 13.0f);
+		progress = std::clamp(progress, 0.0f, 1.0f);
+
 		Math::Vector3 dir = m_mWorld.Forward();
 		dir.y = 0;
 		dir.Normalize();
 
-		m_pos += dir * 2 * Application::Instance().GetDeltaTime() * 60;
+		// 速度を積み上げるのではなく、進行割合から絶対位置を直接計算する
+		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
 	}
 	else
 	{
 		m_animSpeed = 1.0f;
 	}
-
-	ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 }
 
 void Boss::RotationAttack()

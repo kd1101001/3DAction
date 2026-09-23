@@ -89,6 +89,9 @@ public:
 	// タイムを取得
 	const float GetTime() const { return m_time; }
 
+	// 
+	const float GetBlendTime() const { return m_blendTime; }
+
 	// ブレンドしているか
 	// false : ブレンドしていない
 	const bool IsBlendTime() const { return m_isBlending; }
