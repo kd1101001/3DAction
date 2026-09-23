@@ -56,11 +56,27 @@ private:
 	// Init()が最後まで成功したかどうか
 	bool m_isInitialized = false;
 
+	// --------------------------------------------
+	// 
+	// インスタンスごとに内容が変わるリソース
+	// 
+	// --------------------------------------------
 	ComPtr<ID3D11Buffer>		  m_cbScene;
 	ComPtr<ID3D11Buffer>          m_vertexBuffer;
-	ComPtr<ID3D11VertexShader>    m_vs;
-	ComPtr<ID3D11PixelShader>     m_ps;
-	ComPtr<ID3D11InputLayout>     m_inputLayout;
-	ComPtr<ID3D11BlendState>      m_blendState; // 加算合成用
-	ComPtr<ID3D11RasterizerState> m_rasterizerState;
+
+	// --------------------------------------------
+	// 
+	// 全SlashTrailインスタンスで共有するシェーダーリソース
+	// 処理が重いため一度だけコンパイルする
+	// 
+	// --------------------------------------------
+	static bool							 m_isSharedInit;
+	static ComPtr<ID3D11VertexShader>    m_vs;
+	static ComPtr<ID3D11PixelShader>     m_ps;
+	static ComPtr<ID3D11InputLayout>     m_inputLayout;
+	static ComPtr<ID3D11BlendState>      m_blendState; // 加算合成用
+	static ComPtr<ID3D11RasterizerState> m_rasterizerState;
+
+	// 共有リソースの生成（初回のみ）
+	static bool SharedResourcesInit();
 };

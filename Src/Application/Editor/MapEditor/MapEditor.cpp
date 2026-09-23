@@ -1515,6 +1515,7 @@ void MapEditor::DrawLitMDInstanced()
 		{
 			KdShaderManager::Instance().m_StandardShader.SetUVTiling(m_groundUVTiling);
 			KdShaderManager::Instance().WriteCBColorSphereEnable(true);
+			KdShaderManager::Instance().WriteCBColorBoxEnable(true);
 		}
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
@@ -1523,6 +1524,7 @@ void MapEditor::DrawLitMDInstanced()
 		if (isTiling)
 		{
 			KdShaderManager::Instance().WriteCBColorSphereEnable(false);
+			KdShaderManager::Instance().WriteCBColorBoxEnable(false);
 		}
 	}
 }

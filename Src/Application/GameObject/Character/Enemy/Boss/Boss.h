@@ -56,5 +56,8 @@ private:
 	std::shared_ptr<KdSoundEffect>m_spSound = nullptr;
 
 	// カラースフィアのID
-	int m_colorSphereID = -1;
+	int m_colorShapeID = -1;
+
+	// 
+	bool m_isSound = false;
 };

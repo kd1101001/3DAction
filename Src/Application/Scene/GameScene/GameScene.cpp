@@ -30,6 +30,8 @@ void GameScene::Event()
 		{
 			if (!m_spResultUI)
 			{
+				KdAudioManager::Instance().StopAllSound();
+
 				m_spResultUI = std::make_shared<ResultUI>();
 				m_spResultUI->Init();
 				m_objList.push_back(m_spResultUI);

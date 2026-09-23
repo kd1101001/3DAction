@@ -13,7 +13,7 @@ void UIButton::Init(const Math::Vector2& pos, const std::string& buttonName, UIN
 	if (!m_spTex)
 	{
 		m_spTex = std::make_shared<KdTexture>();
-		m_spTex->Load(ASSET_MGR.GetFilePath("ButtonFrameTex"));
+		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("ButtonFrameTex"));
 	}
 
 	m_fontSize = 1.0f;

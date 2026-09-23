@@ -44,6 +44,12 @@ void KdShaderManager::Init()
 	KdDirect3D::Instance().WorkDevContext()->VSSetConstantBuffers(10, 1, m_cb10_ColorSphere.GetAddress());
 	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(10, 1, m_cb10_ColorSphere.GetAddress());
 
+	// カラーボックス
+	m_cb11_ColorBox.Create();
+	m_cb11_ColorBox.Write();
+	KdDirect3D::Instance().WorkDevContext()->VSSetConstantBuffers(11, 1, m_cb11_ColorBox.GetAddress());
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(11, 1, m_cb11_ColorBox.GetAddress());
+
 	//============================================
 	// パイプラインステート関係
 	//============================================
@@ -583,6 +589,43 @@ void KdShaderManager::WriteCBColorSphereNum(int num)
 	m_cb10_ColorSphere.Write();
 }
 
+void KdShaderManager::WriteCBColorBoxEnable(bool enable)
+{
+	m_cb11_ColorBox.Work().ColorBoxEnable = enable;
+
+	m_cb11_ColorBox.Write();
+}
+
+void KdShaderManager::WriteCBColorBoxNum(int num)
+{
+	m_cb11_ColorBox.Work().ColorBoxNum = num;
+
+	m_cb11_ColorBox.Write();
+}
+
+void KdShaderManager::WriteCBColorBoxes(const std::vector<ColorBoxData>& boxes)
+{
+	cbColorBox& cb = m_cb11_ColorBox.Work();
+
+	int num = (std::min)((int)boxes.size(), cbColorBox::MaxColorBoxNum);
+
+	for (int i = 0; i < num; ++i)
+	{
+		const ColorBoxData& s = boxes[i];
+
+		cb.ColorBoxPosAndWid[i] = Math::Vector4(s.Pos.x, s.Pos.y, s.Pos.z, s.Width);
+		cb.ColorBoxDepthAndFwd[i] = Math::Vector4(s.Depth, s.BaseDepth, s.Forward.x, s.Forward.y);
+	}
+
+	// 余ったスロットはベース半径を０にする
+	for (int i = num; i < cbColorBox::MaxColorBoxNum; ++i)
+	{
+		cb.ColorBoxDepthAndFwd[i].y = 0.0f;
+	}
+
+	m_cb11_ColorBox.Write();
+}
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // パラメータの解放：シェーダー本体・共通の定数バッファ・各パイプラインステート
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -597,6 +640,7 @@ void KdShaderManager::Release()
 	m_cb8_Fog.Release();
 	m_cb9_Light.Release();
 	m_cb10_ColorSphere.Release();
+	m_cb11_ColorBox.Release();
 
 	//深度ステンシルステート開放
 	for (auto& state : m_depthStencilStates)

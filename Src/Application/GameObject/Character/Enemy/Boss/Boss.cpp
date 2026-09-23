@@ -8,7 +8,7 @@
 
 #include "../../../../Editor/MapEditor/MapEditor.h"
 
-#include "../../../../../Framework/Shader/ColorSphereManager.h"
+#include "../../../../../Framework/Shader/ColorShapeManager.h"
 
 #include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
@@ -27,6 +27,8 @@ void Boss::Init()
 
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
+
+	m_isSound = false;
 }
 
 void Boss::Update()
@@ -85,10 +87,10 @@ void Boss::Update()
 
 			m_animSpeed = 1.0f;
 
-			if (m_colorSphereID >= 0)
+			if (m_colorShapeID >= 0)
 			{
-				ColorSphereManager::Instance().RemoveSphere(m_colorSphereID);
-				m_colorSphereID = -1;
+				ColorShapeManager::Instance().RemoveShape(m_colorShapeID);
+				m_colorShapeID = -1;
 			}
 
 			m_isAttack = false;
@@ -326,13 +328,11 @@ void Boss::ChaseTarget()
 		{
 			m_isMove = true;
 
-			static bool isSound = false;
-
-			if (!isSound)
+			if (!m_isSound)
 			{
 				KdAudioManager::Instance().StopAllSound();
 				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
-				isSound = true;
+				m_isSound = true;
 			}
 
 			// アニメーションの再生
@@ -432,12 +432,44 @@ void Boss::Attack()
 {
 	// アニメーションの再生
 	PlayAnimation("Attack", false, 30);
+
+	static float depth = 0.0f;
+
+	if (m_colorShapeID < 0)
+	{
+		depth = 0.0f;
+		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, 4.0f, m_rotYMat);
+	}
+
+	depth += 0.05f * Application::Instance().GetDeltaTime() * 60;
+
+	if (depth >= 4.0f)
+	{
+		depth = 4.0f;
+	}
+
+	ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 }
 
 void Boss::ForwardAttack()
 {
 	// アニメーションの再生
 	PlayAnimation("ForwardAttack", false, 30);
+
+	static float depth = 0.0f;
+
+	if (m_colorShapeID < 0)
+	{
+		depth = 0.0f;
+		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, 20.0f, m_rotYMat);
+	}
+
+	depth += 0.2f * Application::Instance().GetDeltaTime() * 60;
+
+	if (depth >= 20.0f)
+	{
+		depth = 20.0f;
+	}
 
 	if (m_animator.GetTime() > 13.0f && m_animator.GetTime() < 19.0f)
 	{
@@ -453,6 +485,8 @@ void Boss::ForwardAttack()
 	{
 		m_animSpeed = 1.0f;
 	}
+
+	ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 }
 
 void Boss::RotationAttack()
@@ -462,10 +496,10 @@ void Boss::RotationAttack()
 
 	static float radius = 0.0f;
 
-	if (m_colorSphereID < 0)
+	if (m_colorShapeID < 0)
 	{
 		radius = 0.0f;
-		m_colorSphereID = ColorSphereManager::Instance().AddSphere(m_pos, kRotationAttackDistance);
+		m_colorShapeID = ColorShapeManager::Instance().AddSphere(m_pos, kRotationAttackDistance);
 	}
 
 	radius += 0.1f * Application::Instance().GetDeltaTime() * 60;
@@ -475,7 +509,7 @@ void Boss::RotationAttack()
 		radius = kRotationAttackDistance;
 	}
 
-	ColorSphereManager::Instance().SetRadius(m_colorSphereID, radius);
+	ColorShapeManager::Instance().SetSphereRadius(m_colorShapeID, radius);
 }
 
 void Boss::AttackManager()

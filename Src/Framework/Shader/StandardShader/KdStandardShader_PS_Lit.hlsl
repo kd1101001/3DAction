@@ -112,6 +112,45 @@ float4 main(VSOutput In) : SV_Target0
 			}
 		}
 	}
+
+	//------------------------------------------
+	// カラーボックス
+	//------------------------------------------
+	if(g_ColorBoxEnable)
+	{
+		for (int i = 0; i < g_ColorBoxNum; ++i)
+		{
+			if(g_ColorBoxesPosAndWid[i].w > 0.01)
+			{
+				float3 boxPos	 = g_ColorBoxesPosAndWid[i].xyz;
+				float  width	 = g_ColorBoxesPosAndWid[i].w;
+				float  depth	 = g_ColorBoxesDepthAndFwd[i].x;
+				float  baseDepth = g_ColorBoxesDepthAndFwd[i].y;
+				float  cosR		 = g_ColorBoxesDepthAndFwd[i].z;
+				float  sinR		 = g_ColorBoxesDepthAndFwd[i].w;
+
+				float halfWidth = width * 0.5;
+
+				// ワールド座標ー＞ボックスのローカル座標へ
+				float3 diff = boxPos - In.wPos;
+				float localX = diff.x * cosR - diff.z * sinR;
+				float localZ = diff.x * sinR + diff.z * cosR;
+
+				// 前方向(localZ >= 0)かつ横幅内にいるかどうか
+				if (abs(localX) < halfWidth && localZ >= 0)
+				{
+					if(localZ < baseDepth)
+					{
+						baseColor += float4(0.3, 0, 0, 0);
+					}
+					if(localZ < depth)
+					{
+						baseColor += float4(0.5, 0, 0, 0);
+					}
+				}
+			}
+		}
+	}
 	
 	//------------------------------------------
 	// ライティング

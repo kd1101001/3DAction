@@ -135,6 +135,21 @@ public:
 		std::array<Math::Vector4, MaxColorSphereNum> ColorSpheresRadius = {};
 	};
 
+
+	struct cbColorBox
+	{
+		static const int MaxColorBoxNum = 3;
+
+		int ColorBoxEnable = 0;
+		int ColorBoxNum = 0;
+		int _blank[2] = {};
+
+		// 座標xyz(3),width(1)
+		std::array<Math::Vector4, MaxColorBoxNum> ColorBoxPosAndWid = {};
+		// depth(1),baseDepth(1),forward(cos,sin)(2)
+		std::array<Math::Vector4, MaxColorBoxNum> ColorBoxDepthAndFwd = {};
+	};
+
 	struct ColorSphereData
 	{
 		ColorSphereData() {}
@@ -144,6 +159,19 @@ public:
 		Math::Vector3 Pos;
 		float Radius = 0.0f;
 		float BaseRadius = 0.0f;
+	};
+
+	struct ColorBoxData
+	{
+		ColorBoxData() {}
+		ColorBoxData(const Math::Vector3& pos, float width, float depth, float baseDepth, const Math::Vector2& forward)
+			: Pos(pos), Width(width), Depth(depth), BaseDepth(baseDepth), Forward(forward){}
+
+		Math::Vector3 Pos;
+		float Width = 0.0f;
+		float Depth = 0.0f;
+		float BaseDepth = 0.0f;
+		Math::Vector2 Forward;
 	};
 
 	static KdShaderManager& Instance()
@@ -245,6 +273,10 @@ public:
 	void WriteCBColorSphereNum(int num);
 	void WriteCBColorSpheres(const std::vector<ColorSphereData>& spheres);
 
+	void WriteCBColorBoxEnable(bool enable);
+	void WriteCBColorBoxNum(int num);
+	void WriteCBColorBoxes(const std::vector<ColorBoxData>& boxes);
+
 	//==========================
 	//
 	// その他
@@ -276,6 +308,9 @@ private:
 
 	// カラースフィア定数バッファ
 	KdConstantBuffer<cbColorSphere> m_cb10_ColorSphere;
+
+	// カラーボックス定数バッファ
+	KdConstantBuffer<cbColorBox> m_cb11_ColorBox;
 
 	KdAmbientController m_ambientController;
 

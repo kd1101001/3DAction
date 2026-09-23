@@ -4,7 +4,7 @@
 
 #include "AssetManager.h"
 
-#include "../../../../Framework/Shader/ColorSphereManager.h"
+#include "../../../../Framework/Shader/ColorShapeManager.h"
 
 #include "../../Character/Player/Player.h"
 
@@ -81,7 +81,7 @@ void ArrowManager::Update()
 
 	UpdateColorSpheres();
 
-	ColorSphereManager::Instance().Update();
+	ColorShapeManager::Instance().Update();
 
 	//WriteArrowBuffer();
 	//DispatchDeltaTime();
@@ -103,7 +103,7 @@ void ArrowManager::ShotArrowGroup()
 	};
 
 	// 着弾予測地点(プレイヤー座標)にカラースフィアを登録。矢が全部着弾するまで手動で消す
-	int sphereId = ColorSphereManager::Instance().AddSphere(spherePos, 3.0f);
+	int sphereId = ColorShapeManager::Instance().AddSphere(spherePos, 3.0f);
 
 	m_activeGroups.push_back({ groupId, sphereId });
 
@@ -189,7 +189,7 @@ void ArrowManager::UpdateColorSpheres()
 
 		if (!isFlying)
 		{
-			ColorSphereManager::Instance().RemoveSphere(itr->sphereId);
+			ColorShapeManager::Instance().RemoveShape(itr->sphereId);
 			itr = m_activeGroups.erase(itr);
 		}
 		else
@@ -218,7 +218,7 @@ void ArrowManager::UpdateCalcDistance(std::vector<ArrowGroup>::iterator itr)
 
 	float radius = 3.0f * itr->ratio;
 
-	ColorSphereManager::Instance().SetRadius(itr->sphereId, radius);
+	ColorShapeManager::Instance().SetSphereRadius(itr->sphereId, radius);
 }
 
 void ArrowManager::DrawLitMDInstanced()
@@ -244,7 +244,7 @@ void ArrowManager::Clear()
 {
 	m_arrowVec.clear();
 	m_activeGroups.clear();
-	ColorSphereManager::Instance().Clear();
+	ColorShapeManager::Instance().Clear();
 }
 
 void ArrowManager::ReadData(void* pDstData, UINT size)
