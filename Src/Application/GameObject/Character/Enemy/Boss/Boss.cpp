@@ -447,6 +447,8 @@ void Boss::Attack()
 	{
 		depth = 0.0f;
 		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, 4.0f, m_rotYMat);
+
+		m_isAttackEfk = false;
 	}
 
 	depth += 0.05f * Application::Instance().GetDeltaTime() * 60;
@@ -458,11 +460,34 @@ void Boss::Attack()
 
 	ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 
+	Math::Vector3 atkEfkPos = m_pos;
+	atkEfkPos.y += 1.0f;
+	atkEfkPos += m_mWorld.Forward() * 2.0f;
+
 	if (m_animator.GetTime() >= 10 && m_animator.GetTime() < 11)
 	{
+		if (!m_isAttackEfk)
+		{
+			m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+			(
+				"Attack/BossAttack/Attack/BossAttack.efkefc",
+				atkEfkPos
+			);
+
+			m_isAttackEfk = true;
+		}
+
 		m_spTex = std::make_shared<KdTexture>();
 		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
 		DecalManager::Instance().AddDecal(m_pos, m_spTex, 5.0f);
+	}
+
+	if (!m_wpAttackEfk.expired())
+	{
+		Math::Matrix mWorld =
+			m_rotYMat *
+			Math::Matrix::CreateTranslation(atkEfkPos);
+		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
 }
 
@@ -484,12 +509,14 @@ void Boss::ForwardAttack()
 
 		m_forwardAttackElapsed = 0.0f;
 
-		m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+		m_wpForwardAttackEfk = KdEffekseerManager::GetInstance().Play
 		(
 			"Attack/BossAttack/ForwardAttack/BossForwardAttack.efkefc",
 			m_pos,
 			0.2f
 		);
+
+		m_isAtkBumpEfk = false;
 	}
 
 	m_forwardAttackElapsed += Application::Instance().GetDeltaTime() * 24.0f;
@@ -505,6 +532,25 @@ void Boss::ForwardAttack()
 
 	static constexpr float kAttackStartFrame = 13.0f;
 	static constexpr float kAttackEndFrame	 = 19.0f;
+
+	Math::Vector3 bumpEfkPos = m_pos;
+	bumpEfkPos.y += 1.0f;
+	bumpEfkPos += m_mWorld.Forward() * 2.0f;
+
+	if (!m_animator.IsBlendTime())
+	{
+		if (!m_isAtkBumpEfk)
+		{
+			m_wpForwardAttackBumpEfk = KdEffekseerManager::GetInstance().Play
+			(
+				"Attack/BossAttack/ForwardAttack/BossForwardAttackBump.efkefc",
+				bumpEfkPos
+			);
+
+			m_isAtkBumpEfk = true;
+		}
+	}
+
 	if (m_animator.GetTime() > kAttackStartFrame && m_animator.GetTime() < kAttackEndFrame)
 	{
 		m_animSpeed = 2.0f;
@@ -525,12 +571,19 @@ void Boss::ForwardAttack()
 		m_animSpeed = 1.0f;
 	}
 
-	if (!m_wpAttackEfk.expired())
+	if (!m_wpForwardAttackEfk.expired())
 	{
 		Math::Matrix mWorld =
 			Math::Matrix::CreateScale(0.2f) *
 			Math::Matrix::CreateTranslation(m_pos);
-		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
+		m_wpForwardAttackEfk.lock()->SetWorldMatrix(mWorld);
+	}
+	if (!m_wpForwardAttackBumpEfk.expired())
+	{
+		Math::Matrix mWorld =
+			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
+			Math::Matrix::CreateTranslation(bumpEfkPos);
+		m_wpForwardAttackBumpEfk.lock()->SetWorldMatrix(mWorld);
 	}
 }
 
@@ -549,13 +602,29 @@ void Boss::RotationAttack()
 		Math::Vector3 pos = m_pos;
 		pos.y += 0.1f;
 
-		m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+		m_wpRotationAttackEfk = KdEffekseerManager::GetInstance().Play
 		(
 			"Attack/BossAttack/RotationAttack/BossRotationAttack.efkefc",
 			pos,
 			0.4f,
 			1.25f
 		);
+
+		m_isAtkRainEfk = false;
+	}
+
+	if (!m_animator.IsBlendTime())
+	{
+		if (!m_isAtkRainEfk)
+		{
+			m_wpRotationAttackRainEfk = KdEffekseerManager::GetInstance().Play
+			(
+				"Attack/BossAttack/RotationAttack/BossRotationAttackRain.efkefc",
+				m_pos
+			);
+
+			m_isAtkRainEfk = true;
+		}
 	}
 
 	radius += 0.1f * Application::Instance().GetDeltaTime() * 60;

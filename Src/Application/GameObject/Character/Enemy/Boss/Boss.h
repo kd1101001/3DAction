@@ -63,12 +63,16 @@ private:
 	bool m_isPushingEnemy = false;
 	bool m_isPlayerAhead = false;
 
-	//std::shared_ptr<KdSoundInstance> m_spSound = nullptr;
-	std::shared_ptr<KdSoundEffect>	m_spSound = nullptr;
-
 	std::shared_ptr<KdTexture>		m_spTex = nullptr;
 
 	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackRainEfk = {};
+	bool							 m_isAttackEfk  = false;
+	bool							 m_isAtkBumpEfk = false;
+	bool							 m_isAtkRainEfk = false;
 
 	// カラースフィアのID
 	int m_colorShapeID = -1;
