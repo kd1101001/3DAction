@@ -48,4 +48,6 @@ private:
 	bool m_isKey = false;
 
 	bool m_isHover = false;
+
+	bool m_isHoverSound = false;
 };

@@ -38,12 +38,12 @@ private:
 	Math::Vector3 m_localPos = {};
 
 	// カメラのローカル座標の初期値
-	const Math::Vector3 m_LocalPos = { 0.5f, 1.25f, -2.5f };
+	const Math::Vector3 m_LocalPos = { 0.5f, 1.5f, -3.75f };
 
 	// ヒットストップの調整用
 	Math::Vector3 m_localOffset = {};
 
-	const Math::Vector3 m_rightUp = { 0.01f,0.01f,0.0f };
+	const Math::Vector3 m_rightUp = { 0.015f,0.015f,0.0f };
 	
 	bool  m_isShaking = false;
 	float m_shakeStrength = 1.0f;

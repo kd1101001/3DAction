@@ -14,6 +14,9 @@ public:
 	// モデルデータを取得
 	const std::shared_ptr<KdModelWork>& GetModel()const { return m_spModel; }
 
+	// 当たり判定：衝突フラグの取得
+	bool IsPush()const override { return m_isPush; }
+
 protected:
 
 	// モデルデータ
@@ -27,5 +30,8 @@ protected:
 
 	// ループ開始タイム
 	float 						 m_loopStartTime = 0.0f;
+
+	// 当たり判定：衝突を判定するかフラグ
+	bool						 m_isPush = false;
 
 };

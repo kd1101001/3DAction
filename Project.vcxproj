@@ -302,6 +302,7 @@
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
     <ClInclude Include="Src\Application\GameSystem\Button\UIButton.h" />
     <ClInclude Include="Src\Application\GameSystem\Button\UIButtonManager.h" />
+    <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
     <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h" />
     <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h" />
@@ -393,6 +394,7 @@
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\Sword.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Button\UIButton.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Button\UIButtonManager.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\Decal\DecalManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
     <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp" />
     <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp" />

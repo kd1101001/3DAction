@@ -222,6 +222,12 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	KdShaderManager::Instance().Init();
 	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1,-1,1 }, { 1.7,1.5,1.5 });
+	KdShaderManager::Instance().WorkAmbientController().SetDistanceFog
+	(
+		Math::Vector3(0.2f, 0.2f, 0.2f),
+		0.015f
+	);
+	KdShaderManager::Instance().WorkAmbientController().SetFogEnable(true, false);
 
 	//===================================================================
 	// エフェクシアの生成

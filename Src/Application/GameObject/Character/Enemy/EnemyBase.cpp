@@ -251,6 +251,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	if (m_hitCnt >= m_hitCntMax)
 	{
 		m_isAlive = false;
+		Clear();
 	}
 
 	// ====================================================

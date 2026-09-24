@@ -21,10 +21,13 @@ public:
 	void Init()			override;
 	void Update()		override;
 	void PostUpdate()	override;
+	void Clear()		override;
 
 	void ChaseTarget();
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
 	void CheckEnemyAhead();
+
+	void ClearColorShape();
 
 private:
 
@@ -41,6 +44,14 @@ private:
 	int						m_attackCnt = 0;		// 攻撃のカウント
 	UINT					m_attackType = eNone;
 
+	// 突進距離用の変数
+	static constexpr float	kDashMinDistance = 5.0f;
+	static constexpr float	kDashMaxDistance = 20.0f;
+	Math::Vector3			m_dashStartPos = {};
+	float					m_dashDistance = 0.0f;
+	float					m_baseDepth = 0.0f;
+	float					m_forwardAttackElapsed = 0.0f;
+
 	// プレイヤーから止まる距離(この距離まで来たら追跡をやめる)
 	static constexpr float m_StopDistance = 2.5f;
 	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
@@ -52,8 +63,16 @@ private:
 	bool m_isPushingEnemy = false;
 	bool m_isPlayerAhead = false;
 
-	//std::shared_ptr<KdSoundInstance> m_spSound = nullptr;
-	std::shared_ptr<KdSoundEffect>m_spSound = nullptr;
+	std::shared_ptr<KdTexture>		m_spTex = nullptr;
+
+	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackEfk = {};
+	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackRainEfk = {};
+	bool							 m_isAttackEfk  = false;
+	bool							 m_isAtkBumpEfk = false;
+	bool							 m_isAtkRainEfk = false;
 
 	// カラースフィアのID
 	int m_colorShapeID = -1;

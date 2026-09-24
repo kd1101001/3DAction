@@ -46,6 +46,8 @@ public:
 	virtual void OnHit(const Math::Vector3& _hitDir) {}
 	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) {}
 
+	virtual bool IsPush()const { return true; }
+
 	virtual void SetAsset(const std::string&) {}
 
 	virtual void SetPos(const Math::Vector3& pos) { m_mWorld.Translation(pos); }
