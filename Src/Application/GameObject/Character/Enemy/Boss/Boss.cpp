@@ -14,6 +14,8 @@
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
+#include "../../../../GameSystem/Decal/DecalManager.h"
+
 #include "../../../../main.h"
 
 void Boss::Init()
@@ -455,6 +457,13 @@ void Boss::Attack()
 	}
 
 	ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
+
+	if (m_animator.GetTime() >= 10 && m_animator.GetTime() < 11)
+	{
+		m_spTex = std::make_shared<KdTexture>();
+		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+		DecalManager::Instance().AddDecal(m_pos, m_spTex, 5.0f);
+	}
 }
 
 void Boss::ForwardAttack()
@@ -474,6 +483,13 @@ void Boss::ForwardAttack()
 		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, 5.0f, m_baseDepth, m_rotYMat);
 
 		m_forwardAttackElapsed = 0.0f;
+
+		m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+		(
+			"Attack/BossAttack/ForwardAttack/BossForwardAttack.efkefc",
+			m_pos,
+			0.2f
+		);
 	}
 
 	m_forwardAttackElapsed += Application::Instance().GetDeltaTime() * 24.0f;
@@ -487,13 +503,14 @@ void Boss::ForwardAttack()
 		ColorShapeManager::Instance().SetBoxDepth(m_colorShapeID, depth);
 	}
 
-
-	if (m_animator.GetTime() > 13.0f && m_animator.GetTime() < 19.0f)
+	static constexpr float kAttackStartFrame = 13.0f;
+	static constexpr float kAttackEndFrame	 = 19.0f;
+	if (m_animator.GetTime() > kAttackStartFrame && m_animator.GetTime() < kAttackEndFrame)
 	{
 		m_animSpeed = 2.0f;
 
 		// このウィンドウ内での進行割合(0～1)
-		float progress = (m_animator.GetTime() - 13.0f) / (19.0f - 13.0f);
+		float progress = (m_animator.GetTime() - kAttackStartFrame) / (kAttackEndFrame - kAttackStartFrame);
 		progress = std::clamp(progress, 0.0f, 1.0f);
 
 		Math::Vector3 dir = m_mWorld.Forward();
@@ -506,6 +523,14 @@ void Boss::ForwardAttack()
 	else
 	{
 		m_animSpeed = 1.0f;
+	}
+
+	if (!m_wpAttackEfk.expired())
+	{
+		Math::Matrix mWorld =
+			Math::Matrix::CreateScale(0.2f) *
+			Math::Matrix::CreateTranslation(m_pos);
+		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
 }
 
@@ -520,6 +545,17 @@ void Boss::RotationAttack()
 	{
 		radius = 0.0f;
 		m_colorShapeID = ColorShapeManager::Instance().AddSphere(m_pos, kRotationAttackDistance);
+
+		Math::Vector3 pos = m_pos;
+		pos.y += 0.1f;
+
+		m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+		(
+			"Attack/BossAttack/RotationAttack/BossRotationAttack.efkefc",
+			pos,
+			0.4f,
+			1.25f
+		);
 	}
 
 	radius += 0.1f * Application::Instance().GetDeltaTime() * 60;
@@ -530,6 +566,13 @@ void Boss::RotationAttack()
 	}
 
 	ColorShapeManager::Instance().SetSphereRadius(m_colorShapeID, radius);
+
+	if (m_animator.GetTime() >= 20 && m_animator.GetTime() < 21)
+	{
+		m_spTex = std::make_shared<KdTexture>();
+		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+		DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
+	}
 }
 
 void Boss::AttackManager()

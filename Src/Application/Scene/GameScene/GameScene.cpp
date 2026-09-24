@@ -22,6 +22,8 @@
 #include "../../GameSystem/UI/GameUI/GameUI.h"
 #include "../../GameSystem/UI/ResultUI/ResultUI.h"
 
+#include "../../GameSystem/Decal/DecalManager.h"
+
 void GameScene::Event()
 {
 	if (m_spEnemyManager)
@@ -182,4 +184,6 @@ void GameScene::Exit()
 	}
 
 	KdEffekseerManager::GetInstance().Reset();
+
+	DecalManager::Instance().Clear();
 }

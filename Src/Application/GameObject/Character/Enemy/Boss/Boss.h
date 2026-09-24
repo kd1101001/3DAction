@@ -64,7 +64,11 @@ private:
 	bool m_isPlayerAhead = false;
 
 	//std::shared_ptr<KdSoundInstance> m_spSound = nullptr;
-	std::shared_ptr<KdSoundEffect>m_spSound = nullptr;
+	std::shared_ptr<KdSoundEffect>	m_spSound = nullptr;
+
+	std::shared_ptr<KdTexture>		m_spTex = nullptr;
+
+	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
 
 	// カラースフィアのID
 	int m_colorShapeID = -1;

@@ -214,6 +214,9 @@
     <Filter Include="Src\Application\GameSystem\Button">
       <UniqueIdentifier>{456213d3-1802-41fc-8f59-a6d311020a94}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\Decal">
+      <UniqueIdentifier>{0725add3-78a4-4eda-9948-87b9de5898cb}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -510,6 +513,9 @@
     <ClInclude Include="Src\Framework\Shader\ColorShapeManager.h">
       <Filter>Src\Framework\Shader</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h">
+      <Filter>Src\Application\GameSystem\Decal</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -769,6 +775,9 @@
     </ClCompile>
     <ClCompile Include="Src\Framework\Shader\ColorShapeManager.cpp">
       <Filter>Src\Framework\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\Decal\DecalManager.cpp">
+      <Filter>Src\Application\GameSystem\Decal</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

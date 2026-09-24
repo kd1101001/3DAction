@@ -6,6 +6,8 @@
 
 #include "../../GameSystem/Particle/GpuParticleManager.h"
 
+#include "../../GameSystem/Decal/DecalManager.h"
+
 #include "../../Editor/MapEditor/MapEditor.h"
 
 void BaseScene::PreUpdate()
@@ -38,6 +40,11 @@ void BaseScene::PreUpdate()
 	{
 		obj->PreUpdate();
 	}
+
+	// デカールの更新
+	{
+		DecalManager::Instance().PreUpdate();
+	}
 }
 
 void BaseScene::Update()
@@ -56,6 +63,11 @@ void BaseScene::Update()
 	// エフェクトの更新
 	{
 		KdEffekseerManager::GetInstance().Update();
+	}
+
+	// デカールの更新
+	{
+		DecalManager::Instance().Update();
 	}
 }
 
@@ -134,6 +146,11 @@ void BaseScene::Draw()
 		for (auto& obj : m_objList)
 		{
 			obj->DrawLit();
+		}
+
+		// デカールの更新
+		{
+			DecalManager::Instance().DrawLit();
 		}
 	}
 	KdShaderManager::Instance().m_StandardShader.EndLit();
