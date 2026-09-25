@@ -49,6 +49,16 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 		/* ゲームループ終了 */
 		Application::Instance().End();
 		break;
+
+	case ButtonID::ToTitle:
+		/* ゲームループ終了 */
+		SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
+		break;
+
+	case ButtonID::Retry:
+		/* ゲームシーンへ */
+		SceneManager::Instance().SetNextScene(SceneManager::SceneType::Game);
+		break;
 	}
 }
 

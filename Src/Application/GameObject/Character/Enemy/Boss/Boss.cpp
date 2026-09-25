@@ -479,13 +479,15 @@ void Boss::Attack()
 
 		m_spTex = std::make_shared<KdTexture>();
 		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
-		DecalManager::Instance().AddDecal(m_pos, m_spTex, 5.0f);
+		Math::Vector3 decalPos = m_pos;
+		decalPos += m_mWorld.Forward() * 1.5f;
+		DecalManager::Instance().AddDecal(decalPos, m_spTex, 5.0f);
 	}
 
 	if (!m_wpAttackEfk.expired())
 	{
 		Math::Matrix mWorld =
-			m_rotYMat *
+			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(atkEfkPos);
 		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
@@ -518,6 +520,9 @@ void Boss::ForwardAttack()
 
 		m_isAtkBumpEfk = false;
 	}
+
+	Math::Vector3 forwardAtkPos = m_pos;
+	forwardAtkPos.y += 1.0f;
 
 	m_forwardAttackElapsed += Application::Instance().GetDeltaTime() * 24.0f;
 
@@ -575,7 +580,7 @@ void Boss::ForwardAttack()
 	{
 		Math::Matrix mWorld =
 			Math::Matrix::CreateScale(0.2f) *
-			Math::Matrix::CreateTranslation(m_pos);
+			Math::Matrix::CreateTranslation(forwardAtkPos);
 		m_wpForwardAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
 	if (!m_wpForwardAttackBumpEfk.expired())

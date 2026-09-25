@@ -20,8 +20,8 @@ private:
 	bool IsHover(const Math::Vector2& mousePos, const Math::Vector2& buttonPos);
 
 	// ボタンサイズ
-	static constexpr Math::Vector2 kHoverSize = { 380,110 };
-	static constexpr Math::Vector2 kButtonSize = { 320,90 };
+	static constexpr Math::Vector2 kHoverSize = { 390,110 };
+	static constexpr Math::Vector2 kButtonSize = { 330,90 };
 
 	Math::Vector2 m_buttonSize = kButtonSize;
 

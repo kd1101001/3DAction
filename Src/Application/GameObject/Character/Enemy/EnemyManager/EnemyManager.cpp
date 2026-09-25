@@ -122,12 +122,22 @@ void EnemyManager::DrawLitInstanced()
 	// ------------------------------------------------------------
 	// モデル種類ごとに1回ずつインスタンシング描画
 	// ------------------------------------------------------------
+
+	// リムライトの有効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
+
 	for (auto& [pModelData, models] : batchModels)
 	{
+		// リムライトの設定
+		KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(1.0f, 0.0f, 0.0f), 2.0f, 0.4f);
+
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			models,
 			batchWorlds[pModelData]);
 	}
+
+	// リムライトを無効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(false);
 }
 
 void EnemyManager::GenerateDepthMapFromLightInstanced()

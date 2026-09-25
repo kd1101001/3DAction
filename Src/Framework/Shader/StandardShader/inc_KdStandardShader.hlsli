@@ -11,6 +11,11 @@ cbuffer cbObject : register(b0)
 	float g_dissolveValue;		// ディゾルブの閾値
 	float g_dissolveEdgeRange;	// ディゾルブの境界線の太さ
 	float3 g_dissolveEmissive;	// 境界の色
+
+	int g_RimLightEnable;	// リムライトの有効フラグ
+	float3 g_RimColor;		// リムライトの色
+	float g_RimPower;		// 輪郭の強さ
+	float g_RimIntensity;	// 強さ
 };
 
 // 定数バッファ(メッシュ単位)

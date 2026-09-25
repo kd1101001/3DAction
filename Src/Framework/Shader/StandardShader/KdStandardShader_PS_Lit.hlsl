@@ -90,6 +90,19 @@ float4 main(VSOutput In) : SV_Target0
 	float specPower = pow(2, 11 * smoothness); // 1～2048
 
 	//------------------------------------------
+	// リムライト
+	//------------------------------------------
+	float3 rimLight = 0;
+	if(g_RimLightEnable)
+	{
+		// 法線と視線の内積が小さい（= 輪郭に近い）ほどリムライトが強くなる
+		float rim = 1.0 - saturate(dot(wN, vCam));
+		rim = pow(rim, g_RimPower);
+
+		rimLight = g_RimColor * rim * g_RimIntensity;
+	}
+
+	//------------------------------------------
 	// カラースフィア
 	//------------------------------------------
 	// カラースフィアを描画させるためのフラグ
@@ -339,6 +352,7 @@ float4 main(VSOutput In) : SV_Target0
 	
 	totalBrightness = saturate( totalBrightness );
 	outColor *= totalBrightness;
+	outColor += rimLight;
 	
 	//------------------------------------------
 	// 出力

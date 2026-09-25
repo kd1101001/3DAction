@@ -7,6 +7,8 @@ enum ButtonID
 	None,
 	Start,
 	Exit,
+	ToTitle,
+	Retry,
 	Option,
 };
 

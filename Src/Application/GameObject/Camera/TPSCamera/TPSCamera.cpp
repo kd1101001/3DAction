@@ -18,6 +18,10 @@ void TPSCamera::Init()
 	m_FixMousePos.y = 360;
 
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+
+	m_DegAng = Math::Vector3::Zero;
+
+	m_isRotateStop = false;
 }
 
 void TPSCamera::Update()

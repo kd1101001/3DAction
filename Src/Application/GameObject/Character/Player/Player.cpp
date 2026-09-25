@@ -274,9 +274,15 @@ void Player::DrawLit()
 
 	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
 
+	// リムライトの有効化・設定
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
+	KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(0.5f, 1.0f, 1.0f), 2.0f, 0.4f);
+
 	// モデルの描画
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 
+	// リムライトを無効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(false);
 
 	KdShaderManager::Instance().UndoRasterizerState();
 }

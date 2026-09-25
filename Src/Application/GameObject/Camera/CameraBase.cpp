@@ -36,6 +36,7 @@ void CameraBase::UpdateRotateByMouse()
 	// 
 	// ===================================
 	if (GetAsyncKeyState(VK_SHIFT) & 0x8000)return;
+	if (!m_isRoteByMouse) return;
 
 	// マウスでカメラを回転させる処理
 	POINT _nowPos;

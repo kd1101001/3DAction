@@ -31,6 +31,14 @@ public:
 		m_isRotateStop = isRotateStop;
 	}
 
+	// マウスでカメラ回転
+	// マウスを中央で固定
+	// true : 処理中
+	void SetRotateByMouse(bool isFlg)
+	{
+		m_isRoteByMouse = isFlg;
+	}
+
 private:
 	void ScreenShake();
 

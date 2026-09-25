@@ -21,6 +21,7 @@
 
 #include "../../GameSystem/UI/GameUI/GameUI.h"
 #include "../../GameSystem/UI/ResultUI/ResultUI.h"
+#include "../../GameSystem/Button/UIButtonManager.h"
 
 #include "../../GameSystem/Decal/DecalManager.h"
 
@@ -45,7 +46,16 @@ void GameScene::Event()
 	{
 		if (m_spResultUI->IsClear())
 		{
-			SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
+			if (!m_spButtonManager)
+			{
+				m_spTPSCamera->SetRotateByMouse(false);
+
+				m_spButtonManager = std::make_shared<UIButtonManager>();
+				m_spButtonManager->Init();
+				m_spButtonManager->AddButton({ -200,-200 }, "タイトル", ButtonID::ToTitle);
+				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Exit);
+				m_objList.push_back(m_spButtonManager);
+			}
 		}
 	}
 }
@@ -181,6 +191,12 @@ void GameScene::Exit()
 		m_spArrowManager->Clear();
 		m_spArrowManager->SetExpired(true);
 		m_spArrowManager = nullptr;
+	}
+
+	if (m_spButtonManager)
+	{
+		m_spButtonManager->SetExpired(true);
+		m_spButtonManager = nullptr;
 	}
 
 	KdEffekseerManager::GetInstance().Reset();
