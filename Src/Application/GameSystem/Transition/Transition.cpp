@@ -19,12 +19,14 @@ void Transition::Update()
 	m_alpha += m_alphaAdd * (Application::Instance().GetDeltaTime() * 60);
 	m_color = { 1,1,1,m_alpha };
 
-	if (m_alpha > 1.0f)
+	m_alpha = std::clamp(m_alpha, 0.0f, 1.0f);
+
+	if (m_alpha >= 1.0f)
 	{
 		m_alphaAdd *= -1;
 	}
 
-	if (m_alpha < 0.0f)
+	if (m_alpha <= 0.0f)
 	{
 		m_isExpired = true;
 	}
@@ -39,7 +41,7 @@ void Transition::DrawSprite()
 
 bool Transition::IsSceneChange() const
 {
-	if (m_alpha > 1.0f)
+	if (m_alpha >= 1.0f)
 	{
 		return true;
 	}

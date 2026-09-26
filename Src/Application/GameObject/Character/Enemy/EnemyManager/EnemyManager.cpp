@@ -1,7 +1,5 @@
 ﻿#include "EnemyManager.h"
 
-#include <execution>
-
 #include "../EvilSpirit/EvilSpiri.h"
 #include "../Boss/Boss.h"
 
@@ -23,12 +21,10 @@ void EnemyManager::Init()
 	m_waveCnt = wave1;
 
 	Math::Vector3 pos = { -20,0,60 };
-	//SpawnEnemy(pos, 1);
+	SpawnEnemy(pos, 1);
 	SpawnBoss(pos);
 
 	m_knockOutNum = 0;
-
-	m_isBossSpawn = false;
 }
 
 void EnemyManager::PreUpdate()
@@ -81,29 +77,9 @@ void EnemyManager::PreUpdate()
 			m_waveCnt = wave3;
 			Math::Vector3 pos = { 35, 0, 0 };
 			SpawnEnemy(pos, 2);
-		}
-		
-		if (m_isBossSpawn)
-		{
-
+			SpawnBoss(pos);
 		}
 	}
-
-	// =================================================================
-	// 
-	// マルチスレッド化
-	// -----------------------------------------------------------------
-	// 
-	// 各敵のボーン計算(重い処理)を複数スレッドで分担して同時に行う
-	//  各敵は自分専用のKdModelWork(データが別々)を持っているので、
-	//  同時に書き換えても他の敵のデータと衝突しない
-	// 
-	// =================================================================
-	//std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
-	//	[](std::shared_ptr<EvilSpirit>& enemy)
-	//	{
-	//		enemy->UpdateSkeleton();
-	//	});
 }
 
 void EnemyManager::DrawLitInstanced()
@@ -164,6 +140,19 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 	}
 }
 
+bool EnemyManager::IsStopGameBGM() const
+{
+	if (m_spBoss)
+	{
+		// プレイヤーを見つけたか？
+		return m_spBoss->IsFindPlayer();
+	}
+	else
+	{
+		return false;
+	}
+}
+
 void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
 {
 	// １スクワッドあたりの人数（リーダーを含む）
@@ -218,10 +207,7 @@ void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
 
 			m_enemyList.push_back(evilSpirit);
 
-			if (m_waveCnt != wave1)
-			{
-				SceneManager::Instance().AddObject(evilSpirit);
-			}
+			SceneManager::Instance().AddObject(evilSpirit);
 		}
 	}
 }
@@ -245,10 +231,7 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 
 	m_enemyList.push_back(m_spBoss);
 
-	if (m_waveCnt != wave1)
-	{
-		SceneManager::Instance().AddObject(m_spBoss);
-	}
+	SceneManager::Instance().AddObject(m_spBoss);
 
 	Math::Matrix mSwordOffsetWorld =
 		Math::Matrix::CreateScale(2.0f) *
@@ -256,13 +239,14 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
 		Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
 
-	auto sword = std::make_shared<Sword>();
-	sword->Init();
-	sword->SetOwner(m_spBoss);
-	sword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
-	SceneManager::Instance().AddObject(sword);
+	m_spSword = std::make_shared<Sword>();
+	m_spSword->Init();
+	m_spSword->SetOwner(m_spBoss);
+	m_spSword->SetTipPos(Math::Vector3(0, 0, 0.7f));
+	m_spSword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
+	SceneManager::Instance().AddObject(m_spSword);
 
-	m_isBossSpawn = true;
+	m_spBoss->SetSword(m_spSword);
 }
 
 void EnemyManager::BuildInstanceBatches(

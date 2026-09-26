@@ -82,6 +82,8 @@ private:
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 
+	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};
+
 	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};	// 周囲のBumpオブジェクト検索結果の使い回し用バッファ
 	std::weak_ptr<TPSCamera> m_wpCamera;
 	std::weak_ptr<Sword> m_wpSword;
@@ -154,4 +156,6 @@ private:
 	float m_gravity = 0.0f;
 
 	bool m_isTitle = false;
+
+	bool m_isRunSE = false;
 };

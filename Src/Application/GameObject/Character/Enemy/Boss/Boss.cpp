@@ -10,6 +10,8 @@
 
 #include "../../../../../Framework/Shader/ColorShapeManager.h"
 
+#include "../../../Weapon/Sword/Sword.h"
+
 #include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
@@ -84,6 +86,11 @@ void Boss::Update()
 
 				// アニメーションの再生
 				PlayAnimation("Idle", true, 5);
+			}
+
+			if (!m_wpSword.expired())
+			{
+				m_wpSword.lock()->AddTrailPoint();
 			}
 		}
 		else
@@ -273,7 +280,7 @@ void Boss::ChaseTarget()
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		m_targetDistance = targetDistance.Length();
-		const float SearchMaxDistance = 20.0f;
+		const float SearchMaxDistance = kDashMaxDistance;
 
 		if (targetDistance.Length() < SearchMaxDistance)
 		{
@@ -326,10 +333,10 @@ void Boss::ChaseTarget()
 		if (isShouldMove)
 		{
 			m_isMove = true;
+			m_isFindPlayer = true;
 
 			if (!m_isSound)
 			{
-				KdAudioManager::Instance().StopAllSound();
 				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
 				m_isSound = true;
 			}
@@ -407,7 +414,7 @@ void Boss::CheckEnemyAhead()
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
-		if (obj.get() == this) continue;
+		if (!(obj->GetHitType() & KdCollider::Type::TypePlayer)) continue;
 
 		Math::Vector3 toObj = obj->GetPos() - m_pos;
 		float dist = toObj.Length();

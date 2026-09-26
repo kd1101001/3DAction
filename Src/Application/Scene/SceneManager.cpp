@@ -22,7 +22,7 @@ void SceneManager::PreUpdate()
 {
 	if (m_spTransition)
 	{
-		if (m_spTransition->IsSceneChange())
+		if (m_spTransition->IsSceneChange() && m_currentSceneType != m_nextSceneType)
 		{
 			ChangeScene();
 		}

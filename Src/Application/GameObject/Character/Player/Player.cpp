@@ -25,11 +25,12 @@ void Player::Init()
 	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
 
 	// 敵から「衝突対象」として検出されるようにする
-	m_hitType = KdCollider::Type::TypeBump;
+	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 
 	m_pos = { -70,0,50 };
+	m_mWorld *= Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(90));
 }
 
 void Player::Update()
@@ -380,6 +381,15 @@ void Player::Control()
 			{
 				m_moveStartSpeed = 1.0f;
 			}
+
+			if (m_moveStartSpeed > 0.3f)
+			{
+				if (!m_isRunSE)
+				{
+					m_wpRunSE = KdAudioManager::Instance().Play("Asset/Sound/SE/Character/RunSE.wav", true);
+					m_isRunSE = true;
+				}
+			}
 		}
 
 		// =======================================================================
@@ -418,6 +428,30 @@ void Player::Control()
 
 		m_moveStartSpeed = 0.0f;
 		m_animSpeed = 1.0f;
+
+		if (!m_wpRunSE.expired())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
+	}
+
+	if (m_isAttack)
+	{
+		if (!m_wpRunSE.expired())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
+	}
+
+	if (!m_wpRunSE.expired())
+	{
+		if (!m_wpRunSE.lock()->IsPlaying())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
 	}
 }
 
@@ -656,6 +690,7 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
 	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
 	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+	m_spAttack->SetSEStartFrame(_attackJson["AttackSEName"][m_attackCnt], _attackJson["SEStartFrame"][m_attackCnt], _attackJson["AttackSENum"][m_attackCnt]);
 	m_spAttack->SetAttackPath(_attackJson["Path"][m_attackCnt]);
 	Math::Vector3 boxSize =
 	{

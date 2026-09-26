@@ -9,6 +9,7 @@ class ResultUI;
 class TPSCamera;
 class ArrowManager;
 class UIButtonManager;
+class Sword;
 
 class GameScene : public BaseScene
 {
@@ -31,4 +32,7 @@ private:
 	std::shared_ptr<TPSCamera>		m_spTPSCamera = nullptr;
 	std::shared_ptr<ArrowManager>	m_spArrowManager = nullptr;
 	std::shared_ptr<UIButtonManager>m_spButtonManager = nullptr;
+	std::shared_ptr<Sword>			m_spSword = nullptr;
+
+	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
 };

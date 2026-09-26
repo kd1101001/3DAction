@@ -20,6 +20,21 @@
 			20,
 			23
 		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo2SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo3SE.wav"
+		],
+		"SEStartFrame": [
+			14,
+			11,
+			17
+		],
+		"AttackSENum": [
+			1,
+			1,
+			1
+		],
 		"HitFrame": [
 			5,
 			10,
@@ -65,12 +80,27 @@
 			45
 		],
 		"HitStartFrame": [
-			20,
+			25,
 			20,
 			40
 		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo2SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo3SE.wav"
+		],
+		"SEStartFrame": [
+			20,
+			11,
+			20
+		],
+		"AttackSENum": [
+			3,
+			1,
+			1
+		],
 		"HitFrame": [
-			45,
+			40,
 			10,
 			5
 		],
@@ -109,6 +139,15 @@
 		],
 		"HitStartFrame": [
 			85
+		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/SpecialAttackSE.wav"
+		],
+		"SEStartFrame": [
+			0
+		],
+		"AttackSENum": [
+			1
 		],
 		"HitFrame": [
 			5
