@@ -53,7 +53,7 @@ void GameScene::Event()
 				m_spButtonManager = std::make_shared<UIButtonManager>();
 				m_spButtonManager->Init();
 				m_spButtonManager->AddButton({ -200,-200 }, "タイトル", ButtonID::ToTitle);
-				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Exit);
+				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Retry);
 				m_objList.push_back(m_spButtonManager);
 			}
 		}

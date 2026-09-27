@@ -18,12 +18,13 @@ public :
 	GameScene()  { Init(); }
 	~GameScene() {}
 
+	void Enter() override;
+	void Exit()	 override;
+
 private:
 
 	void Event() override;
 	void Init()  override;
-	void Enter() override;
-	void Exit()	 override;
 
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;

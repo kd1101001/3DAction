@@ -57,7 +57,7 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 
 	case ButtonID::Retry:
 		/* ゲームシーンへ */
-		SceneManager::Instance().SetNextScene(SceneManager::SceneType::Game);
+		SceneManager::Instance().RetryGameScene();
 		break;
 	}
 }
