@@ -681,7 +681,10 @@ void Boss::AttackManager()
 	// 回転攻撃
 	if (m_targetDistance < kRotationAttackDistance)
 	{
-		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		if (!m_isKnockDown)
+		{
+			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		}
 
 		if (m_attackFrame > kAttackFrame)
 		{
@@ -695,7 +698,10 @@ void Boss::AttackManager()
 	// 前方攻撃
 	if (m_targetDistance < kForwardAttackDistance)
 	{
-		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		if (!m_isKnockDown)
+		{
+			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		}
 
 		if (m_attackFrame > kAttackFrame)
 		{

@@ -24,6 +24,13 @@ class Player;
 class Sword;
 class Boss;
 
+struct WaveSpawnData
+{
+	Math::Vector3	pos			= Math::Vector3::Zero;
+	int				spawnNum	= 0;
+	int				hp			= 0;
+};
+
 class EnemyManager : public KdGameObject
 {
 public:
@@ -73,9 +80,17 @@ public:
 
 private:
 
-	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
+	void SpawnEnemy(const WaveSpawnData& data);
 	void SpawnBoss(const Math::Vector3& _pos);
 	int m_waveCnt = 0;
+
+	static constexpr int										kWaveDataNum = 3;
+	static constexpr std::array<WaveSpawnData, kWaveDataNum>	kWaveTable =
+	{ {
+		{ { -10, 0,  52 }, 30,  1 },	// wave1: 数十体
+		{ { -54, 0,   0 }, 200, 1 },	// wave2: 200体
+		{ {  54, 0, -25 }, 500, 2 },	// wave3: 500体＋ボス
+	} };
 
 	// 敵をモデルデータ種類ごとにグループ分けする
 	void BuildInstanceBatches(

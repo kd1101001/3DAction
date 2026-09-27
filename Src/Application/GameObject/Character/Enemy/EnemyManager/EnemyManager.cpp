@@ -20,9 +20,7 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
-	Math::Vector3 pos = { -20,0,60 };
-	SpawnEnemy(pos, 1);
-	SpawnBoss(pos);
+	SpawnEnemy(kWaveTable[wave1]);
 
 	m_knockOutNum = 0;
 }
@@ -70,13 +68,13 @@ void EnemyManager::PreUpdate()
 		{
 			m_waveCnt = wave2;
 			Math::Vector3 pos = { -65, 0, 10 };
-			SpawnEnemy(pos, 1);
+			SpawnEnemy(kWaveTable[wave2]);
 		}
 		else if (m_waveCnt == wave2)
 		{
 			m_waveCnt = wave3;
 			Math::Vector3 pos = { 35, 0, 0 };
-			SpawnEnemy(pos, 2);
+			SpawnEnemy(kWaveTable[wave3]);
 			SpawnBoss(pos);
 		}
 	}
@@ -153,63 +151,123 @@ bool EnemyManager::IsStopGameBGM() const
 	}
 }
 
-void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
+void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 {
-	// １スクワッドあたりの人数（リーダーを含む）
 	constexpr int SquadSize = 7;
-	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
-	int m_indexInSquad = 0;
+	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
 
-	for (int i = 0;i < 10;++i)
+	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
+	int indexInSquad = 0;
+
+	int remaining = data.spawnNum;
+	int ring = 0;
+
+	while (remaining > 0)
 	{
-		for (int k = 0;k < 20;k++)
+		float radius = kSpacing * (ring + 1);
+
+		// この段(リング)に入る体数を、円周÷間隔で求める
+		int countInRing = (int)(2.0f * DirectX::XM_PI * radius / kSpacing);
+		if (countInRing < 1) countInRing = 1;
+
+		// 残り体数がそれより少なければ、残りの数だけで打ち切る
+		countInRing = std::min(countInRing, remaining);
+
+		for (int n = 0; n < countInRing; ++n)
 		{
-			Math::Vector3 pos = { _pos.x + (float)i,_pos.y,_pos.z - (float)k };
+			float angle = (360.0f / countInRing) * n;
+
+			Math::Vector3 pos = data.pos;
+			pos.x += cosf(DirectX::XMConvertToRadians(angle)) * radius;
+			pos.z += sinf(DirectX::XMConvertToRadians(angle)) * radius;
 
 			m_spModel = std::make_shared<KdModelWork>();
 			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
 
-			auto evilSpirit = std::make_shared<EvilSpirit>();
-			evilSpirit->SetModel(m_spModel);
-			evilSpirit->SetJsonData(m_attackJson, m_json);
-			evilSpirit->Init();
-			evilSpirit->SetPos(pos);
-			evilSpirit->SetHitCnt(_hinCnt);
+			auto spEvilSpirit = std::make_shared<EvilSpirit>();
+			spEvilSpirit->SetModel(m_spModel);
+			spEvilSpirit->SetJsonData(m_attackJson, m_json);
+			spEvilSpirit->Init();
+			spEvilSpirit->SetPos(pos);
+			spEvilSpirit->SetHitCnt(data.hp);
 
 			if (!m_wpPlayer.expired())
 			{
-				evilSpirit->SetTarget(m_wpPlayer.lock());
+				spEvilSpirit->SetTarget(m_wpPlayer.lock());
 			}
 
-			// スクワッド編成
-			if (m_indexInSquad == 0)
+			if (indexInSquad == 0)
 			{
-				spCurrentLeader = evilSpirit;
-				evilSpirit->SetIsLeader(true);
+				spCurrentLeader = spEvilSpirit;
+				spEvilSpirit->SetIsLeader(true);
 			}
 			else
 			{
-				evilSpirit->SetIsLeader(false);
-				evilSpirit->SetLeader(spCurrentLeader);
-
-				// リーダーを中心に散らばる位置を割り当てる
-				float angle = (360.0f / (SquadSize - 1)) * (m_indexInSquad - 1);
-				float radius = 3.5f;
-				Math::Vector3 offset =
-				{
-					cosf(DirectX::XMConvertToRadians(angle)) * radius,
-					0.0f,
-					sinf(DirectX::XMConvertToRadians(angle)) * radius
-				};
+				spEvilSpirit->SetIsLeader(false);
+				spEvilSpirit->SetLeader(spCurrentLeader);
 			}
 
-			m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
+			indexInSquad = (indexInSquad + 1) % SquadSize;
 
-			m_enemyList.push_back(evilSpirit);
-
-			SceneManager::Instance().AddObject(evilSpirit);
+			m_enemyList.push_back(spEvilSpirit);
+			SceneManager::Instance().AddObject(spEvilSpirit);
 		}
+
+		remaining -= countInRing;
+		++ring;
 	}
+	//// １スクワッドあたりの人数（リーダーを含む）
+	//constexpr int SquadSize = 7;
+	//std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
+	//int m_indexInSquad = 0;
+
+	//for (int i = 0;i < data.spawnNum;++i)
+	//{
+	//	Math::Vector3 pos = { data.pos.x + (float)i, data.pos.y, data.pos.z - (float)k };
+
+	//	m_spModel = std::make_shared<KdModelWork>();
+	//	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
+
+	//	auto evilSpirit = std::make_shared<EvilSpirit>();
+	//	evilSpirit->SetModel(m_spModel);
+	//	evilSpirit->SetJsonData(m_attackJson, m_json);
+	//	evilSpirit->Init();
+	//	evilSpirit->SetPos(pos);
+	//	evilSpirit->SetHitCnt(data.hp);
+
+	//	if (!m_wpPlayer.expired())
+	//	{
+	//		evilSpirit->SetTarget(m_wpPlayer.lock());
+	//	}
+
+	//	// スクワッド編成
+	//	if (m_indexInSquad == 0)
+	//	{
+	//		spCurrentLeader = evilSpirit;
+	//		evilSpirit->SetIsLeader(true);
+	//	}
+	//	else
+	//	{
+	//		evilSpirit->SetIsLeader(false);
+	//		evilSpirit->SetLeader(spCurrentLeader);
+
+	//		// リーダーを中心に散らばる位置を割り当てる
+	//		float angle = (360.0f / (SquadSize - 1)) * (m_indexInSquad - 1);
+	//		float radius = 3.5f;
+	//		Math::Vector3 offset =
+	//		{
+	//			cosf(DirectX::XMConvertToRadians(angle)) * radius,
+	//			0.0f,
+	//			sinf(DirectX::XMConvertToRadians(angle)) * radius
+	//		};
+	//	}
+
+	//	m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
+
+	//	m_enemyList.push_back(evilSpirit);
+
+	//	SceneManager::Instance().AddObject(evilSpirit);
+	//}
 }
 
 void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
