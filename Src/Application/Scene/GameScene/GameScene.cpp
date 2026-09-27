@@ -125,6 +125,11 @@ void GameScene::Enter()
 		m_spTPSCamera->SetRotateByMouse(true);
 	}
 
+	if (m_spGameUI)
+	{
+		m_spGameUI->Init();
+	}
+
 	// =================================================
 	// プレイヤー
 	// =================================================

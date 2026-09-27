@@ -471,24 +471,32 @@ void Boss::Attack()
 	atkEfkPos.y += 1.0f;
 	atkEfkPos += m_mWorld.Forward() * 2.0f;
 
-	if (m_animator.GetTime() >= 10 && m_animator.GetTime() < 11)
+	if (m_animator.GetTime() >= 10)
 	{
-		if (!m_isAttackEfk)
+		if (m_animator.GetTime() < 11)
 		{
-			m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
-			(
-				"Attack/BossAttack/Attack/BossAttack.efkefc",
-				atkEfkPos
-			);
+			if (!m_isAttackEfk)
+			{
+				m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+				(
+					"Attack/BossAttack/Attack/BossAttack.efkefc",
+					atkEfkPos
+				);
 
-			m_isAttackEfk = true;
+				m_isAttackEfk = true;
+			}
+
+			m_spTex = std::make_shared<KdTexture>();
+			m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+			Math::Vector3 decalPos = m_pos;
+			decalPos += m_mWorld.Forward() * 1.5f;
+			DecalManager::Instance().AddDecal(decalPos, m_spTex, 5.0f);
 		}
 
-		m_spTex = std::make_shared<KdTexture>();
-		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
-		Math::Vector3 decalPos = m_pos;
-		decalPos += m_mWorld.Forward() * 1.5f;
-		DecalManager::Instance().AddDecal(decalPos, m_spTex, 5.0f);
+		if (m_animator.GetTime() < 20)
+		{
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
+		}
 	}
 
 	if (!m_wpAttackEfk.expired())
@@ -577,6 +585,8 @@ void Boss::ForwardAttack()
 
 		// 速度を積み上げるのではなく、進行割合から絶対位置を直接計算する
 		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
+
+		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(60);
 	}
 	else
 	{
@@ -648,11 +658,18 @@ void Boss::RotationAttack()
 
 	ColorShapeManager::Instance().SetSphereRadius(m_colorShapeID, radius);
 
-	if (m_animator.GetTime() >= 20 && m_animator.GetTime() < 21)
+	if (m_animator.GetTime() >= 20)
 	{
-		m_spTex = std::make_shared<KdTexture>();
-		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
-		DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
+		if (m_animator.GetTime() < 21)
+		{
+			m_spTex = std::make_shared<KdTexture>();
+			m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+			DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
+		}
+		if (m_animator.GetTime() < 40)
+		{
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
+		}
 	}
 }
 
