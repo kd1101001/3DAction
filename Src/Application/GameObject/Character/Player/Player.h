@@ -31,7 +31,7 @@ public:
 		m_wpSword = _sword;
 	}
 
-	void SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote);
+	void SetParam(const Math::Vector3& _pos, float angle, bool isTitle);
 
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 

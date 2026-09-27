@@ -38,7 +38,7 @@ void TitleScene::Init()
 	// =================================================
 	auto player = std::make_shared<Player>();
 	player->Init();
-	player->SetParam(Math::Vector3(28, 0, -14), Math::Vector3(0, 0, 0));
+	player->SetParam(Math::Vector3(28, 0, -14), 0, true);
 	m_objList.push_back(player);
 }
 

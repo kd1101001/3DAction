@@ -28,9 +28,6 @@ void Player::Init()
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
-
-	m_pos = { -70,0,50 };
-	m_mWorld *= Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(90));
 }
 
 void Player::Update()
@@ -455,13 +452,13 @@ void Player::Control()
 	}
 }
 
-void Player::SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote)
+void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
 {
 	m_pos = _pos;
-	m_rotYMat = Math::Matrix::CreateRotationY(_rote.y);
+	m_angle = angle;
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(angle));
 	m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
-	m_isTitle = true;
-	PlayAnimation("Idle", true);
+	m_isTitle = isTitle;
 }
 
 int Player::GetAttackType() const

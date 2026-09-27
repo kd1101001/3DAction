@@ -130,6 +130,7 @@ void GameScene::Enter()
 	// =================================================
 	m_spPlayer = std::make_shared<Player>();
 	m_spPlayer->Init();
+	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 90, false);
 	m_objList.push_back(m_spPlayer);
 
 	// =================================================
