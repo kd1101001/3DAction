@@ -37,6 +37,8 @@ public:
 
 	bool IsFindPlayer()const { return m_isFindPlayer; }
 
+	int GetHP()const { return m_hp; }
+
 private:
 
 	void Attack();

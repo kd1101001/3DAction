@@ -24,7 +24,6 @@ void EnemyBase::Init()
 	m_pos.y = 1.0f;
 
 	m_isAlive = true;
-	m_hitCnt = 0;
 }
 
 void EnemyBase::PreUpdate()
@@ -33,8 +32,18 @@ void EnemyBase::PreUpdate()
 	{
 		if (m_isHitGround)
 		{
-			m_isExpired = true;
+			if (m_spKnockBack)
+			{
+				m_spKnockBack->SetExpired(true);
+				m_spKnockBack = nullptr;
+			}
+			m_deadFrame += Application::Instance().GetDeltaTime() * 60;
 		}
+	}
+
+	if (m_deadFrame >= kMaxDeadFrame)
+	{
+		m_isExpired = true;
 	}
 }
 
@@ -62,9 +71,24 @@ void EnemyBase::Update()
 		}
 	}
 
+	if (!m_isAlive)
+	{
+		// 死亡アニメーションがまだ終わっていなければ再生を続ける
+		if (!m_animator.IsAnimationEnd())
+		{
+			UpdateSkeleton();
+		}
+
+		m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
+
+		m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
+
+		return;   // 重力・移動・スタンアップ判定などは行わない
+	}
+
 	// ====================================================
 	// ボーン計算処理
-	// ====================================================
+	// ===================================================
 	UpdateSkeleton();
 
 	// ====================================================
@@ -152,6 +176,8 @@ void EnemyBase::PostUpdate()
 		}
 	}
 
+	if (!m_isAlive) return;
+
 	// ====================================================
 	// 
 	// Farランクかつ間引き対象フレームなら、押し返し判定自体を省略する
@@ -230,9 +256,10 @@ void EnemyBase::PostUpdate()
 	}
 }
 
-void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType)
+void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
 {
 	if (m_wpTarget.expired()) return;
+	if (!m_isAlive) return;
 
 	m_dir = m_wpTarget.lock()->GetForWardDir();
 	m_dir.Normalize();
@@ -245,13 +272,14 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
 
-	// カウントを増やす
-	++m_hitCnt;
-	// 
-	if (m_hitCnt >= m_hitCntMax)
+	m_hp -= dmg;
+
+	// ダメージ
+	if (m_hp <= 0)
 	{
 		m_isAlive = false;
 		Clear();
+		SetHitType(KdCollider::Type::TypeNone);
 	}
 
 	// ====================================================

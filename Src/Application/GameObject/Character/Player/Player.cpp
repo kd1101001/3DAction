@@ -364,7 +364,7 @@ void Player::Control()
 		{
 			PlayAnimation("Run", true, 3);
 
-			m_animSpeed = 1.25f;
+			m_animSpeed = 1.3f;
 			m_moveEase.add = 0.01f;
 			m_moveEase.mul = 1.05f;
 
@@ -436,15 +436,6 @@ void Player::Control()
 	if (m_isAttack)
 	{
 		if (!m_wpRunSE.expired())
-		{
-			m_wpRunSE.lock()->Stop();
-			m_isRunSE = false;
-		}
-	}
-
-	if (!m_wpRunSE.expired())
-	{
-		if (!m_wpRunSE.lock()->IsPlaying())
 		{
 			m_wpRunSE.lock()->Stop();
 			m_isRunSE = false;
@@ -683,7 +674,7 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
 	m_spAttack->SetMatrix(m_mWorld, m_angle);
-	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax);
+	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax, _attackJson["Damage"][m_attackCnt]);
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
 	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
 	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);

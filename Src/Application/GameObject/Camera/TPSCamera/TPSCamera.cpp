@@ -22,6 +22,7 @@ void TPSCamera::Init()
 	m_DegAng = Math::Vector3(10, 90, 0);
 
 	m_isRotateStop = false;
+	m_isShaking = false;
 }
 
 void TPSCamera::Update()

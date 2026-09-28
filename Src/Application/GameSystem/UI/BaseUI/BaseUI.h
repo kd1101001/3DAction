@@ -24,11 +24,17 @@ public:
 	// 画像のサイズをセット
 	virtual void SetSize(const Math::Vector2& size) { m_size = size; }
 
+	// 中心点の設定
+	virtual void SetPivot(const Math::Vector2& pivot) { m_pivot = pivot; }
+
 	// 期限フラグの設定
 	void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
 
 	// 期限フラグの取得
 	bool IsExpired() const { return m_isExpired; }
+
+	// サイズを取得
+	const Math::Vector2& GetSize()const { return m_size; }
 
 private:
 
@@ -43,5 +49,8 @@ private:
 
 	// 画像のサイズ
 	Math::Vector2 m_size = {};
+
+	// 中心点
+	Math::Vector2 m_pivot = { 0.5f,0.5f };
 
 };

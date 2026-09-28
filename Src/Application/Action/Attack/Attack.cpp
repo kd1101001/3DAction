@@ -259,7 +259,7 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 
 	// Playerの「今の」m_attackCntを見に行かず、
 	// このAttack自身が生成された時点の値をそのまま渡す
-	obj->OnHit(knockBackDir, isLastCombo, (int)m_type);
+	obj->OnHit(knockBackDir, isLastCombo, (int)m_type, m_dmg);
 
 	// ヒット済みとして記録
 	m_hitObjects.insert(obj.get());

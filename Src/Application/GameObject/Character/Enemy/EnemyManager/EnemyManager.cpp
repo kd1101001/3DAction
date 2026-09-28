@@ -20,8 +20,8 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
-	SpawnEnemy(kWaveTable[wave1]);
-	SpawnBoss(kWaveTable[wave1].pos);
+	SpawnEnemy(SpawnData(EnemyType::eEnemy));
+	SpawnBoss();
 
 	m_knockOutNum = 0;
 }
@@ -68,15 +68,13 @@ void EnemyManager::PreUpdate()
 		if (m_waveCnt == wave1)
 		{
 			m_waveCnt = wave2;
-			Math::Vector3 pos = { -65, 0, 10 };
-			SpawnEnemy(kWaveTable[wave2]);
+			SpawnEnemy(SpawnData(EnemyType::eEnemy));
 		}
 		else if (m_waveCnt == wave2)
 		{
 			m_waveCnt = wave3;
-			Math::Vector3 pos = { 35, 0, 0 };
-			SpawnEnemy(kWaveTable[wave3]);
-			SpawnBoss(pos);
+			SpawnEnemy(SpawnData(EnemyType::eEnemy));
+			SpawnBoss();
 		}
 	}
 }
@@ -152,6 +150,37 @@ bool EnemyManager::IsStopGameBGM() const
 	}
 }
 
+int EnemyManager::GetBossHP() const
+{
+	if (!m_spBoss) return m_json["Boss"]["HP"];
+
+	return m_spBoss->GetHP();
+}
+
+WaveSpawnData EnemyManager::SpawnData(EnemyType type)
+{
+	// ウェーブカウントの下限・上限の設定
+	m_waveCnt = std::clamp(m_waveCnt, (int)wave1, (int)wave3);
+
+	WaveSpawnData data;
+
+	// 座標の設定
+	data.pos =
+	{
+		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
+	};
+
+	// 召喚数の設定
+	data.spawnNum	= m_json["Enemy"]["SpawnNum"][m_waveCnt];
+	// HPの設定
+	data.hp			= m_json["Enemy"]["HP"];
+
+	// データを取得
+	return data;
+}
+
 void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 {
 	constexpr int SquadSize = 7;
@@ -190,7 +219,7 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 			spEvilSpirit->SetJsonData(m_attackJson, m_json);
 			spEvilSpirit->Init();
 			spEvilSpirit->SetPos(pos);
-			spEvilSpirit->SetHitCnt(data.hp);
+			spEvilSpirit->SetHitPoint(data.hp);
 
 			if (!m_wpPlayer.expired())
 			{
@@ -219,7 +248,7 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 	}
 }
 
-void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
+void EnemyManager::SpawnBoss()
 {
 	m_spModel = std::make_shared<KdModelWork>();
 	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
@@ -228,8 +257,16 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 	m_spBoss->SetModel(m_spModel);
 	m_spBoss->SetJsonData(m_attackJson, m_json);
 	m_spBoss->Init();
-	m_spBoss->SetPos(_pos);
-	m_spBoss->SetHitCnt(5);
+
+	Math::Vector3 pos =
+	{
+		m_json["Boss"]["Pos"]["X"],
+		m_json["Boss"]["Pos"]["Y"],
+		m_json["Boss"]["Pos"]["Z"]
+	};
+
+	m_spBoss->SetPos(pos);
+	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
 
 	if (!m_wpPlayer.expired())
 	{

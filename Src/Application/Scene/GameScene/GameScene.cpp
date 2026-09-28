@@ -59,14 +59,31 @@ void GameScene::Event()
 		}
 	}
 
+	static bool _isFindBoss = false;
+
 	if (m_spEnemyManager)
 	{
 		if (m_spEnemyManager->IsStopGameBGM())
 		{
+			_isFindBoss = true;
+
 			if (!m_wpGameBGM.expired())
 			{
 				m_wpGameBGM.lock()->Stop();
 			}
+		}
+	}
+
+	if (m_spGameUI)
+	{
+		if (_isFindBoss)
+		{
+			m_spGameUI->SetFindBossFlg(true);
+		}
+
+		if (m_spEnemyManager)
+		{
+			m_spGameUI->SetBossHP(m_spEnemyManager->GetBossHP());
 		}
 	}
 }

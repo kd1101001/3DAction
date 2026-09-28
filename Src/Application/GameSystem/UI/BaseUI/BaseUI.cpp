@@ -7,7 +7,15 @@ void BaseUI::DrawSprite()
 	if (!m_spTex) return;
 
 	// UIの描画
-	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spTex, m_pos.x, m_pos.y, m_size.x, m_size.y);
+	KdShaderManager::Instance().m_spriteShader.DrawTex
+	(
+		m_spTex,				// 画像変数
+		m_pos.x, m_pos.y,		// 座標
+		m_size.x, m_size.y,		// サイズ
+		nullptr,				// 切り取り範囲
+		nullptr,				// 色
+		m_pivot					// 中心
+	);
 }
 
 void BaseUI::SetAsset(const std::string& _texName)
