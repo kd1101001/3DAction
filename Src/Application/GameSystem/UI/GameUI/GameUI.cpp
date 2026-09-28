@@ -18,6 +18,11 @@ void GameUI::Init()
 	ASSET_MGR.LoadJson("EnemyData", m_enemyJson);
 	m_bossHP = m_enemyJson["Boss"]["HP"];
 
+	nlohmann::json playerJson;
+	ASSET_MGR.LoadJson("PlayerData", playerJson);
+	m_playerHPMax = playerJson["HP"];
+	m_playerHP = m_playerHPMax;
+
 	auto playerHPFrame = std::make_shared<BaseUI>();
 	playerHPFrame->Init();
 	playerHPFrame->SetAsset("PlayerHitPointFrameTex");
@@ -29,10 +34,10 @@ void GameUI::Init()
 	m_spPlayerHP = std::make_shared<BaseUI>();
 	m_spPlayerHP->Init();
 	m_spPlayerHP->SetAsset("PlayerHitPointTex");
-	size = m_spPlayerHP->GetSize() * 0.8f;
-	m_spPlayerHP->SetSize(size);
+	m_playerHPSize = m_spPlayerHP->GetSize() * 0.8f;
+	m_spPlayerHP->SetSize(m_playerHPSize);
 	m_spPlayerHP->SetPivot(Math::Vector2(0.0f, 0.5f));
-	m_spPlayerHP->SetPos(Math::Vector2(-460 - size.x / 2.0f, -300));
+	m_spPlayerHP->SetPos(Math::Vector2(-460 - m_playerHPSize.x / 2.0f, -300));
 	m_uiList.push_back(m_spPlayerHP);
 
 	m_isCreateBossUI = false;
@@ -75,6 +80,25 @@ void GameUI::Update()
 		m_spGameFont->Update();
 	}
 
+	// プレイヤーHP
+	if (m_spPlayerHP && m_playerHPMax > 0)
+	{
+		float ratio = (float)m_playerHP / 100.0f;
+		ratio = std::clamp(ratio, 0.0f, 1.0f);
+
+		// 表示サイズは、今まで通り比率で縮める
+		Math::Vector2 displaySize = { m_playerHPSize.x * ratio, m_playerHPSize.y };
+		m_spPlayerHP->SetSize(displaySize);
+
+		// 切り取り範囲も、同じ比率でテクスチャの左側だけを指定する
+		Math::Rectangle srcRect;
+		srcRect.x = 0;
+		srcRect.y = 0;
+		srcRect.width = (long)(m_playerHPSize.x * ratio);
+		srcRect.height = m_spPlayerHP->GetSize().y;
+		m_spPlayerHP->SetRectangle(srcRect);
+	}
+
 	if (m_isFindBoss)
 	{
 		if (!m_isCreateBossUI)
@@ -84,23 +108,20 @@ void GameUI::Update()
 
 		if (m_spBossHP)
 		{
-			float width = m_bossHPSize.x * ((float)m_bossHP / m_enemyJson["Boss"]["HP"]);
-			m_spBossHP->SetSize(Math::Vector2(width, m_bossHPSize.y));
-		}
-	}
+			float ratio = (float)m_bossHP / (float)m_enemyJson["Boss"]["HP"];
+			ratio = std::clamp(ratio, 0.0f, 1.0f);
 
-	// ボスのHPが０以下なら
-	if (m_bossHP <= 0)
-	{
-		if (m_spBossHP)
-		{
-			m_spBossHP->SetExpired(true);
-			m_spBossHP = nullptr;
-		}
-		if (m_spBossHPFrame)
-		{
-			m_spBossHPFrame->SetExpired(true);
-			m_spBossHPFrame = nullptr;
+			// 表示サイズは、今まで通り比率で縮める
+			Math::Vector2 displaySize = { m_bossHPSize.x * ratio, m_bossHPSize.y };
+			m_spBossHP->SetSize(displaySize);
+
+			// 切り取り範囲も、同じ比率でテクスチャの左側だけを指定する
+			Math::Rectangle srcRect;
+			srcRect.x = 0;
+			srcRect.y = 0;
+			srcRect.width = (long)(m_bossHPSize.x * ratio);
+			srcRect.height = m_spBossHP->GetSize().y;
+			m_spBossHP->SetRectangle(srcRect);
 		}
 	}
 }

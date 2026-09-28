@@ -85,6 +85,11 @@ void GameScene::Event()
 		{
 			m_spGameUI->SetBossHP(m_spEnemyManager->GetBossHP());
 		}
+
+		if (m_spPlayer)
+		{
+			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
+		}
 	}
 }
 

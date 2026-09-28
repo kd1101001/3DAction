@@ -22,7 +22,10 @@ void Player::Init()
 	PlayAnimation("Idle", true, 0, 0);
 	//PlayAnimation("Run", true, 0, 0);
 
+	ASSET_MGR.LoadJson("PlayerData", m_json);
 	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
+
+	m_hp = m_json["HP"];
 
 	// 敵から「衝突対象」として検出されるようにする
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer;

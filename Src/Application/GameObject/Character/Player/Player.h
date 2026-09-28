@@ -52,6 +52,8 @@ public:
 
 	bool IsSpecialAttack()const { return m_isSpecialAttack; }
 
+	int GetHP()const { return m_hp; }
+
 private:
 
 	void AttackControl();
@@ -144,6 +146,7 @@ private:
 
 	// 攻撃パスのjson
 	nlohmann::json m_atkJson = {};
+	nlohmann::json m_json = {};
 	// 攻撃の回数
 	int m_attackCnt = 0;
 	// 攻撃の回数最大値
@@ -158,4 +161,6 @@ private:
 	bool m_isTitle = false;
 
 	bool m_isRunSE = false;
+
+	int m_hp = 0;
 };

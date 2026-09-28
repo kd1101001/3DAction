@@ -19,6 +19,8 @@ public:
 
 	void SetBossHP(int hp) { m_bossHP = hp; }
 
+	void SetPlayerHP(int hp) { m_playerHP = hp; }
+
 private:
 
 	void CreateBossHP();
@@ -46,4 +48,8 @@ private:
 	int m_bossHP = 0;
 
 	Math::Vector2 m_bossHPSize = {};
+
+	int m_playerHP = 0;
+	int m_playerHPMax = 0;
+	Math::Vector2 m_playerHPSize = {};
 };
