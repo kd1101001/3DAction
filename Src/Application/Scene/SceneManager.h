@@ -31,6 +31,8 @@ public :
 	void DrawSprite();
 	void DrawDebug();
 
+	void RetryGameScene();
+
 	// 現在のシーンを明示的に解放する
 	void Release()
 	{
@@ -78,6 +80,9 @@ private :
 
 	// トランジション変数
 	std::shared_ptr<Transition> m_spTransition = nullptr;
+
+	// リトライ待機中かどうか
+	bool m_isRetryPending = false;
 
 private:
 

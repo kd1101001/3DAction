@@ -22,14 +22,15 @@ void Player::Init()
 	PlayAnimation("Idle", true, 0, 0);
 	//PlayAnimation("Run", true, 0, 0);
 
+	ASSET_MGR.LoadJson("PlayerData", m_json);
 	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
 
+	m_hp = m_json["HP"];
+
 	// 敵から「衝突対象」として検出されるようにする
-	m_hitType = KdCollider::Type::TypeBump;
+	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
-
-	m_pos = { -70,0,50 };
 }
 
 void Player::Update()
@@ -274,9 +275,15 @@ void Player::DrawLit()
 
 	KdShaderManager::Instance().ChangeRasterizerState(KdRasterizerState::CullNone);
 
+	// リムライトの有効化・設定
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
+	KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(0.5f, 1.0f, 1.0f), 2.0f, 0.4f);
+
 	// モデルの描画
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 
+	// リムライトを無効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(false);
 
 	KdShaderManager::Instance().UndoRasterizerState();
 }
@@ -360,7 +367,7 @@ void Player::Control()
 		{
 			PlayAnimation("Run", true, 3);
 
-			m_animSpeed = 1.25f;
+			m_animSpeed = 1.3f;
 			m_moveEase.add = 0.01f;
 			m_moveEase.mul = 1.05f;
 
@@ -373,6 +380,15 @@ void Player::Control()
 			if (m_moveStartSpeed > 1.0f)
 			{
 				m_moveStartSpeed = 1.0f;
+			}
+
+			if (m_moveStartSpeed > 0.3f)
+			{
+				if (!m_isRunSE)
+				{
+					m_wpRunSE = KdAudioManager::Instance().Play("Asset/Sound/SE/Character/RunSE.wav", true);
+					m_isRunSE = true;
+				}
 			}
 		}
 
@@ -412,16 +428,31 @@ void Player::Control()
 
 		m_moveStartSpeed = 0.0f;
 		m_animSpeed = 1.0f;
+
+		if (!m_wpRunSE.expired())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
+	}
+
+	if (m_isAttack)
+	{
+		if (!m_wpRunSE.expired())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
 	}
 }
 
-void Player::SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote)
+void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
 {
 	m_pos = _pos;
-	m_rotYMat = Math::Matrix::CreateRotationY(_rote.y);
+	m_angle = angle;
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(angle));
 	m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
-	m_isTitle = true;
-	PlayAnimation("Idle", true);
+	m_isTitle = isTitle;
 }
 
 int Player::GetAttackType() const
@@ -646,10 +677,11 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->SetType((Attack::AttackType)m_attackType);
 	m_spAttack->SetPlayerPos(m_pos);
 	m_spAttack->SetMatrix(m_mWorld, m_angle);
-	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax);
+	m_spAttack->SetAttackCnt(m_attackCnt, m_AttackCntMax, _attackJson["Damage"][m_attackCnt]);
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
 	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
 	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+	m_spAttack->SetSEStartFrame(_attackJson["AttackSEName"][m_attackCnt], _attackJson["SEStartFrame"][m_attackCnt], _attackJson["AttackSENum"][m_attackCnt]);
 	m_spAttack->SetAttackPath(_attackJson["Path"][m_attackCnt]);
 	Math::Vector3 boxSize =
 	{

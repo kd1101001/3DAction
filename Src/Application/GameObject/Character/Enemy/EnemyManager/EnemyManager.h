@@ -21,10 +21,25 @@
 
 class EnemyBase;
 class Player;
+class Sword;
+class Boss;
+
+struct WaveSpawnData
+{
+	Math::Vector3	pos			= Math::Vector3::Zero;
+	int				spawnNum	= 0;
+	int				hp			= 0;
+};
 
 class EnemyManager : public KdGameObject
 {
 public:
+
+	enum class EnemyType
+	{
+		eEnemy,
+		eBoss
+	};
 
 	enum waveType
 	{
@@ -67,10 +82,15 @@ public:
 	// ノックアウトした数
 	const int GetKnockOutNum() const { return m_knockOutNum; }
 
+	bool IsStopGameBGM()const;
+
+	int GetBossHP()const;
+
 private:
 
-	void SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt);
-	void SpawnBoss(const Math::Vector3& _pos);
+	WaveSpawnData SpawnData(EnemyType type);
+	void SpawnEnemy(const WaveSpawnData& data);
+	void SpawnBoss();
 	int m_waveCnt = 0;
 
 	// 敵をモデルデータ種類ごとにグループ分けする
@@ -84,15 +104,13 @@ private:
 	// プレイヤーのポインタ取得用変数
 	std::weak_ptr<Player> m_wpPlayer = {};
 
+	std::shared_ptr<Sword>		m_spSword = nullptr;
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
-	std::shared_ptr<EnemyBase> m_spBoss = nullptr;
+	std::shared_ptr<Boss> m_spBoss = nullptr;
 
 	nlohmann::json m_attackJson;
 	nlohmann::json m_json;
 
 	// キル数
 	int m_knockOutNum = 0;
-
-	// ボス召喚フラグ
-	bool m_isBossSpawn = false;
 };

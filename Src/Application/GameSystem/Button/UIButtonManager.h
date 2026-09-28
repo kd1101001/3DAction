@@ -1,12 +1,15 @@
 ﻿#pragma once
 
 class UIButton;
+class GameScene;
 
 enum ButtonID
 {
 	None,
 	Start,
 	Exit,
+	ToTitle,
+	Retry,
 	Option,
 };
 

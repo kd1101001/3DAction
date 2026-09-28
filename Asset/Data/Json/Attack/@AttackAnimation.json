@@ -20,10 +20,30 @@
 			20,
 			23
 		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo2SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo3SE.wav"
+		],
+		"SEStartFrame": [
+			14,
+			11,
+			17
+		],
+		"AttackSENum": [
+			1,
+			1,
+			1
+		],
 		"HitFrame": [
 			5,
 			10,
 			7
+		],
+		"Damage": [
+			7,
+			7,
+			15
 		],
 		"KnockBackSpeed": [
 			0.2,
@@ -65,14 +85,34 @@
 			45
 		],
 		"HitStartFrame": [
-			20,
+			25,
 			20,
 			40
 		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo2SE.wav",
+			"Asset/Sound/SE/Attack/AttackCombo3SE.wav"
+		],
+		"SEStartFrame": [
+			20,
+			11,
+			20
+		],
+		"AttackSENum": [
+			3,
+			1,
+			1
+		],
 		"HitFrame": [
-			45,
+			40,
 			10,
 			5
+		],
+		"Damage": [
+			5,
+			10,
+			25
 		],
 		"KnockBackSpeed": [
 			0.35,
@@ -110,8 +150,20 @@
 		"HitStartFrame": [
 			85
 		],
+		"AttackSEName": [
+			"Asset/Sound/SE/Attack/SpecialAttackSE.wav"
+		],
+		"SEStartFrame": [
+			0
+		],
+		"AttackSENum": [
+			1
+		],
 		"HitFrame": [
 			5
+		],
+		"Damage": [
+			40
 		],
 		"KnockBackSpeed": [
 			0.35

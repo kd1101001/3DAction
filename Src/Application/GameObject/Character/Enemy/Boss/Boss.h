@@ -3,6 +3,7 @@
 #include "../EnemyBase.h"
 
 class KnockBackBase;
+class Sword;
 
 enum
 {
@@ -29,6 +30,15 @@ public:
 
 	void ClearColorShape();
 
+	void SetSword(const std::shared_ptr<Sword>& sword)
+	{
+		m_wpSword = sword;
+	}
+
+	bool IsFindPlayer()const { return m_isFindPlayer; }
+
+	int GetHP()const { return m_hp; }
+
 private:
 
 	void Attack();
@@ -37,8 +47,8 @@ private:
 	void AttackManager();
 
 	static constexpr float	kAttackFrame = 180.0f;	// 攻撃を発生させる最大フレーム
-	static constexpr float	kRotationAttackDistance = 7.0f;	// 回転攻撃発生距離
-	static constexpr float	kForwardAttackDistance = 20.0f;	// 前方攻撃発生距離
+	static constexpr float	kRotationAttackDistance = 9.0f;	// 回転攻撃発生距離
+	static constexpr float	kForwardAttackDistance = 30.0f;	// 前方攻撃発生距離
 	float					m_attackFrame = 0.0f;		// 攻撃を発生させるためのフレーム
 	float					m_targetDistance = 0.0f;// ターゲットまでの距離
 	int						m_attackCnt = 0;		// 攻撃のカウント
@@ -46,7 +56,7 @@ private:
 
 	// 突進距離用の変数
 	static constexpr float	kDashMinDistance = 5.0f;
-	static constexpr float	kDashMaxDistance = 20.0f;
+	static constexpr float	kDashMaxDistance = 30.0f;
 	Math::Vector3			m_dashStartPos = {};
 	float					m_dashDistance = 0.0f;
 	float					m_baseDepth = 0.0f;
@@ -65,6 +75,8 @@ private:
 
 	std::shared_ptr<KdTexture>		m_spTex = nullptr;
 
+	std::weak_ptr<Sword>			 m_wpSword = {};
+
 	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};
@@ -79,4 +91,7 @@ private:
 
 	// 
 	bool m_isSound = false;
+
+	// プレイヤーを見つけたか
+	bool m_isFindPlayer = false;
 };

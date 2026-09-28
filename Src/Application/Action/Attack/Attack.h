@@ -63,10 +63,11 @@ public:
 	}
 
 	// 攻撃回数（コンボ数）の設定
-	void SetAttackCnt(const int _attackCnt, const int _attackCntMax)
+	void SetAttackCnt(int _attackCnt, int _attackCntMax, int dmg)
 	{
 		m_attackCnt = _attackCnt;
 		m_attackCntMax = _attackCntMax;
+		m_dmg = dmg;
 		m_isHitStop = false;
 	}
 
@@ -100,6 +101,13 @@ public:
 	void SetAttackPath(const std::string& path)
 	{
 		m_attackPath = path;
+	}
+
+	void SetSEStartFrame(const std::string& attackSEName, float frame, int attackSENum)
+	{
+		m_attackSEName = attackSEName;
+		m_SEStartFrame = frame;
+		m_attackSENum = attackSENum;
 	}
 
 	bool IsExpired()const { return m_isExpired; }
@@ -180,4 +188,13 @@ private:
 
 	// 有効期限フラグ
 	bool m_isExpired = false;
+
+	float m_SEStartFrame = 0.0f;
+	bool m_isAttackSE = false;
+	std::string m_attackSEName = "";
+
+	int m_attackSENum = 0;
+	float m_attackSEFrame = 0.0f;
+
+	int m_dmg = 0;
 };

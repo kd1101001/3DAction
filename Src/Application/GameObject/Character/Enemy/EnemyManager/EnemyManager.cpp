@@ -1,7 +1,5 @@
 ﻿#include "EnemyManager.h"
 
-#include <execution>
-
 #include "../EvilSpirit/EvilSpiri.h"
 #include "../Boss/Boss.h"
 
@@ -22,13 +20,10 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
-	Math::Vector3 pos = { -20,0,60 };
-	//SpawnEnemy(pos, 1);
-	SpawnBoss(pos);
+	SpawnEnemy(SpawnData(EnemyType::eEnemy));
+	SpawnBoss();
 
 	m_knockOutNum = 0;
-
-	m_isBossSpawn = false;
 }
 
 void EnemyManager::PreUpdate()
@@ -73,37 +68,15 @@ void EnemyManager::PreUpdate()
 		if (m_waveCnt == wave1)
 		{
 			m_waveCnt = wave2;
-			Math::Vector3 pos = { -65, 0, 10 };
-			SpawnEnemy(pos, 1);
+			SpawnEnemy(SpawnData(EnemyType::eEnemy));
 		}
 		else if (m_waveCnt == wave2)
 		{
 			m_waveCnt = wave3;
-			Math::Vector3 pos = { 35, 0, 0 };
-			SpawnEnemy(pos, 2);
-		}
-		
-		if (m_isBossSpawn)
-		{
-
+			SpawnEnemy(SpawnData(EnemyType::eEnemy));
+			SpawnBoss();
 		}
 	}
-
-	// =================================================================
-	// 
-	// マルチスレッド化
-	// -----------------------------------------------------------------
-	// 
-	// 各敵のボーン計算(重い処理)を複数スレッドで分担して同時に行う
-	//  各敵は自分専用のKdModelWork(データが別々)を持っているので、
-	//  同時に書き換えても他の敵のデータと衝突しない
-	// 
-	// =================================================================
-	//std::for_each(std::execution::par, m_enemyList.begin(), m_enemyList.end(),
-	//	[](std::shared_ptr<EvilSpirit>& enemy)
-	//	{
-	//		enemy->UpdateSkeleton();
-	//	});
 }
 
 void EnemyManager::DrawLitInstanced()
@@ -122,12 +95,22 @@ void EnemyManager::DrawLitInstanced()
 	// ------------------------------------------------------------
 	// モデル種類ごとに1回ずつインスタンシング描画
 	// ------------------------------------------------------------
+
+	// リムライトの有効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
+
 	for (auto& [pModelData, models] : batchModels)
 	{
+		// リムライトの設定
+		KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(1.0f, 0.0f, 0.0f), 2.0f, 0.4f);
+
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			models,
 			batchWorlds[pModelData]);
 	}
+
+	// リムライトを無効化
+	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(false);
 }
 
 void EnemyManager::GenerateDepthMapFromLightInstanced()
@@ -154,69 +137,118 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 	}
 }
 
-void EnemyManager::SpawnEnemy(const Math::Vector3& _pos, const int _hinCnt)
+bool EnemyManager::IsStopGameBGM() const
 {
-	// １スクワッドあたりの人数（リーダーを含む）
-	constexpr int SquadSize = 7;
-	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
-	int m_indexInSquad = 0;
-
-	for (int i = 0;i < 10;++i)
+	if (m_spBoss)
 	{
-		for (int k = 0;k < 20;k++)
+		// プレイヤーを見つけたか？
+		return m_spBoss->IsFindPlayer();
+	}
+	else
+	{
+		return false;
+	}
+}
+
+int EnemyManager::GetBossHP() const
+{
+	if (!m_spBoss) return m_json["Boss"]["HP"];
+
+	return m_spBoss->GetHP();
+}
+
+WaveSpawnData EnemyManager::SpawnData(EnemyType type)
+{
+	// ウェーブカウントの下限・上限の設定
+	m_waveCnt = std::clamp(m_waveCnt, (int)wave1, (int)wave3);
+
+	WaveSpawnData data;
+
+	// 座標の設定
+	data.pos =
+	{
+		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
+	};
+
+	// 召喚数の設定
+	data.spawnNum	= m_json["Enemy"]["SpawnNum"][m_waveCnt];
+	// HPの設定
+	data.hp			= m_json["Enemy"]["HP"];
+
+	// データを取得
+	return data;
+}
+
+void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
+{
+	constexpr int SquadSize = 7;
+	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
+
+	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
+	int indexInSquad = 0;
+
+	int remaining = data.spawnNum;
+	int ring = 0;
+
+	while (remaining > 0)
+	{
+		float radius = kSpacing * (ring + 1);
+
+		// この段(リング)に入る体数を、円周÷間隔で求める
+		int countInRing = (int)(2.0f * DirectX::XM_PI * radius / kSpacing);
+		if (countInRing < 1) countInRing = 1;
+
+		// 残り体数がそれより少なければ、残りの数だけで打ち切る
+		countInRing = std::min(countInRing, remaining);
+
+		for (int n = 0; n < countInRing; ++n)
 		{
-			Math::Vector3 pos = { _pos.x + (float)i,_pos.y,_pos.z - (float)k };
+			float angle = (360.0f / countInRing) * n;
+
+			Math::Vector3 pos = data.pos;
+			pos.x += cosf(DirectX::XMConvertToRadians(angle)) * radius;
+			pos.z += sinf(DirectX::XMConvertToRadians(angle)) * radius;
 
 			m_spModel = std::make_shared<KdModelWork>();
 			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
 
-			auto evilSpirit = std::make_shared<EvilSpirit>();
-			evilSpirit->SetModel(m_spModel);
-			evilSpirit->SetJsonData(m_attackJson, m_json);
-			evilSpirit->Init();
-			evilSpirit->SetPos(pos);
-			evilSpirit->SetHitCnt(_hinCnt);
+			auto spEvilSpirit = std::make_shared<EvilSpirit>();
+			spEvilSpirit->SetModel(m_spModel);
+			spEvilSpirit->SetJsonData(m_attackJson, m_json);
+			spEvilSpirit->Init();
+			spEvilSpirit->SetPos(pos);
+			spEvilSpirit->SetHitPoint(data.hp);
 
 			if (!m_wpPlayer.expired())
 			{
-				evilSpirit->SetTarget(m_wpPlayer.lock());
+				spEvilSpirit->SetTarget(m_wpPlayer.lock());
 			}
 
-			// スクワッド編成
-			if (m_indexInSquad == 0)
+			if (indexInSquad == 0)
 			{
-				spCurrentLeader = evilSpirit;
-				evilSpirit->SetIsLeader(true);
+				spCurrentLeader = spEvilSpirit;
+				spEvilSpirit->SetIsLeader(true);
 			}
 			else
 			{
-				evilSpirit->SetIsLeader(false);
-				evilSpirit->SetLeader(spCurrentLeader);
-
-				// リーダーを中心に散らばる位置を割り当てる
-				float angle = (360.0f / (SquadSize - 1)) * (m_indexInSquad - 1);
-				float radius = 3.5f;
-				Math::Vector3 offset =
-				{
-					cosf(DirectX::XMConvertToRadians(angle)) * radius,
-					0.0f,
-					sinf(DirectX::XMConvertToRadians(angle)) * radius
-				};
+				spEvilSpirit->SetIsLeader(false);
+				spEvilSpirit->SetLeader(spCurrentLeader);
 			}
 
-			m_indexInSquad = (m_indexInSquad + 1) % SquadSize;
+			indexInSquad = (indexInSquad + 1) % SquadSize;
 
-			m_enemyList.push_back(evilSpirit);
-
-			if (m_waveCnt != wave1)
-			{
-				SceneManager::Instance().AddObject(evilSpirit);
-			}
+			m_enemyList.push_back(spEvilSpirit);
+			SceneManager::Instance().AddObject(spEvilSpirit);
 		}
+
+		remaining -= countInRing;
+		++ring;
 	}
 }
 
-void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
+void EnemyManager::SpawnBoss()
 {
 	m_spModel = std::make_shared<KdModelWork>();
 	m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
@@ -225,8 +257,16 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 	m_spBoss->SetModel(m_spModel);
 	m_spBoss->SetJsonData(m_attackJson, m_json);
 	m_spBoss->Init();
-	m_spBoss->SetPos(_pos);
-	m_spBoss->SetHitCnt(5);
+
+	Math::Vector3 pos =
+	{
+		m_json["Boss"]["Pos"]["X"],
+		m_json["Boss"]["Pos"]["Y"],
+		m_json["Boss"]["Pos"]["Z"]
+	};
+
+	m_spBoss->SetPos(pos);
+	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
 
 	if (!m_wpPlayer.expired())
 	{
@@ -235,10 +275,7 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 
 	m_enemyList.push_back(m_spBoss);
 
-	if (m_waveCnt != wave1)
-	{
-		SceneManager::Instance().AddObject(m_spBoss);
-	}
+	SceneManager::Instance().AddObject(m_spBoss);
 
 	Math::Matrix mSwordOffsetWorld =
 		Math::Matrix::CreateScale(2.0f) *
@@ -246,13 +283,14 @@ void EnemyManager::SpawnBoss(const Math::Vector3& _pos)
 		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
 		Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
 
-	auto sword = std::make_shared<Sword>();
-	sword->Init();
-	sword->SetOwner(m_spBoss);
-	sword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
-	SceneManager::Instance().AddObject(sword);
+	m_spSword = std::make_shared<Sword>();
+	m_spSword->Init();
+	m_spSword->SetOwner(m_spBoss);
+	m_spSword->SetTipPos(Math::Vector3(0, 0, 0.7f));
+	m_spSword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
+	SceneManager::Instance().AddObject(m_spSword);
 
-	m_isBossSpawn = true;
+	m_spBoss->SetSword(m_spSword);
 }
 
 void EnemyManager::BuildInstanceBatches(

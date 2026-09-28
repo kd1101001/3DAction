@@ -308,12 +308,15 @@ void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const M
 	//------------------------------------------------
 	if (outlineColor && outlineThickness > 0)
 	{
+		Math::Color col = *outlineColor;
+		col.w = color->w;
+
 		for (int oy = -outlineThickness; oy <= outlineThickness; oy++)
 		{
 			for (int ox = -outlineThickness; ox <= outlineThickness; ox++)
 			{
 				if (ox == 0 && oy == 0) continue;
-				DrawGlyphs({ (float)ox, (float)oy }, outlineColor);
+				DrawGlyphs({ (float)ox, (float)oy }, &col);
 			}
 		}
 	}

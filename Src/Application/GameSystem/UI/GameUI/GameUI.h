@@ -15,14 +15,41 @@ public:
 
 	void SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager);
 
+	void SetFindBossFlg(bool isFindBoss) { m_isFindBoss = isFindBoss; }
+
+	void SetBossHP(int hp) { m_bossHP = hp; }
+
+	void SetPlayerHP(int hp) { m_playerHP = hp; }
+
 private:
+
+	void CreateBossHP();
 
 	// UI管理用のリスト
 	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
 
 	std::shared_ptr<GameFont>m_spGameFont = nullptr;
 
+	std::shared_ptr<BaseUI> m_spBossHP = nullptr;
+	std::shared_ptr<BaseUI> m_spBossHPFrame = nullptr;
+	std::shared_ptr<BaseUI> m_spPlayerHP = nullptr;
+
 	std::weak_ptr<EnemyManager> m_wpEnemyManager = {};
 
+	nlohmann::json m_enemyJson;
+
 	int m_knockOutNum = 0;
+
+	// ボスが出現しているか
+	bool m_isFindBoss = false;
+
+	bool m_isCreateBossUI = false;
+
+	int m_bossHP = 0;
+
+	Math::Vector2 m_bossHPSize = {};
+
+	int m_playerHP = 0;
+	int m_playerHPMax = 0;
+	Math::Vector2 m_playerHPSize = {};
 };

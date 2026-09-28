@@ -30,7 +30,7 @@ void EvilSpirit::Update()
 		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
 		if (!m_isLeader && m_lodTier != LodTier::Near && !m_wpLeader.expired())
 		{
-			FollowLeader();
+			//FollowLeader();
 		}
 		else
 		{

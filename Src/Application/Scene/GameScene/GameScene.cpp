@@ -21,6 +21,7 @@
 
 #include "../../GameSystem/UI/GameUI/GameUI.h"
 #include "../../GameSystem/UI/ResultUI/ResultUI.h"
+#include "../../GameSystem/Button/UIButtonManager.h"
 
 #include "../../GameSystem/Decal/DecalManager.h"
 
@@ -45,7 +46,49 @@ void GameScene::Event()
 	{
 		if (m_spResultUI->IsClear())
 		{
-			SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
+			if (!m_spButtonManager)
+			{
+				m_spTPSCamera->SetRotateByMouse(false);
+
+				m_spButtonManager = std::make_shared<UIButtonManager>();
+				m_spButtonManager->Init();
+				m_spButtonManager->AddButton({ -200,-200 }, "タイトル", ButtonID::ToTitle);
+				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Retry);
+				m_objList.push_back(m_spButtonManager);
+			}
+		}
+	}
+
+	static bool _isFindBoss = false;
+
+	if (m_spEnemyManager)
+	{
+		if (m_spEnemyManager->IsStopGameBGM())
+		{
+			_isFindBoss = true;
+
+			if (!m_wpGameBGM.expired())
+			{
+				m_wpGameBGM.lock()->Stop();
+			}
+		}
+	}
+
+	if (m_spGameUI)
+	{
+		if (_isFindBoss)
+		{
+			m_spGameUI->SetFindBossFlg(true);
+		}
+
+		if (m_spEnemyManager)
+		{
+			m_spGameUI->SetBossHP(m_spEnemyManager->GetBossHP());
+		}
+
+		if (m_spPlayer)
+		{
+			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
 		}
 	}
 }
@@ -65,27 +108,6 @@ void GameScene::Init()
 	m_spTPSCamera = std::make_shared<TPSCamera>();
 	m_spTPSCamera->Init();
 	m_objList.push_back(m_spTPSCamera);
-
-	// =================================================
-	// プレイヤー
-	// =================================================
-	m_spPlayer = std::make_shared<Player>();
-	m_spPlayer->Init();
-	m_objList.push_back(m_spPlayer);
-
-	// =================================================
-	// 刀
-	// =================================================
-	Math::Matrix mSwordOffsetWorld =
-		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(180.0f)) *
-		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
-		Math::Matrix::CreateTranslation(-0.05f, -0.02f, -0.02f);
-
-	auto sword = std::make_shared<Sword>();
-	sword->Init();
-	sword->SetOwner(m_spPlayer);
-	sword->SetParam("Tachi", "J_Bip_R_Hand", mSwordOffsetWorld);
-	m_objList.push_back(sword);
 
 	// =================================================
 	// 空
@@ -109,9 +131,6 @@ void GameScene::Init()
 	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
-	m_spPlayer->SetCamera(m_spTPSCamera);
-	m_spPlayer->SetSword(sword);
-	m_spTPSCamera->SetTarget(m_spPlayer);
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
 	{
 		m_spTPSCamera->RegistHitObject(mapObj);
@@ -120,15 +139,39 @@ void GameScene::Init()
 
 void GameScene::Enter()
 {
-	if (m_spPlayer)
-	{
-		m_spPlayer->Init();
-	}
+	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
 
 	if (m_spTPSCamera)
 	{
 		m_spTPSCamera->Init();
+		m_spTPSCamera->SetRotateByMouse(true);
 	}
+
+	if (m_spGameUI)
+	{
+		m_spGameUI->Init();
+	}
+
+	// =================================================
+	// プレイヤー
+	// =================================================
+	m_spPlayer = std::make_shared<Player>();
+	m_spPlayer->Init();
+	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 90, false);
+	m_objList.push_back(m_spPlayer);
+
+	// =================================================
+	// 刀
+	// =================================================
+	Math::Matrix mSwordOffsetWorld =
+		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(180.0f)) *
+		Math::Matrix::CreateRotationZ(DirectX::XMConvertToRadians(90.0f)) *
+		Math::Matrix::CreateTranslation(-0.05f, -0.02f, -0.02f);
+
+	m_spSword = std::make_shared<Sword>();
+	m_spSword->Init();
+	m_spSword->SetParam("Tachi", "J_Bip_R_Hand", mSwordOffsetWorld);
+	m_objList.push_back(m_spSword);
 
 	// =================================================
 	// 矢管理クラスの生成
@@ -146,15 +189,14 @@ void GameScene::Enter()
 	m_spEnemyManager->Init();
 	m_objList.push_back(m_spEnemyManager);
 
-	for (auto& enemy : m_spEnemyManager->GetEnemyList())
-	{
-		m_objList.push_back(enemy);
-	}
-
 	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
 	m_spGameUI->SetEnemyManager(m_spEnemyManager);
+	m_spPlayer->SetCamera(m_spTPSCamera);
+	m_spPlayer->SetSword(m_spSword);
+	m_spSword->SetOwner(m_spPlayer);
+	m_spTPSCamera->SetTarget(m_spPlayer);
 }
 
 void GameScene::Exit()
@@ -181,6 +223,24 @@ void GameScene::Exit()
 		m_spArrowManager->Clear();
 		m_spArrowManager->SetExpired(true);
 		m_spArrowManager = nullptr;
+	}
+
+	if (m_spButtonManager)
+	{
+		m_spButtonManager->SetExpired(true);
+		m_spButtonManager = nullptr;
+	}
+
+	if (m_spPlayer)
+	{
+		m_spPlayer->SetExpired(true);
+		m_spPlayer = nullptr;
+	}
+
+	if (m_spSword)
+	{
+		m_spSword->SetExpired(true);
+		m_spSword = nullptr;
 	}
 
 	KdEffekseerManager::GetInstance().Reset();

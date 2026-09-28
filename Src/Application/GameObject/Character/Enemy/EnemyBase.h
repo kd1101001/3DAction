@@ -15,7 +15,7 @@ public:
 	virtual void PreUpdate()	override;
 	virtual void Update()		override;
 	virtual void PostUpdate()	override;
-	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType) override;
+	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
 	virtual void SetPos(const Math::Vector3& _pos)override { m_pos = _pos; }
 	virtual void Clear() {}
 
@@ -30,7 +30,7 @@ public:
 		m_spModel = _spModel;
 	}
 
-	void SetHitCnt(const int _hitCnt) { m_hitCntMax = _hitCnt; }
+	void SetHitPoint(int hitPoint) { m_hp = hitPoint; }
 
 	// プレイヤーとの距離からLOD(更新頻度)を決定する
 	void UpdateLod(const float _distSqFromPlayer, const int _frameCount);
@@ -117,10 +117,13 @@ protected:
 	// 倒れているか
 	bool m_isKnockDown = false;
 
+	static constexpr float kMaxDeadFrame = 150.0f;
+	float m_deadFrame = 0.0f;
+
 	// ヒットカウント
-	int m_hitCnt = 0;
+	int m_hp = 0;
 	// ヒットカウント設定
-	int m_hitCntMax = 0;
+	int m_hpMax = 0;
 	// 生存フラグ
 	bool m_isAlive = false;
 

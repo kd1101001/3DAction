@@ -24,7 +24,17 @@ void SceneManager::PreUpdate()
 	{
 		if (m_spTransition->IsSceneChange())
 		{
-			ChangeScene();
+			if (m_isRetryPending)
+			{
+				// リトライ
+				m_currentScene->Exit();
+				m_currentScene->Enter();
+				m_isRetryPending = false;
+			}
+			else if (m_currentSceneType != m_nextSceneType)
+			{
+				ChangeScene();
+			}
 		}
 
 		if (m_spTransition->IsExpired())
@@ -84,6 +94,16 @@ void SceneManager::DrawSprite()
 void SceneManager::DrawDebug()
 {
 	m_currentScene->DrawDebug();
+}
+
+void SceneManager::RetryGameScene()
+{
+	if (m_currentSceneType != SceneType::Game) return;
+	if (m_spTransition) return;		// 既に遷移演出中なら二重に開始しない
+
+	m_spTransition = std::make_shared<Transition>();
+	m_spTransition->Init();
+	m_isRetryPending = true;
 }
 
 const std::list<std::shared_ptr<KdGameObject>>& SceneManager::GetObjList()

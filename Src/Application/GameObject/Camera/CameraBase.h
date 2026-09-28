@@ -57,4 +57,7 @@ protected:
 
 	// カメラ回転用マウス座標の差分
 	POINT										m_FixMousePos{};
+
+	// マウスを固定にする
+	bool										m_isRoteByMouse = true;
 };

@@ -31,6 +31,13 @@ public:
 		float			DissolveEdgeRange = 0.03f;	// 0 ～ 1
 
 		Math::Vector3	DissolveEmissive = { 0.0f, 1.0f, 1.0f };
+
+		// リムライト関連
+		int				RimEnable = 0;					// 有効フラグ
+		Math::Vector3	RimColor = { 1.0f,1.0f,1.0f };	// 縁取りの色
+		float			RimPower = 2.0f;				// 輪郭の鋭さ
+		float			RimIntensity = 1.0f;			// 強さ
+		float			_blank[2] = {};
 	};
 
 	// 定数バッファ(メッシュ単位更新)
@@ -102,6 +109,26 @@ public:
 		{
 			cbObj.DissolveEmissive = *edgeColor;
 		}
+
+		m_dirtyCBObj = true;
+	}
+
+	void SetRimLightEnable(bool enable)
+	{
+		auto& cbObj = m_cb0_Obj.Work();
+
+		cbObj.RimEnable = enable;
+
+		m_dirtyCBObj = true;
+	}
+
+	void SetRimLight(const Math::Vector3& color, float power = 2.0f, float intensity = 1.0f)
+	{
+		auto& cbObj = m_cb0_Obj.Work();
+
+		cbObj.RimColor = color;
+		cbObj.RimPower = power;
+		cbObj.RimIntensity = intensity;
 
 		m_dirtyCBObj = true;
 	}

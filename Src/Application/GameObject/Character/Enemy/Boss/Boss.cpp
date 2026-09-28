@@ -10,6 +10,8 @@
 
 #include "../../../../../Framework/Shader/ColorShapeManager.h"
 
+#include "../../../Weapon/Sword/Sword.h"
+
 #include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
@@ -84,6 +86,11 @@ void Boss::Update()
 
 				// アニメーションの再生
 				PlayAnimation("Idle", true, 5);
+			}
+
+			if (!m_wpSword.expired())
+			{
+				m_wpSword.lock()->AddTrailPoint();
 			}
 		}
 		else
@@ -273,7 +280,7 @@ void Boss::ChaseTarget()
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		m_targetDistance = targetDistance.Length();
-		const float SearchMaxDistance = 20.0f;
+		const float SearchMaxDistance = kDashMaxDistance;
 
 		if (targetDistance.Length() < SearchMaxDistance)
 		{
@@ -326,10 +333,10 @@ void Boss::ChaseTarget()
 		if (isShouldMove)
 		{
 			m_isMove = true;
+			m_isFindPlayer = true;
 
 			if (!m_isSound)
 			{
-				KdAudioManager::Instance().StopAllSound();
 				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
 				m_isSound = true;
 			}
@@ -407,7 +414,7 @@ void Boss::CheckEnemyAhead()
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
-		if (obj.get() == this) continue;
+		if (!(obj->GetHitType() & KdCollider::Type::TypePlayer)) continue;
 
 		Math::Vector3 toObj = obj->GetPos() - m_pos;
 		float dist = toObj.Length();
@@ -464,28 +471,38 @@ void Boss::Attack()
 	atkEfkPos.y += 1.0f;
 	atkEfkPos += m_mWorld.Forward() * 2.0f;
 
-	if (m_animator.GetTime() >= 10 && m_animator.GetTime() < 11)
+	if (m_animator.GetTime() >= 10)
 	{
-		if (!m_isAttackEfk)
+		if (m_animator.GetTime() < 11)
 		{
-			m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
-			(
-				"Attack/BossAttack/Attack/BossAttack.efkefc",
-				atkEfkPos
-			);
+			if (!m_isAttackEfk)
+			{
+				m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
+				(
+					"Attack/BossAttack/Attack/BossAttack.efkefc",
+					atkEfkPos
+				);
 
-			m_isAttackEfk = true;
+				m_isAttackEfk = true;
+			}
+
+			m_spTex = std::make_shared<KdTexture>();
+			m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+			Math::Vector3 decalPos = m_pos;
+			decalPos += m_mWorld.Forward() * 1.5f;
+			DecalManager::Instance().AddDecal(decalPos, m_spTex, 5.0f);
 		}
 
-		m_spTex = std::make_shared<KdTexture>();
-		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
-		DecalManager::Instance().AddDecal(m_pos, m_spTex, 5.0f);
+		if (m_animator.GetTime() < 20)
+		{
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
+		}
 	}
 
 	if (!m_wpAttackEfk.expired())
 	{
 		Math::Matrix mWorld =
-			m_rotYMat *
+			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(atkEfkPos);
 		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
@@ -518,6 +535,9 @@ void Boss::ForwardAttack()
 
 		m_isAtkBumpEfk = false;
 	}
+
+	Math::Vector3 forwardAtkPos = m_pos;
+	forwardAtkPos.y += 1.0f;
 
 	m_forwardAttackElapsed += Application::Instance().GetDeltaTime() * 24.0f;
 
@@ -565,6 +585,8 @@ void Boss::ForwardAttack()
 
 		// 速度を積み上げるのではなく、進行割合から絶対位置を直接計算する
 		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
+
+		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(60);
 	}
 	else
 	{
@@ -575,7 +597,7 @@ void Boss::ForwardAttack()
 	{
 		Math::Matrix mWorld =
 			Math::Matrix::CreateScale(0.2f) *
-			Math::Matrix::CreateTranslation(m_pos);
+			Math::Matrix::CreateTranslation(forwardAtkPos);
 		m_wpForwardAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
 	if (!m_wpForwardAttackBumpEfk.expired())
@@ -636,11 +658,18 @@ void Boss::RotationAttack()
 
 	ColorShapeManager::Instance().SetSphereRadius(m_colorShapeID, radius);
 
-	if (m_animator.GetTime() >= 20 && m_animator.GetTime() < 21)
+	if (m_animator.GetTime() >= 20)
 	{
-		m_spTex = std::make_shared<KdTexture>();
-		m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
-		DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
+		if (m_animator.GetTime() < 21)
+		{
+			m_spTex = std::make_shared<KdTexture>();
+			m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
+			DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
+		}
+		if (m_animator.GetTime() < 40)
+		{
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
+		}
 	}
 }
 
@@ -669,7 +698,10 @@ void Boss::AttackManager()
 	// 回転攻撃
 	if (m_targetDistance < kRotationAttackDistance)
 	{
-		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		if (!m_isKnockDown)
+		{
+			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		}
 
 		if (m_attackFrame > kAttackFrame)
 		{
@@ -683,7 +715,10 @@ void Boss::AttackManager()
 	// 前方攻撃
 	if (m_targetDistance < kForwardAttackDistance)
 	{
-		m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		if (!m_isKnockDown)
+		{
+			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+		}
 
 		if (m_attackFrame > kAttackFrame)
 		{

@@ -31,7 +31,7 @@ public:
 		m_wpSword = _sword;
 	}
 
-	void SetParam(const Math::Vector3& _pos, const Math::Vector3& _rote);
+	void SetParam(const Math::Vector3& _pos, float angle, bool isTitle);
 
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
@@ -51,6 +51,8 @@ public:
 	bool GetAttack()const;
 
 	bool IsSpecialAttack()const { return m_isSpecialAttack; }
+
+	int GetHP()const { return m_hp; }
 
 private:
 
@@ -81,6 +83,8 @@ private:
 	void CheckEnemyAhead();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
+
+	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};
 
 	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};	// 周囲のBumpオブジェクト検索結果の使い回し用バッファ
 	std::weak_ptr<TPSCamera> m_wpCamera;
@@ -142,6 +146,7 @@ private:
 
 	// 攻撃パスのjson
 	nlohmann::json m_atkJson = {};
+	nlohmann::json m_json = {};
 	// 攻撃の回数
 	int m_attackCnt = 0;
 	// 攻撃の回数最大値
@@ -154,4 +159,8 @@ private:
 	float m_gravity = 0.0f;
 
 	bool m_isTitle = false;
+
+	bool m_isRunSE = false;
+
+	int m_hp = 0;
 };

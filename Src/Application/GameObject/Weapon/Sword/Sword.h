@@ -19,7 +19,17 @@ public:
 	void SetOwner(const std::shared_ptr<AnimationObject>& owner);
 	void SetParam(const std::string& modelName, const std::string& handBonName, const Math::Matrix& mOffsetWorld);
 
-	Math::Vector3 GetTipPos() const;
+	void SetTipPos(const Math::Vector3& tipPos)
+	{
+		m_tipPos = tipPos;
+	}
+
+	Math::Vector3 GetTipPos() const
+	{
+		// 柄頭(原点)から剣先方向にオフセットした位置をワールド座標へ変換
+		// ※どのローカル軸が刃の伸びる方向かはモデル依存のため要確認（下記は仮）
+		return Math::Vector3::Transform(m_tipPos, m_mWorld);
+	}
 	Math::Vector3 GetRootPos()const;
 
 	// 攻撃中だけ呼ぶ(Attack::PostUpdate()から)
@@ -32,6 +42,8 @@ private:
 
 	// プレイヤーの右腕のボーン名
 	std::string		m_handBoneName = "";
+
+	Math::Vector3 m_tipPos = { 0.0f, 0.0f, 1.1f };
 
 	// 
 	Math::Matrix	m_mOffsetWorld = Math::Matrix::Identity;

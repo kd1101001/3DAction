@@ -19,6 +19,8 @@ void Attack::Init()
 	m_isExpired = false;
 
 	m_hitCntCache = -1;
+
+	m_isAttackSE = false;
 }
 
 void Attack::Update()
@@ -93,6 +95,26 @@ void Attack::Update()
 
 	// 攻撃開始からの経過フレームを加算
 	m_elapsedFrame += (Application::Instance().GetDeltaTime() * 60);
+
+	if (m_attackSEFrame > 0.0f)
+	{
+		m_attackSEFrame -= Application::Instance().GetDeltaTime() * 60;
+		m_isAttackSE = false;
+	}
+
+	if (m_elapsedFrame >= m_SEStartFrame)
+	{
+		if (!m_isAttackSE)
+		{
+			if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
+			{
+				KdAudioManager::Instance().Play(m_attackSEName);
+				m_isAttackSE = true;
+				--m_attackSENum;
+				m_attackSEFrame = 12;
+			}
+		}
+	}
 
 	//bool isLastAttack = false;
 	//if (m_type == heavy)
@@ -237,7 +259,7 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 
 	// Playerの「今の」m_attackCntを見に行かず、
 	// このAttack自身が生成された時点の値をそのまま渡す
-	obj->OnHit(knockBackDir, isLastCombo, (int)m_type);
+	obj->OnHit(knockBackDir, isLastCombo, (int)m_type, m_dmg);
 
 	// ヒット済みとして記録
 	m_hitObjects.insert(obj.get());
