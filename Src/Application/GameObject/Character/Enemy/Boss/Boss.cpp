@@ -214,12 +214,13 @@ void Boss::PostUpdate()
 	// このフレームで押している敵がいたかどうかをリセットしてから判定する
 	m_isPushingEnemy = false;
 
-	std::list<KdCollider::CollisionResult> singleRet;
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
+
+		std::list<KdCollider::CollisionResult> singleRet;
 
 		if (obj->Intersects(sphere, &singleRet))
 		{
@@ -227,7 +228,7 @@ void Boss::PostUpdate()
 			{
 				if (ret.m_overlapDistance < 0.01f) continue;
 
-				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
+				// 自分ではなく、相手(敵)を押しのける
 				PushOther(obj, ret);
 
 				// 押しているフラグを立てる
@@ -391,7 +392,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	const float resolveRaito = 0.2f;
+	const float resolveRaito = 0.8f;
 
 	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
 	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
@@ -496,6 +497,7 @@ void Boss::Attack()
 		if (m_animator.GetTime() < 20)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(40);
 		}
 	}
 
@@ -587,6 +589,7 @@ void Boss::ForwardAttack()
 		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
 
 		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(60);
+		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(60);
 	}
 	else
 	{
@@ -669,6 +672,7 @@ void Boss::RotationAttack()
 		if (m_animator.GetTime() < 40)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(50);
 		}
 	}
 }

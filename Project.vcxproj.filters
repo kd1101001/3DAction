@@ -867,5 +867,8 @@
     <FxCompile Include="Src\Application\GameObject\Weapon\Arrow\Shader\Arrow_CS.hlsl">
       <Filter>Src\Application\GameObject\Weapon\Arrow\Shader</Filter>
     </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_ChromaticAberration.hlsl">
+      <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

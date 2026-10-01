@@ -41,7 +41,6 @@ void GameUI::Init()
 	m_uiList.push_back(m_spPlayerHP);
 
 	m_isCreateBossUI = false;
-	CreateBossHP();
 }
 
 void GameUI::PreUpdate()

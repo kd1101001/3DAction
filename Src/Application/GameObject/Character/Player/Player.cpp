@@ -218,18 +218,19 @@ void Player::PostUpdate()
 	// このフレームで押している敵がいたかどうかをリセットしてから判定する
 	m_isPushingEnemy = false;
 
-	std::list<KdCollider::CollisionResult> singleRet;
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
 
+		std::list<KdCollider::CollisionResult> singleRet;
+
 		if (obj->Intersects(sphere, &singleRet))
 		{
 			for (auto& ret : singleRet)
 			{
-				if (!obj->IsPush()) continue;
+				//if (!obj->IsPush()) continue;
 				if (ret.m_overlapDistance < 0.01f) continue;
 
 				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
@@ -773,7 +774,7 @@ void Player::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider:
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	const float resolveRaito = 0.2f;
+	const float resolveRaito = 0.8f;
 
 	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
 	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす

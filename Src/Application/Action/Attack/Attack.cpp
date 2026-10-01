@@ -274,18 +274,21 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 		{
 			m_wpCamera.lock()->TriggerShake(10.0f);
 			Application::Instance().StartHitStop(0.1f);
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(75);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(90);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(90, 0.15f);
 			return;
 		}
 		if (isLastCombo)
 		{
 			m_wpCamera.lock()->TriggerShake(1.5f);
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(10);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(20);
 		}
 		else
 		{
 			m_wpCamera.lock()->TriggerShake(0.6f);
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(5);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(10);
 		}
 	}
 }
