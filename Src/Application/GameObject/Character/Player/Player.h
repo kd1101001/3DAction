@@ -18,6 +18,7 @@ public:
 	void DrawLit()						override;
 	void GenerateDepthMapFromLight()	override;
 	void DrawDebug()					override;
+	void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
 
 	void Control();
 
@@ -163,4 +164,6 @@ private:
 	bool m_isRunSE = false;
 
 	int m_hp = 0;
+
+	bool m_isHitSmall = false;
 };

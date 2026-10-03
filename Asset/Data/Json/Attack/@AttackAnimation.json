@@ -1,9 +1,10 @@
 {
 	"Light": {
 		"Path": [
-			"LightAttackCombo1",
-			"LightAttackCombo2",
-			"LightAttackCombo3"
+			"LightAttackCombo01",
+			"LightAttackCombo02",
+			"LightAttackCombo03",
+			"LightAttackCombo04"
 		],
 		"StartFrame": [
 			2,
@@ -70,9 +71,9 @@
 	},
 	"Heavy": {
 		"Path": [
-			"HeavyAttackCombo1",
-			"HeavyAttackCombo2",
-			"HeavyAttackCombo3"
+			"HeavyAttackCombo01",
+			"HeavyAttackCombo02",
+			"HeavyAttackCombo03"
 		],
 		"StartFrame": [
 			2,

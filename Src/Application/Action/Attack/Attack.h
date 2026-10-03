@@ -25,6 +25,7 @@ public:
 		sphere,
 		box
 	};
+
 	void SetType(const AttackType _type) { m_type = _type; }
 	AttackType GetType()const { return m_type; }
 
@@ -110,6 +111,16 @@ public:
 		m_attackSENum = attackSENum;
 	}
 
+	void SetTarget(const std::shared_ptr<KdGameObject>& target)
+	{
+		m_wpSpecificTarget = target;
+	}
+
+	void SetHitType(const KdCollider::Type hitType)
+	{
+		m_hitType = hitType;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
 
 private:
@@ -134,6 +145,9 @@ private:
 	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
 	std::weak_ptr<KdEffekseerObject> m_wpHeavyAttackGroundEffect;
 
+	// 指定されていればそのターゲットにのみ攻撃する
+	std::weak_ptr<KdGameObject> m_wpSpecificTarget;
+
 	// エフェクトのパス
 	std::string m_effectPath = "";
 	std::string m_attackPath = "";
@@ -157,6 +171,8 @@ private:
 
 	// 通常はボックス
 	ColliderType m_colliderType = box;
+
+	KdCollider::Type m_hitType = KdCollider::TypeDamage;
 
 	// 半径の設定
 	float m_radius = 1.0f;

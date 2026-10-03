@@ -4,6 +4,7 @@
 
 class KnockBackBase;
 class Sword;
+class Attack;
 
 enum
 {
@@ -23,6 +24,7 @@ public:
 	void Update()		override;
 	void PostUpdate()	override;
 	void Clear()		override;
+	void DrawDebug()	override;
 
 	void ChaseTarget();
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
@@ -41,7 +43,7 @@ public:
 
 private:
 
-	void Attack();
+	void AttackAction();
 	void ForwardAttack();
 	void RotationAttack();
 	void AttackManager();
@@ -73,7 +75,9 @@ private:
 	bool m_isPushingEnemy = false;
 	bool m_isPlayerAhead = false;
 
-	std::shared_ptr<KdTexture>		m_spTex = nullptr;
+	std::shared_ptr<KdTexture>		 m_spTex = nullptr;
+
+	std::shared_ptr<Attack>			 m_spAttack = nullptr;
 
 	std::weak_ptr<Sword>			 m_wpSword = {};
 

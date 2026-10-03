@@ -23,6 +23,8 @@ public:
 
 private:
 
+	void Release();
+
 	void CreateBossHP();
 
 	// UI管理用のリスト

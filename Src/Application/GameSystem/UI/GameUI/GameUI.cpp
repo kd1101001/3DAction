@@ -143,6 +143,21 @@ void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager)
 	m_wpEnemyManager = _enemyManager;
 }
 
+void GameUI::Release()
+{
+	if (m_spBossHP)
+	{
+		m_spBossHP->SetExpired(true);
+		m_spBossHP = nullptr;
+	}
+
+	if (m_spBossHPFrame)
+	{
+		m_spBossHPFrame->SetExpired(true);
+		m_spBossHPFrame = nullptr;
+	}
+}
+
 void GameUI::CreateBossHP()
 {
 	m_spBossHPFrame = std::make_shared<BaseUI>();

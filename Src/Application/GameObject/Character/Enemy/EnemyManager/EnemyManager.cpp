@@ -21,6 +21,7 @@ void EnemyManager::Init()
 	m_waveCnt = wave1;
 
 	SpawnEnemy(SpawnData(EnemyType::eEnemy));
+	SpawnBoss();
 
 	m_knockOutNum = 0;
 }

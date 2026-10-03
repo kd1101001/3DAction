@@ -162,7 +162,7 @@ void Attack::DrawDebug()
 	// 早期リターン
 	if (!m_pDebugWire)return;
 
-	//m_pDebugWire->Draw();
+	m_pDebugWire->Draw();
 }
 
 void Attack::SphereCheck()
@@ -173,7 +173,7 @@ void Attack::SphereCheck()
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
 	sphere.m_sphere.Radius = m_radius;
-	sphere.m_type = KdCollider::TypeDamage;
+	sphere.m_type = m_hitType;
 
 	// ====================================================
 	// デバッグワイヤー表示処理
@@ -183,15 +183,27 @@ void Attack::SphereCheck()
 	// ====================================================
 	// 全オブジェクトとの当たり判定
 	// ====================================================
-	for (auto& obj : SceneManager::Instance().GetDamageObjList())
+	if (auto spTarget = m_wpSpecificTarget.lock())
 	{
-		// 既にこの振りでヒット済みならスキップ(多重ヒット防止)
-		if (m_hitObjects.count(obj.get()) > 0) continue;
-
-		// 当たり判定
-		if (obj->Intersects(sphere, nullptr))
+		// 対象が指定されていれば、その1体だけを判定する
+		if (m_hitObjects.count(spTarget.get()) == 0)
 		{
-			OnHit(obj);
+			if (spTarget->Intersects(sphere, nullptr))
+			{
+				OnHit(spTarget);
+			}
+		}
+	}
+	else
+	{
+		// 従来通り、敵のリストから探す
+		for (auto& obj : SceneManager::Instance().GetDamageObjList())
+		{
+			if (m_hitObjects.count(obj.get()) > 0) continue;
+			if (obj->Intersects(sphere, nullptr))
+			{
+				OnHit(obj);
+			}
 		}
 	}
 }
@@ -205,7 +217,7 @@ void Attack::BoxCheck()
 	m_offsetPos = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
 	m_offsetPos.y += m_boxSize.y;
 	m_mBoxWorld = m_mPlayerWorld;
-	box = KdCollider::BoxInfo(KdCollider::TypeDamage, m_mBoxWorld, m_offsetPos, m_boxSize, true);
+	box = KdCollider::BoxInfo(m_hitType, m_mBoxWorld, m_offsetPos, m_boxSize, true);
 
 	// ====================================================
 	// デバッグワイヤー表示処理
@@ -215,20 +227,37 @@ void Attack::BoxCheck()
 	// ====================================================
 	// 全オブジェクトとの当たり判定
 	// ====================================================
-	for (auto& obj : SceneManager::Instance().GetDamageObjList())
+	if (auto spTarget = m_wpSpecificTarget.lock())
 	{
-		// 既にこの振りでヒット済みならスキップ(多重ヒット防止)
-		if (m_hitObjects.count(obj.get()) > 0) continue;
-
-		// 当たり判定
-		if (obj->Intersects(box, nullptr))
+		// 対象が指定されていれば、その1体だけを判定する
+		if (m_hitObjects.count(spTarget.get()) == 0)
 		{
-			OnHit(obj);
-
-			// ヒットストップしてない
-			if (!m_isHitStop)
+			if (spTarget->Intersects(box, nullptr))
 			{
-				m_isHitStop = true;
+				OnHit(spTarget);
+
+				if (!m_isHitStop)
+				{
+					m_isHitStop = true;
+				}
+			}
+		}
+	}
+	else
+	{
+		// 従来通り、敵のリストから探す
+		for (auto& obj : SceneManager::Instance().GetDamageObjList())
+		{
+			if (m_hitObjects.count(obj.get()) > 0) continue;
+
+			if (obj->Intersects(box, nullptr))
+			{
+				OnHit(obj);
+
+				if (!m_isHitStop)
+				{
+					m_isHitStop = true;
+				}
 			}
 		}
 	}

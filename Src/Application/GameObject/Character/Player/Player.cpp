@@ -28,7 +28,7 @@ void Player::Init()
 	m_hp = m_json["HP"];
 
 	// 敵から「衝突対象」として検出されるようにする
-	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer;
+	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer | KdCollider::Type::TypePlayerDamage;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 }
@@ -86,6 +86,15 @@ void Player::Update()
 					PlayAnimation("Idle", true, 5);
 				}
 			}
+		}
+	}
+
+	if (m_isHitSmall)
+	{
+		if (m_animator.IsAnimationEnd())
+		{
+			m_isHitSmall = false;
+			PlayAnimation("Idle", true, 5);
 		}
 	}
 
@@ -304,12 +313,31 @@ void Player::DrawDebug()
 	m_spAttack->DrawDebug();
 }
 
+void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
+{
+	if (m_hp <= 0) return;
+
+	m_hp -= dmg;
+
+	if (m_hp < 0)
+	{
+		m_hp = 0;
+	}
+
+	if (!m_isAttack && !m_isHitSmall)
+	{
+		PlayAnimation("Hit", false, 1);
+		m_isHitSmall = true;
+		m_isMove = false;
+	}
+}
+
 void Player::Control()
 {
 	// 移動キー入力の初期化
 	m_isMoveKey = false;
 
-	if (!m_isAttack)
+	if (!m_isAttack && !m_isHitSmall)
 	{
 		// 回転行列（Y軸）
 		Math::Matrix camRotYMat;
@@ -486,7 +514,7 @@ void Player::AttackControl()
 	{
 		if (!m_isKey)
 		{
-			if (!m_isAttack && !m_isSpecialAttack)
+			if (!m_isAttack && !m_isSpecialAttack && !m_isHitSmall)
 			{
 				if (m_attackCoolTime <= 0)
 				{
@@ -526,7 +554,7 @@ void Player::AttackControl()
 	{
 		if (!m_isKey)
 		{
-			if (!m_isAttack && !m_isSpecialAttack)
+			if (!m_isAttack && !m_isSpecialAttack && !m_isHitSmall)
 			{
 				if (m_attackCoolTime <= 0)
 				{
@@ -570,7 +598,7 @@ void Player::AttackControl()
 	{
 		if (!m_isKey)
 		{
-			if (!m_isAttack)
+			if (!m_isAttack && !m_isHitSmall)
 			{
 				if (m_attackCoolTime <= 0)
 				{
