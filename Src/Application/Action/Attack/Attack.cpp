@@ -96,22 +96,45 @@ void Attack::Update()
 	// 攻撃開始からの経過フレームを加算
 	m_elapsedFrame += (Application::Instance().GetDeltaTime() * 60);
 
-	if (m_attackSEFrame > 0.0f)
+	if (!m_hitWindows.empty())
 	{
-		m_attackSEFrame -= Application::Instance().GetDeltaTime() * 60;
-		m_isAttackSE = false;
-	}
-
-	if (m_elapsedFrame >= m_SEStartFrame)
-	{
-		if (!m_isAttackSE)
+		// 複数ヒット区間モード：区間ごとにSEを1回ずつ鳴らす
+		if (m_nextWindowSEIndex < (int)m_hitWindows.size())
 		{
-			if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
+			const HitWindow& window = m_hitWindows[m_nextWindowSEIndex];
+			float seFrame = (window.seFrame >= 0.0f) ? window.seFrame : window.startFrame;
+			const std::string& seName = !window.seName.empty() ? window.seName : m_attackSEName;
+
+			if (m_elapsedFrame >= seFrame)
 			{
-				KdAudioManager::Instance().Play(m_attackSEName);
-				m_isAttackSE = true;
-				--m_attackSENum;
-				m_attackSEFrame = 12;
+				if (!seName.empty())
+				{
+					KdAudioManager::Instance().Play(seName);
+				}
+				++m_nextWindowSEIndex;
+			}
+		}
+	}
+	else
+	{
+		// 単発モード：既存の回数方式のSE再生(今のコードをそのままここへ)
+		if (m_attackSEFrame > 0.0f)
+		{
+			m_attackSEFrame -= Application::Instance().GetDeltaTime() * 60;
+			m_isAttackSE = false;
+		}
+
+		if (m_elapsedFrame >= m_SEStartFrame)
+		{
+			if (!m_isAttackSE)
+			{
+				if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
+				{
+					KdAudioManager::Instance().Play(m_attackSEName);
+					m_isAttackSE = true;
+					--m_attackSENum;
+					m_attackSEFrame = 12;
+				}
 			}
 		}
 	}
@@ -141,11 +164,44 @@ void Attack::Update()
 
 void Attack::PostUpdate()
 {
-	// HitStartFrameに達するまでは判定を出さない
-	if (m_elapsedFrame < m_hitStartFrame) return;
+	if (!m_hitWindows.empty())
+	{
+		// ====================================================
+		// 複数ヒット区間モード(乱撃など)
+		// ====================================================
+		int currentWindowIndex = -1;
 
-	// HitStartFrame ～ HitStartFrame + HitFrame の間だけ判定を出す
-	if (m_elapsedFrame >= m_hitStartFrame + m_hitFrame) return;
+		for (size_t i = 0; i < m_hitWindows.size(); ++i)
+		{
+			const HitWindow& window = m_hitWindows[i];
+
+			if (m_elapsedFrame >= window.startFrame &&
+				m_elapsedFrame < window.startFrame + window.hitFrame)
+			{
+				currentWindowIndex = (int)i;
+				break;
+			}
+		}
+
+		// どの区間にも属していなければ、判定を出さない
+		if (currentWindowIndex < 0) return;
+
+		// 区間が切り替わったら、ヒット済み記録をリセットする
+		// (同じ相手でも、新しい区間ではもう一度ヒットできるようにするため)
+		if (currentWindowIndex != m_lastWindowIndex)
+		{
+			m_hitObjects.clear();
+			m_lastWindowIndex = currentWindowIndex;
+		}
+	}
+	else
+	{
+		// ====================================================
+		// 単発ヒットモード(既存通り)
+		// ====================================================
+		if (m_elapsedFrame < m_hitStartFrame) return;
+		if (m_elapsedFrame >= m_hitStartFrame + m_hitFrame) return;
+	}
 
 	if (m_colliderType == ColliderType::sphere)
 	{
@@ -280,7 +336,18 @@ void Attack::BoxCheck()
 void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 {
 	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
-	bool isLastCombo = (m_attackCnt >= m_attackCntMax);
+	// 通常コンボ：m_attackCntで判定
+	// 乱撃：複数ヒット区間の、最後の区間にいるかどうかで判定
+	bool isLastCombo = false;
+
+	if (!m_hitWindows.empty())
+	{
+		isLastCombo = (m_lastWindowIndex == (int)m_hitWindows.size() - 1);
+	}
+	else
+	{
+		isLastCombo = (m_attackCnt >= m_attackCntMax);
+	}
 
 	// 先に分散方向を計算してから、OnHit()に直接渡す
 	Math::Vector3 knockBackDir = obj->GetPos() - m_playerPos;

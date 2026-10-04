@@ -9,7 +9,7 @@ public:
 	virtual ~AnimationObject() override {}
 
 	// アニメーションを再生（アニメーション名）
-	void PlayAnimation(const std::string& animName, bool isLoop = false, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f);
+	void PlayAnimation(const std::string& animName, bool isLoop = false, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f, bool isForce = false);
 
 	// モデルデータを取得
 	const std::shared_ptr<KdModelWork>& GetModel()const { return m_spModel; }

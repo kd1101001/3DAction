@@ -55,6 +55,9 @@ public:
 
 	int GetHP()const { return m_hp; }
 
+	// デバッグウィンドウから直接編集できるよう、参照を返す
+	nlohmann::json& WorkAttackJson() { return m_atkJson; }
+
 private:
 
 	void AttackControl();
@@ -148,10 +151,6 @@ private:
 	// 攻撃パスのjson
 	nlohmann::json m_atkJson = {};
 	nlohmann::json m_json = {};
-	// 攻撃の回数
-	int m_attackCnt = 0;
-	// 攻撃の回数最大値
-	const int m_AttackCntMax = 2;
 
 	// キーフラグ
 	bool m_isKey = false;
@@ -166,4 +165,49 @@ private:
 	int m_hp = 0;
 
 	bool m_isHitSmall = false;
+
+	// コンボの分岐(Branch1=左左左/右左左 側、Branch2=左右右/右右右 側)
+	enum class ComboBranch { None, Branch1, Branch2 };
+	ComboBranch m_comboBranch = ComboBranch::None;
+
+	// 攻撃の回数
+	int m_attackCnt = 0;
+	// 攻撃回数の最大値
+	int m_attackCntMax = 0;
+
+	// 乱撃関連
+	bool m_isFlurry = false;              // 浮かせ後、乱撃シーケンス中かどうか
+	int  m_flurryCnt = 0;                 // Qキーで乱撃アニメを再生した回数
+	static constexpr int m_FlurryCntMax = 3;   // 乱撃アニメの最大再生回数(浮かせ除く)
+
+	float m_cancelableFrame = -1.0f;   // 現在再生中の攻撃で、次へ切り替え可能になるフレーム
+
+	// 現在の攻撃タイプ・分岐に応じたJSONノードを取得する
+	const nlohmann::json& GetComboJson() const;
+
+	// 入力処理の分割(通常コンボ/乱撃)
+	void HandleComboInput(int type, bool pressedLeft);
+	void HandleFlurryInput();
+
+	// 乱撃(FlurryAttack)の再生
+	void UpdateFlurryAnimation();
+
+	// 攻撃ごとの移動(JSONで設定)
+	enum class AttackMoveEase { Linear, InSine, OutSine, InOutSine, OutBounce };
+
+	float          m_attackElapsedFrame = 0.0f;   // 現在の攻撃(段)が始まってからの経過フレーム
+	float          m_attackMoveDistance = 0.0f;   // 総移動量(0なら移動しない)
+	AttackMoveEase m_attackMoveEase = AttackMoveEase::Linear;
+	float          m_attackMoveStartFrame = 0.0f;
+	float          m_attackMoveEndFrame = 0.0f;
+	float          m_attackMovePrevEased = 0.0f;   // 前フレームまでのイージング値(差分移動用)
+	Math::Vector3  m_attackMoveDir = {};     // 移動方向(段の開始時に固定)
+
+	void LoadAttackMove(const nlohmann::json& _attackJson);   // 段の開始時に呼ぶ
+	void UpdateAttackMove();
+
+	// ブレンドタイムの既定値(JSONに設定が無い場合に使う)
+	static constexpr float kDefaultBlendTime = 5.0f;
+	// アニメーション速度の既定値(JSONに設定が無い場合に使う)
+	static constexpr float kDefaultAnimSpeed = 1.0f;
 };
