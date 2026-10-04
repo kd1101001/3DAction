@@ -35,6 +35,14 @@ public:
 		m_radialBlurTimer = duration;
 	}
 
+	// 色収差を発動する(強さ・持続時間は固定値)
+	void TriggerChromaticAberration(float duration = 10.0f, float strength = 0.05f)
+	{
+		m_chromaticAberrationStrength = strength;
+		m_chromaticAberrationDuration = duration;
+		m_chromaticAberrationTimer = duration;
+	}
+
 	void BeginBright();
 	void EndBright();
 
@@ -46,6 +54,7 @@ private:
 
 	void BlurProcess();
 	void RadialBlurProcess();
+	void ChromaticAberrationProcess();
 	void LightBloomProcess();
 	void DepthOfFieldProcess();
 
@@ -59,6 +68,7 @@ private:
 
 	void SetBlurToDevice();
 	void SetRadialBlurToDevice();
+	void SetChromaticAberrationToDevice();
 	void SetDoFToDevice();
 	void SetBrightToDevice();
 
@@ -67,6 +77,7 @@ private:
 
 	ID3D11PixelShader* m_PS_Blur = nullptr;
 	ID3D11PixelShader* m_PS_RadialBlur = nullptr;
+	ID3D11PixelShader* m_PS_ChromaticAberration = nullptr;
 	ID3D11PixelShader* m_PS_DoF = nullptr;
 	ID3D11PixelShader* m_PS_Bright = nullptr;
 
@@ -90,6 +101,15 @@ private:
 		int				SampleNum = 12;
 	};
 	KdConstantBuffer<cbRadial> m_cb0_RadialBlurInfo;
+
+	// 色収差用
+	struct cbChromaticAberration
+	{
+		Math::Vector2	Center = { 0.5f,0.5f };
+		float			Strength = 0.0f;
+		int				_blank = 0;
+	};
+	KdConstantBuffer<cbChromaticAberration> m_cb0_ChromaticAberrationInfo;
 
 	struct cbDepthOfField
 	{
@@ -115,6 +135,7 @@ private:
 	KdRenderTargetPack	m_blurRTPack;
 	KdRenderTargetPack	m_strongBlurRTPack;
 	KdRenderTargetPack	m_radialBlurRTPack;
+	KdRenderTargetPack	m_chromaticAberrationRTPack;
 
 	KdRenderTargetPack	m_depthOfFieldRTPack;
 
@@ -131,4 +152,9 @@ private:
 	static constexpr float kRadialBlurStrength = 0.1f;
 	float m_radialBlurDuration = 0.0f;
 	float m_radialBlurTimer = 0.0f;
+
+	// 色収差
+	float m_chromaticAberrationStrength = 0.05f;
+	float m_chromaticAberrationDuration = 0.0f;
+	float m_chromaticAberrationTimer = 0.0f;
 };

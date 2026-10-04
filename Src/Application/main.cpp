@@ -238,6 +238,7 @@ bool Application::Init(int w, int h)
 	// オーディオ初期化
 	//===================================================================
 	KdAudioManager::Instance().Init();
+	KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
 
 	//===================================================================
 	// フォント初期化

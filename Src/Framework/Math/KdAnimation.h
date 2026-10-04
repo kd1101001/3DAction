@@ -53,10 +53,11 @@ public:
 	// blendTime	 … 前のアニメーションから何時間かけて滑らかに繋げるか(0ならブレンドなし・即切り替え)
 	// startTime	 … アニメーション開始フレーム
 	// loopStartTime … ループ開始フレーム
-	inline void SetAnimation(const std::shared_ptr<KdAnimationData>& rData, bool isLoop = true, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f)
+	// isForce		 … 強制的にアニメーションを切り替えるか
+	inline void SetAnimation(const std::shared_ptr<KdAnimationData>& rData, bool isLoop = true, float blendTime = 0.0f, float startTime = 0.0f, float loopStartTime = 0.0f, bool isForce = false)
 	{
 		// 同じアニメーションを指定された場合は何もしない(ブレンドが途切れて逆にガクつくため)
-		if (m_spAnimation == rData) { return; }
+		if (m_spAnimation == rData && !isForce) { return; }
 
 		// 既に何かのアニメーションを再生中 かつ ブレンド時間が指定されている場合のみブレンド開始
 		if (m_spAnimation && blendTime > 0.0f)

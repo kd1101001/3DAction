@@ -11,8 +11,20 @@ public:
 	{
 		light,
 		heavy,
-		special
+		special,
+		skill,
+		flurry,
 	};
+
+	// 1回のヒット判定区間
+	struct HitWindow
+	{
+		float startFrame = 0.0f;
+		float hitFrame = 0.0f;
+		float seFrame = -1.0f;   // SEを鳴らすフレーム(負ならstartFrameで鳴らす)
+		std::string seName = "";   // この区間で鳴らすSE(空なら、Attackに設定されたSE名を使う)
+	};
+
 	enum AttackState
 	{
 		none,
@@ -25,6 +37,7 @@ public:
 		sphere,
 		box
 	};
+
 	void SetType(const AttackType _type) { m_type = _type; }
 	AttackType GetType()const { return m_type; }
 
@@ -98,6 +111,13 @@ public:
 		m_hitFrame = _frame;
 	}
 
+	// 複数のヒット区間を設定する(乱撃など、1回の再生で何度もヒットさせたい攻撃用)
+	// これを設定した場合、SetHitStartFrame/SetHitFrameより優先される
+	void SetHitWindows(const std::vector<HitWindow>& windows)
+	{
+		m_hitWindows = windows;
+	}
+
 	void SetAttackPath(const std::string& path)
 	{
 		m_attackPath = path;
@@ -110,7 +130,30 @@ public:
 		m_attackSENum = attackSENum;
 	}
 
+	void SetTarget(const std::shared_ptr<KdGameObject>& target)
+	{
+		m_wpSpecificTarget = target;
+	}
+
+	void SetHitType(const KdCollider::Type hitType)
+	{
+		m_hitType = hitType;
+	}
+
 	bool IsExpired()const { return m_isExpired; }
+
+	bool IsHitWindowOver() const
+	{
+		if (!m_hitWindows.empty())
+		{
+			// 複数ヒット区間モード：最後の区間が終わっていれば true
+			const HitWindow& lastWindow = m_hitWindows.back();
+			return m_elapsedFrame >= lastWindow.startFrame + lastWindow.hitFrame;
+		}
+
+		// 単発モード
+		return m_elapsedFrame >= m_hitStartFrame + m_hitFrame;
+	}
 
 private:
 
@@ -133,6 +176,9 @@ private:
 
 	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
 	std::weak_ptr<KdEffekseerObject> m_wpHeavyAttackGroundEffect;
+
+	// 指定されていればそのターゲットにのみ攻撃する
+	std::weak_ptr<KdGameObject> m_wpSpecificTarget;
 
 	// エフェクトのパス
 	std::string m_effectPath = "";
@@ -158,6 +204,8 @@ private:
 	// 通常はボックス
 	ColliderType m_colliderType = box;
 
+	KdCollider::Type m_hitType = KdCollider::TypeDamage;
+
 	// 半径の設定
 	float m_radius = 1.0f;
 
@@ -175,6 +223,12 @@ private:
 	float m_hitStartFrame = 0.0f;
 	// 攻撃判定が出続けるフレーム数
 	float m_hitFrame = 0.0f;
+
+	// 複数ヒット区間(設定されていればこちらを優先して使う)
+	std::vector<HitWindow> m_hitWindows;
+	// 直前のPostUpdateでどの区間にいたか(-1は「区間外」)。区間が切り替わったらm_hitObjectsをリセットするために使う
+	int m_lastWindowIndex = -1;
+	int m_nextWindowSEIndex = 0;   // 次にSEを鳴らす区間のインデックス
 
 	float m_effectAngleY = 0.0f;
 

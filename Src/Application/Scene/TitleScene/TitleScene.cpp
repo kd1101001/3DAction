@@ -44,6 +44,9 @@ void TitleScene::Init()
 
 void TitleScene::Enter()
 {
+	KdAudioManager::Instance().StopAllSound();
+	KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
+
 	// =================================================
 	// タイトルUI
 	// =================================================

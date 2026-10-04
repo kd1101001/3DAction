@@ -28,6 +28,7 @@ public:
 		TypeEditorPick	= 1 << 7,	// エディタ：エディタで選択する為の判定形状に付与する
 		TypePlayer		= 1 << 8,	// プレイヤー
 		TypeEnemy		= 1 << 9,	// 敵
+		TypePlayerDamage = 1 << 10,	// プレイヤーがダメージを受ける判定
 	};
 
 	// 球形の当たり判定情報：当たる側専用

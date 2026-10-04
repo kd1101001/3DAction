@@ -1,7 +1,7 @@
 ﻿#include "AnimationObject.h"
 
 // アニメーション名で再生
-void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, float blendTime, float startTime, float loopStartTime)
+void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, float blendTime, float startTime, float loopStartTime, bool isForce)
 {
 	if (!m_spModel) return;
 
@@ -17,5 +17,5 @@ void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, fl
 	float _startTime = startTime * FrameChange;
 	float _loopStartTime = loopStartTime * FrameChange;
 
-	m_animator.SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime);
+	m_animator.SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime, isForce);
 }

@@ -62,6 +62,20 @@ bool KdPostProcessShader::Init()
 	}
 
 	{
+#include "KdPostProcessShader_PS_ChromaticAberration.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_ChromaticAberration)))
+		{
+			assert(0 && "ピクセルシェーダー作成失敗");
+			Release();
+
+			return false;
+		}
+
+	}
+
+	{
 #include "KdPostProcessShader_PS_DoF.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
@@ -91,6 +105,8 @@ bool KdPostProcessShader::Init()
 
 	m_cb0_RadialBlurInfo.Create();
 
+	m_cb0_ChromaticAberrationInfo.Create();
+
 	m_cb0_DoFInfo.Create();
 
 	m_cb0_BrightInfo.Create();
@@ -106,6 +122,9 @@ bool KdPostProcessShader::Init()
 
 	// ラジアルブラー用画像
 	m_radialBlurRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
+
+	// 色収差画像
+	m_chromaticAberrationRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
 
 	// 被写界深度画像
 	m_depthOfFieldRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
@@ -146,11 +165,13 @@ void KdPostProcessShader::Release()
 
 	KdSafeRelease(m_PS_Blur);
 	KdSafeRelease(m_PS_RadialBlur);
+	KdSafeRelease(m_PS_ChromaticAberration);
 	KdSafeRelease(m_PS_DoF);
 	KdSafeRelease(m_PS_Bright);
 
 	m_cb0_BlurInfo.Release();
 	m_cb0_RadialBlurInfo.Release();
+	m_cb0_ChromaticAberrationInfo.Release();
 	m_cb0_DoFInfo.Release();
 	m_cb0_BrightInfo.Release();
 
@@ -158,6 +179,7 @@ void KdPostProcessShader::Release()
 	m_postEffectRTPack.m_ZBuffer	 = nullptr;
 	m_blurRTPack.m_RTTexture		 = nullptr;
 	m_radialBlurRTPack.m_RTTexture	 = nullptr;
+	m_chromaticAberrationRTPack.m_RTTexture = nullptr;
 	m_strongBlurRTPack.m_RTTexture	 = nullptr;
 	m_depthOfFieldRTPack.m_RTTexture = nullptr;
 	m_brightEffectRTPack.m_RTTexture = nullptr;
@@ -221,6 +243,7 @@ void KdPostProcessShader::PostEffectProcess()
 	BlurProcess();
 	DepthOfFieldProcess();
 	RadialBlurProcess();
+	ChromaticAberrationProcess();
 
 	KdShaderManager::Instance().m_spriteShader.DrawTex(m_depthOfFieldRTPack.m_RTTexture.get(), 0, 0);
 
@@ -228,6 +251,14 @@ void KdPostProcessShader::PostEffectProcess()
 	{
 		KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
 		KdShaderManager::Instance().m_spriteShader.DrawTex(m_radialBlurRTPack.m_RTTexture.get(), 0, 0);
+		KdShaderManager::Instance().UndoBlendState();
+	}
+
+	// 色収差の合成
+	if (m_chromaticAberrationTimer > 0.0f)
+	{
+		KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
+		KdShaderManager::Instance().m_spriteShader.DrawTex(m_chromaticAberrationRTPack.m_RTTexture.get(), 0, 0);
 		KdShaderManager::Instance().UndoBlendState();
 	}
 }
@@ -296,6 +327,27 @@ void KdPostProcessShader::RadialBlurProcess()
 	SetRadialBlurToDevice();
 
 	DrawTexture(&m_postEffectRTPack.m_RTTexture, 1, m_radialBlurRTPack.m_RTTexture, &m_radialBlurRTPack.m_viewPort);
+}
+
+void KdPostProcessShader::ChromaticAberrationProcess()
+{
+	if (m_chromaticAberrationTimer <= 0.0f) return;
+
+	m_chromaticAberrationTimer -= (Application::Instance().GetDeltaTime() * 60);
+	if (m_chromaticAberrationTimer < 0.0f) m_chromaticAberrationTimer = 0.0f;
+
+	m_cb0_ChromaticAberrationInfo.Work().Strength =
+		(m_chromaticAberrationTimer / m_chromaticAberrationDuration) * m_chromaticAberrationStrength;
+
+	// 追加：UVが0～1をはみ出しても、反対側の色を拾わないようにClampへ切り替える
+	KdShaderManager::Instance().ChangeSamplerState(KdSamplerState::Linear_Clamp);
+
+	SetChromaticAberrationToDevice();
+
+	DrawTexture(&m_postEffectRTPack.m_RTTexture, 1, m_chromaticAberrationRTPack.m_RTTexture, &m_chromaticAberrationRTPack.m_viewPort);
+
+	// 追加：元のサンプラーステートに戻す
+	KdShaderManager::Instance().UndoSamplerState();
 }
 
 void KdPostProcessShader::DepthOfFieldProcess()
@@ -478,6 +530,25 @@ void KdPostProcessShader::SetRadialBlurToDevice()
 	}
 
 	shaderMgr.SetPixelShader(m_PS_RadialBlur);
+}
+
+void KdPostProcessShader::SetChromaticAberrationToDevice()
+{
+	ID3D11DeviceContext* DevCon = KdDirect3D::Instance().WorkDevContext();
+	if (!DevCon) { return; }
+
+	m_cb0_ChromaticAberrationInfo.Write();
+
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(0, 1, m_cb0_ChromaticAberrationInfo.GetAddress());
+
+	KdShaderManager& shaderMgr = KdShaderManager::Instance();
+
+	if (shaderMgr.SetVertexShader(m_VS))
+	{
+		DevCon->IASetInputLayout(m_inputLayout);
+	}
+
+	shaderMgr.SetPixelShader(m_PS_ChromaticAberration);
 }
 
 void KdPostProcessShader::SetDoFToDevice()

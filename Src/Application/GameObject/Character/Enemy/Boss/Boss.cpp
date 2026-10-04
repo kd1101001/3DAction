@@ -12,6 +12,8 @@
 
 #include "../../../Weapon/Sword/Sword.h"
 
+#include "../../../../Action/Attack/Attack.h"
+
 #include "../../../../Action/Hit/KnockBack/HeavyKnockBack/HeavyKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
@@ -62,7 +64,7 @@ void Boss::Update()
 
 			if (m_attackType == eAttack)
 			{
-				Attack();
+				AttackAction();
 			}
 			else if (m_attackType == eForwardAttack)
 			{
@@ -214,12 +216,13 @@ void Boss::PostUpdate()
 	// このフレームで押している敵がいたかどうかをリセットしてから判定する
 	m_isPushingEnemy = false;
 
-	std::list<KdCollider::CollisionResult> singleRet;
 	for (auto& wpObj : m_nearByBumpCache)
 	{
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
+
+		std::list<KdCollider::CollisionResult> singleRet;
 
 		if (obj->Intersects(sphere, &singleRet))
 		{
@@ -227,7 +230,7 @@ void Boss::PostUpdate()
 			{
 				if (ret.m_overlapDistance < 0.01f) continue;
 
-				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
+				// 自分ではなく、相手(敵)を押しのける
 				PushOther(obj, ret);
 
 				// 押しているフラグを立てる
@@ -264,6 +267,13 @@ void Boss::PostUpdate()
 void Boss::Clear()
 {
 	ClearColorShape();
+}
+
+void Boss::DrawDebug()
+{
+	if (!m_spAttack) return;
+
+	m_spAttack->DrawDebug();
 }
 
 void Boss::ChaseTarget()
@@ -391,7 +401,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	const float resolveRaito = 0.2f;
+	const float resolveRaito = 0.9f;
 
 	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
 	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
@@ -443,7 +453,7 @@ void Boss::ClearColorShape()
 	}
 }
 
-void Boss::Attack()
+void Boss::AttackAction()
 {
 	// アニメーションの再生
 	PlayAnimation("Attack", false, 30);
@@ -475,6 +485,31 @@ void Boss::Attack()
 	{
 		if (m_animator.GetTime() < 11)
 		{
+			auto spPlayer = m_wpTarget.lock();
+
+			if (!m_spAttack)
+			{
+				static constexpr float kAttackWidth = 5.0f;
+				static constexpr float kAttackDepth = 4.0f;
+
+				Math::Vector3 atkPos = m_pos;
+				atkPos += m_mWorld.Forward() * 0.5f;
+
+				Math::Matrix mAttackWorld =
+					m_rotYMat * Math::Matrix::CreateTranslation(atkPos);
+
+				m_spAttack = std::make_shared<Attack>();
+				m_spAttack->Init();
+				m_spAttack->SetMatrix(mAttackWorld, m_angle);
+				m_spAttack->SetBoxSize(Math::Vector3(kAttackWidth * 0.5f, 1.0f, kAttackDepth * 0.5f));
+				m_spAttack->SetTarget(spPlayer);
+				m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
+				m_spAttack->SetHitStartFrame(10);
+				m_spAttack->SetHitFrame(3.0f);
+				m_spAttack->SetAttackCnt(0, 0, 7);
+				m_spAttack->SetEnableCnt(40);
+			}
+
 			if (!m_isAttackEfk)
 			{
 				m_wpAttackEfk = KdEffekseerManager::GetInstance().Play
@@ -496,6 +531,7 @@ void Boss::Attack()
 		if (m_animator.GetTime() < 20)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(40);
 		}
 	}
 
@@ -505,6 +541,17 @@ void Boss::Attack()
 			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(atkEfkPos);
 		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
+	}
+
+	if (m_spAttack)
+	{
+		m_spAttack->Update();
+		m_spAttack->PostUpdate();
+
+		if (m_spAttack->IsExpired())
+		{
+			m_spAttack = nullptr;
+		}
 	}
 }
 
@@ -587,6 +634,7 @@ void Boss::ForwardAttack()
 		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
 
 		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(60);
+		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(60);
 	}
 	else
 	{
@@ -669,6 +717,7 @@ void Boss::RotationAttack()
 		if (m_animator.GetTime() < 40)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(50);
 		}
 	}
 }

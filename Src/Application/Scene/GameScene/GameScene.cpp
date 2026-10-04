@@ -139,6 +139,7 @@ void GameScene::Init()
 
 void GameScene::Enter()
 {
+	KdAudioManager::Instance().StopAllSound();
 	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
 
 	if (m_spTPSCamera)
