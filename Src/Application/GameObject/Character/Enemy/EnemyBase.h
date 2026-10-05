@@ -143,4 +143,27 @@ protected:
 
 	// 移動開始時の速度
 	float m_moveStartSpeed = 0.0f;
+
+	// 浮遊(空中コンボ)
+	bool  m_isFloating = false;
+	float m_floatTimer = 0.0f;       // 残り浮遊フレーム(乱撃を受けるたびに延長される)
+	float m_floatBaseY = 0.0f;       // 浮かされた時点の高さ
+	static constexpr float kFloatRiseSpeed = 0.35f;   // 上昇速度(1フレームあたり)
+	static constexpr float kFloatHoldFrame = 40.0f;   // 最後のヒットから浮遊を保つフレーム数
+	static constexpr float kFloatRiseFrame = 8.0f;   // 目標の高さに着くまでのフレーム数
+	static constexpr float kFloatHeightMin = 1.2f;   // 浮かせる高さの下限
+	static constexpr float kFloatHeightMax = 2.2f;   // 浮かせる高さの上限
+
+	float m_floatHeight = 0.0f;                      // この敵が浮かされる高さ(浮かされるたびに決め直す)
+
+	void StartFloat();
+	void EndFloat();
+
+	// ボスなど、浮かせたくない敵はfalseを返す
+	virtual bool IsFloatable() const { return true; }
+
+	bool m_isDeathPending = false;   // 浮遊中にHPが0になり、死亡を保留している状態
+
+	void Die();   // 死亡を確定する
+	void FlurryHitPos();	// 乱撃のヒット位置を決定する
 };

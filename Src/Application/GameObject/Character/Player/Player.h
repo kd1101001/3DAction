@@ -58,6 +58,9 @@ public:
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
+	// 現在の攻撃(段)のノックバック速度(敵がノックバックを始めるときに参照する)
+	float GetKnockBackSpeed() const;
+
 private:
 
 	void AttackControl();
@@ -210,4 +213,7 @@ private:
 	static constexpr float kDefaultBlendTime = 5.0f;
 	// アニメーション速度の既定値(JSONに設定が無い場合に使う)
 	static constexpr float kDefaultAnimSpeed = 1.0f;
+
+	// JSONに設定が無い場合のノックバック速度
+	static constexpr float kDefaultKnockBackSpeed = 0.2f;
 };

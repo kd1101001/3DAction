@@ -353,7 +353,7 @@ void Player::DrawDebug()
 {
 	if (!m_spAttack) return;
 
-	m_spAttack->DrawDebug();
+	//m_spAttack->DrawDebug();
 }
 
 void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
@@ -369,7 +369,7 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 
 	if (!m_isAttack && !m_isHitSmall)
 	{
-		PlayAnimation("Hit", false, 1);
+		PlayAnimation("Hit", false, 1, 0, 0, true);
 		m_isHitSmall = true;
 		m_isMove = false;
 	}
@@ -433,7 +433,19 @@ void Player::Control()
 		m_moveDir.Normalize();
 	}
 
-	if (m_isMove)
+	// 被弾硬直中は、Hitアニメーションを維持する(下のelseでIdleに上書きしない)
+	if (m_isHitSmall)
+	{
+		m_moveDir = Math::Vector3::Zero;
+		m_moveStartSpeed = 0.0f;
+
+		if (!m_wpRunSE.expired())
+		{
+			m_wpRunSE.lock()->Stop();
+			m_isRunSE = false;
+		}
+	}
+	else if (m_isMove)
 	{
 		if (m_isMoveKey)
 		{
@@ -521,6 +533,27 @@ bool Player::GetAttack() const
 {
 	if (m_spAttack)return true;
 	return false;
+}
+
+float Player::GetKnockBackSpeed() const
+{
+	// 乱撃(2回目以降)はFlurryノード(フラット形式)を参照する
+	if (m_isFlurry && m_flurryCnt > 0)
+	{
+		const nlohmann::json& flurryJson = m_atkJson["Flurry"];
+		return flurryJson.contains("KnockBackSpeed")
+			? (float)flurryJson["KnockBackSpeed"] : kDefaultKnockBackSpeed;
+	}
+
+	// 通常コンボ・浮かせ攻撃：現在の攻撃タイプ・分岐のノードから、現在の段の値を取る
+	const nlohmann::json& comboJson = GetComboJson();
+	if (comboJson.contains("KnockBackSpeed") &&
+		m_attackCnt < (int)comboJson["KnockBackSpeed"].size())
+	{
+		return comboJson["KnockBackSpeed"][m_attackCnt];
+	}
+
+	return kDefaultKnockBackSpeed;
 }
 
 void Player::AttackControl()
@@ -635,6 +668,36 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
 	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
 	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+
+	// 1段で複数回ヒットさせる場合(HitCountが2以上)は、ヒット区間を等間隔に並べて設定する
+	int hitCount = 1;
+	if (_attackJson.contains("HitCount") && m_attackCnt < (int)_attackJson["HitCount"].size())
+	{
+		hitCount = _attackJson["HitCount"][m_attackCnt];
+	}
+
+	if (hitCount >= 2)
+	{
+		const float hitStart = _attackJson["HitStartFrame"][m_attackCnt];
+		const float hitFrame = _attackJson["HitFrame"][m_attackCnt];
+
+		float hitInterval = 0.0f;
+		if (_attackJson.contains("HitInterval") && m_attackCnt < (int)_attackJson["HitInterval"].size())
+		{
+			hitInterval = _attackJson["HitInterval"][m_attackCnt];
+		}
+
+		std::vector<Attack::HitWindow> windows;
+		for (int i = 0; i < hitCount; ++i)
+		{
+			Attack::HitWindow hw;
+			hw.startFrame = hitStart + hitInterval * i;
+			hw.hitFrame = hitFrame;
+			windows.push_back(hw);
+		}
+		m_spAttack->SetHitWindows(windows);
+	}
+
 	m_spAttack->SetSEStartFrame(_attackJson["AttackSEName"][m_attackCnt], _attackJson["SEStartFrame"][m_attackCnt], _attackJson["AttackSENum"][m_attackCnt]);
 	m_spAttack->SetAttackPath(_attackJson["Path"][m_attackCnt]);
 	Math::Vector3 boxSize =
@@ -876,8 +939,8 @@ void Player::HandleFlurryInput()
 		m_moveEase.add = 0.01f;
 		m_moveEase.mul = 1.04f;
 
-		// m_animSpeed = 1.3f;   ← 削除(UpdateAttackAnimation()がJSONの値で設定するため、上書きされて無意味です)
 		UpdateAttackAnimation(m_atkJson["Heavy"]["Branch2"]);   // index0 = HeavyAttackCombo11
+		m_spAttack->SetType(Attack::launch);
 
 		// 浮かせ攻撃から乱撃へ移るフレーム(Flurryノードで管理)。未設定なら-1(アニメ終了待ち)
 		const nlohmann::json& flurryJson = m_atkJson["Flurry"];

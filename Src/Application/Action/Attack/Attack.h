@@ -13,7 +13,8 @@ public:
 		heavy,
 		special,
 		skill,
-		flurry,
+		flurry,		// 乱撃
+		launch,		// 打ち上げ
 	};
 
 	// 1回のヒット判定区間

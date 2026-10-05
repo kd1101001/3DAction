@@ -105,9 +105,35 @@ void EnemyBase::Update()
 	}
 
 	// 座標処理
-	m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
+	const float dt = Application::Instance().GetDeltaTime() * 60;
 
-	m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
+	if (m_isFloating)
+	{
+		// 浮いている間は重力を掛けない(目標の高さまで上昇し、そこで静止する)
+		const float targetY = m_floatBaseY + m_floatHeight;
+		if (m_pos.y < targetY)
+		{
+			const float riseSpeed = m_floatHeight / kFloatRiseFrame;
+			m_pos.y = std::min(m_pos.y + riseSpeed * dt, targetY);
+		}
+		m_gravity = 0.0f;   // 落下速度を溜めない
+
+		m_floatTimer -= dt;
+		if (m_floatTimer <= 0.0f)
+		{
+			EndFloat();
+
+			if (m_isDeathPending)
+			{
+				Die();   // 保留していた死亡を、浮遊が終わった時点で確定する
+			}
+		}
+	}
+	else
+	{
+		m_pos.y -= m_gravity * dt;
+		m_gravity += 0.02f * dt;
+	}
 }
 
 void EnemyBase::PostUpdate()
@@ -159,6 +185,12 @@ void EnemyBase::PostUpdate()
 			hitPos = ret.m_hitPos;
 			m_isHitGround = true;
 		}
+	}
+
+	// 浮遊中は地面に接していない扱いにし、地面への吸着もしない
+	if (m_isFloating)
+	{
+		m_isHitGround = false;
 	}
 
 	if (m_isHitGround)
@@ -274,12 +306,42 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 	m_hp -= dmg;
 
-	// ダメージ
+	// 浮かせ・乱撃(空中コンボ)の判定は、死亡判定より先に行う
+	// HPが0でも、空中コンボを続ける
+	bool isFloatHit = false;
+	if (_attackType == Attack::AttackType::launch && IsFloatable())
+	{
+		StartFloat();
+		isFloatHit = true;
+	}
+	else if (m_isFloating)
+	{
+		// 浮遊中に受けた攻撃は、ノックバックさせず空中に留める
+		// 乱撃なら、浮遊時間も延長する
+		if (_attackType == Attack::AttackType::flurry)
+		{
+			m_floatTimer = kFloatHoldFrame;
+
+			PlayAnimation("HitSmall", false, 1, KdRandom::GetFloat(0.0f, 2.0f), 0, true);
+
+			FlurryHitPos();
+		}
+		isFloatHit = true;
+	}
+
+	// 死亡判定
 	if (m_hp <= 0)
 	{
-		m_isAlive = false;
-		Clear();
-		SetHitType(KdCollider::Type::TypeNone);
+		if (m_isFloating)
+		{
+			// 浮遊中は死亡を保留する(攻撃を受け続けられるようにする)
+			m_hp = 0;
+			m_isDeathPending = true;
+		}
+		else
+		{
+			Die();
+		}
 	}
 
 	// ====================================================
@@ -290,7 +352,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	Math::Vector3 hitDir = _hitDir;
 	hitDir.y = 0.0f;
 
-	if (!m_isAttack)
+	if (!m_isAttack && !isFloatHit)
 	{
 		if (!_isLastCombo && m_isAlive)
 		{
@@ -307,7 +369,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 			// 
 			// ====================================================
 			ChangeKnockBack(spKnockBack);
-			PlayAnimation("HitSmall", false, 0.5f);
+			PlayAnimation("HitSmall", false, 0.5f, 0, 0, true);
 		}
 		else
 		{
@@ -429,20 +491,13 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 
 	if (!m_wpTarget.expired())
 	{
-		m_spKnockBack->SetPlayerPos(m_wpTarget.lock()->GetPos());
-		m_spKnockBack->SetPlayerForWardDir(m_wpTarget.lock()->GetForWardDir());
+		std::shared_ptr<Player> spPlayer = m_wpTarget.lock();
 
-		// 攻撃の回数（コンボ数）
-		int _cnt = m_wpTarget.lock()->GetAttackCnt();
+		m_spKnockBack->SetPlayerPos(spPlayer->GetPos());
+		m_spKnockBack->SetPlayerForWardDir(spPlayer->GetForWardDir());
 
-		nlohmann::json _json = m_attackJson["Light"]["KnockBackSpeed"][_cnt];
-
-		if (m_wpTarget.lock()->GetAttackType() == Attack::AttackType::heavy)
-		{
-			_json = m_attackJson["Heavy"]["KnockBackSpeed"][_cnt];
-		}
-
-		m_spKnockBack->SetSpeed(_json);
+		// ノックバック速度は、プレイヤーの現在の攻撃(段)から取得する
+		m_spKnockBack->SetSpeed(spPlayer->GetKnockBackSpeed());
 	}
 
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
@@ -503,4 +558,53 @@ void EnemyBase::UpdateRotate()
 	}
 
 	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+}
+
+void EnemyBase::StartFloat()
+{
+	// 進行中のノックバック(水平移動)は打ち切る
+	if (m_spKnockBack)
+	{
+		m_spKnockBack->SetExpired(true);
+		m_spKnockBack = nullptr;
+	}
+
+	if (!m_isFloating)
+	{
+		m_floatBaseY = m_pos.y;   // 浮かされる前の高さを覚える
+		m_floatHeight = KdRandom::GetFloat(kFloatHeightMin, kFloatHeightMax);
+	}
+
+	m_isFloating = true;
+	m_floatTimer = kFloatHoldFrame;
+	m_isKnockDown = true;         // AIを止め、着地後はStandUpで復帰させる(既存の仕組み)
+	m_gravity = 0.0f;
+
+	PlayAnimation("HitSmall", false, 3, 0, 0, true);
+}
+
+void EnemyBase::EndFloat()
+{
+	m_isFloating = false;
+	m_gravity = 0.0f;
+	PlayAnimation("HitBig", false, 3);
+}
+
+void EnemyBase::Die()
+{
+	m_isAlive = false;
+	m_isFloating = false;
+	m_isDeathPending = false;
+	Clear();
+	SetHitType(KdCollider::Type::TypeNone);
+}
+
+void EnemyBase::FlurryHitPos()
+{
+	m_pos +=
+	{
+		KdRandom::GetFloat(-0.1f, 0.1f),
+		KdRandom::GetFloat(-0.1f, 0.1f),
+		KdRandom::GetFloat(-0.1f, 0.1f),
+	};
 }
