@@ -338,15 +338,18 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
 	// 通常コンボ：m_attackCntで判定
 	// 乱撃：複数ヒット区間の、最後の区間にいるかどうかで判定
-	bool isLastCombo = false;
+	bool isLastStep = (m_attackCnt >= m_attackCntMax);
+	bool isLastWindow = m_hitWindows.empty() ||
+		(m_lastWindowIndex == (int)m_hitWindows.size() - 1);
 
-	if (!m_hitWindows.empty())
+	bool isLastCombo;
+	if (m_type == flurry)
 	{
-		isLastCombo = (m_lastWindowIndex == (int)m_hitWindows.size() - 1);
+		isLastCombo = isLastWindow;                // 乱撃：各再生の最後の区間
 	}
 	else
 	{
-		isLastCombo = (m_attackCnt >= m_attackCntMax);
+		isLastCombo = isLastStep && isLastWindow;  // 通常：最終段の、最後のヒット
 	}
 
 	// 先に分散方向を計算してから、OnHit()に直接渡す

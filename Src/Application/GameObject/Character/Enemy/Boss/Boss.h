@@ -43,6 +43,7 @@ public:
 
 private:
 
+	bool IsFloatable() const override { return false; }
 	void AttackAction();
 	void ForwardAttack();
 	void RotationAttack();
