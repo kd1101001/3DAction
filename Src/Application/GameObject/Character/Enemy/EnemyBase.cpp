@@ -300,7 +300,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 	// player->GetLastCombo() / player->GetAttackType() を見に行かず、
 	// 引数でそのまま受け取った確定値を使う
-	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy);
+	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy || _attackType == Attack::AttackType::finish);
 
 	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
 
@@ -313,6 +313,10 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	{
 		StartFloat();
 		isFloatHit = true;
+	}
+	else if (_attackType == Attack::AttackType::finish && m_isFloating)
+	{
+		EndFloat();   // 浮遊を終わらせて、以降は通常のノックバック処理へ
 	}
 	else if (m_isFloating)
 	{
@@ -386,6 +390,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 			// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
 			// 
 			// ====================================================
+			// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
 			if (isHeavyAttack)
 			{
 				m_gravity -= 0.3f;
@@ -588,6 +593,11 @@ void EnemyBase::EndFloat()
 	m_isFloating = false;
 	m_gravity = 0.0f;
 	PlayAnimation("HitBig", false, 3);
+
+	if (m_isDeathPending)
+	{
+		Die();   // 保留していた死亡を確定する
+	}
 }
 
 void EnemyBase::Die()

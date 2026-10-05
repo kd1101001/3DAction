@@ -15,6 +15,7 @@ public:
 		skill,
 		flurry,		// 乱撃
 		launch,		// 打ち上げ
+		finish,		// 乱撃後の最終攻撃
 	};
 
 	// 1回のヒット判定区間

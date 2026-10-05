@@ -64,7 +64,12 @@ void Player::Update()
 			? (m_attackElapsedFrame >= m_cancelableFrame)
 			: m_animator.IsAnimationEnd();
 
-		if (m_isAttackNext && canTransition)
+		// 最後の乱撃が指定フレームに達したら、入力なしで〆の攻撃へ移る
+		if (!m_isFinisher && m_flurryCnt >= m_FlurryCntMax && canTransition)
+		{
+			StartFinisher();
+		}
+		else if (m_isAttackNext && canTransition)
 		{
 			m_isAttackNext = false;
 			++m_flurryCnt;
@@ -75,6 +80,7 @@ void Player::Update()
 			// 次の入力が無ければ、ここで乱撃シーケンスを終える
 			m_isAttack = false;
 			m_isFlurry = false;
+			m_isFinisher = false;
 			m_comboBranch = ComboBranch::None;
 			m_attackCnt = 0;
 			m_flurryCnt = 0;
@@ -353,7 +359,7 @@ void Player::DrawDebug()
 {
 	if (!m_spAttack) return;
 
-	//m_spAttack->DrawDebug();
+	m_spAttack->DrawDebug();
 }
 
 void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
@@ -551,6 +557,16 @@ float Player::GetKnockBackSpeed() const
 		m_attackCnt < (int)comboJson["KnockBackSpeed"].size())
 	{
 		return comboJson["KnockBackSpeed"][m_attackCnt];
+	}
+
+	if (m_isFinisher)
+	{
+		const nlohmann::json& finisherJson = m_atkJson["Finisher"];
+		if (finisherJson.contains("KnockBackSpeed") && !finisherJson["KnockBackSpeed"].empty())
+		{
+			return finisherJson["KnockBackSpeed"][0];
+		}
+		return kDefaultKnockBackSpeed;
 	}
 
 	return kDefaultKnockBackSpeed;
@@ -934,6 +950,7 @@ void Player::HandleFlurryInput()
 		m_comboBranch = ComboBranch::Branch2;
 		m_attackCnt = 0;
 		m_isFlurry = true;
+		m_isFinisher = false;
 		m_flurryCnt = 0;
 
 		m_moveEase.add = 0.01f;
@@ -1085,4 +1102,13 @@ void Player::UpdateAttackMove()
 	// 差分だけ動かす(壁に押し戻された位置から続きを動けるよう、絶対座標は上書きしない)
 	m_pos += m_attackMoveDir * m_attackMoveDistance * (eased - m_attackMovePrevEased);
 	m_attackMovePrevEased = eased;
+}
+
+void Player::StartFinisher()
+{
+	m_isFinisher = true;
+	m_attackCnt = 0;   // Finisherノードは1要素の配列なので、index 0を使う
+
+	UpdateAttackAnimation(m_atkJson["Finisher"]);
+	m_spAttack->SetType(Attack::finish);   // 敵が〆の攻撃だと判別できるようにする
 }

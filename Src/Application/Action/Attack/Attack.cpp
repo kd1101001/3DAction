@@ -369,7 +369,7 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// ====================================================
 	if (!m_wpCamera.expired())
 	{
-		if (m_type == special)
+		if (m_type == special || m_type == finish)
 		{
 			m_wpCamera.lock()->TriggerShake(10.0f);
 			Application::Instance().StartHitStop(0.1f);
