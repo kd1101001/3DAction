@@ -46,8 +46,6 @@ public:
 	virtual void OnHit(const Math::Vector3& _hitDir) {}
 	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) {}
 
-	virtual bool IsPush()const { return true; }
-
 	virtual void SetAsset(const std::string&) {}
 
 	virtual void SetPos(const Math::Vector3& pos) { m_mWorld.Translation(pos); }
@@ -65,6 +63,9 @@ public:
 
 	virtual bool IsVisible()	const { return false; }
 	virtual bool IsRideable()	const { return false; }
+
+	// 押しのけられるか(falseの間は、プレイヤーなどに押されない)
+	virtual bool IsPush() const { return true; }
 
 	// 視錐台範囲内に入っているかどうか
 	virtual bool CheckInScreen(const DirectX::BoundingFrustum&) const { return false; }

@@ -75,13 +75,16 @@ void Boss::Update()
 				RotationAttack();
 			}
 
-			if (m_animator.IsAnimationEnd())
+			if (m_upAnimator->IsAnimationEnd())
 			{
 				m_attackType = eNone;
 
 				m_animSpeed = 1.0f;
 
 				ClearColorShape();
+
+				m_spAttack = nullptr;
+				m_isAttackHitCreated = false;
 
 				m_isAttack = false;
 				m_isHitAttack = false;
@@ -105,6 +108,7 @@ void Boss::Update()
 		m_isAttack = false;
 		m_attackType = eNone;
 		ClearColorShape();
+		m_spAttack = nullptr;
 	}
 
 	// ----------------------------------------------------
@@ -481,9 +485,9 @@ void Boss::AttackAction()
 	atkEfkPos.y += 1.0f;
 	atkEfkPos += m_mWorld.Forward() * 2.0f;
 
-	if (m_animator.GetTime() >= 10)
+	if (m_upAnimator->GetTime() >= 10)
 	{
-		if (m_animator.GetTime() < 11)
+		if (m_upAnimator->GetTime() < 11)
 		{
 			auto spPlayer = m_wpTarget.lock();
 
@@ -504,7 +508,7 @@ void Boss::AttackAction()
 				m_spAttack->SetBoxSize(Math::Vector3(kAttackWidth * 0.5f, 1.0f, kAttackDepth * 0.5f));
 				m_spAttack->SetTarget(spPlayer);
 				m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
-				m_spAttack->SetHitStartFrame(10);
+				m_spAttack->SetHitStartFrame(12);
 				m_spAttack->SetHitFrame(3.0f);
 				m_spAttack->SetAttackCnt(0, 0, 7);
 				m_spAttack->SetEnableCnt(40);
@@ -528,7 +532,7 @@ void Boss::AttackAction()
 			DecalManager::Instance().AddDecal(decalPos, m_spTex, 5.0f);
 		}
 
-		if (m_animator.GetTime() < 20)
+		if (m_upAnimator->GetTime() < 20)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
 			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(40);
@@ -565,6 +569,7 @@ void Boss::ForwardAttack()
 	if (m_colorShapeID < 0)
 	{
 		m_dashStartPos = m_pos;
+		m_isAttackHitCreated = false;
 		m_dashDistance = std::clamp(m_targetDistance, kDashMinDistance, kDashMaxDistance);
 
 		depth = 0.0f;
@@ -600,11 +605,45 @@ void Boss::ForwardAttack()
 	static constexpr float kAttackStartFrame = 13.0f;
 	static constexpr float kAttackEndFrame	 = 19.0f;
 
+	// 突進が始まったら、経路全体にボックス判定を出す
+	if (!m_isAttackHitCreated && m_upAnimator->GetTime() > kAttackStartFrame)
+	{
+		if (auto spPlayer = m_wpTarget.lock())
+		{
+			m_isAttackHitCreated = true;
+
+			// 予告ボックスと同じ長さ(m_baseDepth = 突進距離 + 2)
+			const float laneLength = m_dashDistance + 2.0f;
+
+			// m_mWorldは拡大(1.5)を含むので、必ず正規化する
+			Math::Vector3 dir = m_mWorld.Forward();
+			dir.y = 0.0f;
+			dir.Normalize();
+
+			// 突進開始位置から前方へ laneLength 伸びるボックスの中心
+			Math::Vector3 center = m_dashStartPos + dir * (laneLength * 0.5f);
+			center.y += kDashHitHeight;
+
+			m_spAttack = std::make_shared<Attack>();
+			m_spAttack->Init();
+			m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
+			m_spAttack->SetTarget(spPlayer);
+			m_spAttack->SetPlayerPos(m_dashStartPos);
+			m_spAttack->SetMatrix(m_rotYMat, m_angle);   // 向きだけを使う(平行移動は0)
+			m_spAttack->SetBoxSize(Math::Vector3(kDashHitWidth * 0.5f, kDashHitHeight, laneLength * 0.5f));
+			m_spAttack->SetBoxOffset(center);            // ボックスの中心をワールド座標で直接指定
+			m_spAttack->SetHitStartFrame(0.0f);
+			m_spAttack->SetHitFrame(kDashHitFrame);
+			m_spAttack->SetAttackCnt(0, 0, kDashDamage);
+			m_spAttack->SetEnableCnt((int)kDashHitFrame + 10);
+		}
+	}
+
 	Math::Vector3 bumpEfkPos = m_pos;
 	bumpEfkPos.y += 1.0f;
 	bumpEfkPos += m_mWorld.Forward() * 2.0f;
 
-	if (!m_animator.IsBlendTime())
+	if (!m_upAnimator->IsBlendTime())
 	{
 		if (!m_isAtkBumpEfk)
 		{
@@ -618,12 +657,12 @@ void Boss::ForwardAttack()
 		}
 	}
 
-	if (m_animator.GetTime() > kAttackStartFrame && m_animator.GetTime() < kAttackEndFrame)
+	if (m_upAnimator->GetTime() > kAttackStartFrame && m_upAnimator->GetTime() < kAttackEndFrame)
 	{
 		m_animSpeed = 2.0f;
 
 		// このウィンドウ内での進行割合(0～1)
-		float progress = (m_animator.GetTime() - kAttackStartFrame) / (kAttackEndFrame - kAttackStartFrame);
+		float progress = (m_upAnimator->GetTime() - kAttackStartFrame) / (kAttackEndFrame - kAttackStartFrame);
 		progress = std::clamp(progress, 0.0f, 1.0f);
 
 		Math::Vector3 dir = m_mWorld.Forward();
@@ -655,6 +694,8 @@ void Boss::ForwardAttack()
 			Math::Matrix::CreateTranslation(bumpEfkPos);
 		m_wpForwardAttackBumpEfk.lock()->SetWorldMatrix(mWorld);
 	}
+
+	UpdateAttackHit();
 }
 
 void Boss::RotationAttack()
@@ -667,6 +708,7 @@ void Boss::RotationAttack()
 	if (m_colorShapeID < 0)
 	{
 		radius = 0.0f;
+		m_isAttackHitCreated = false;
 		m_colorShapeID = ColorShapeManager::Instance().AddSphere(m_pos, kRotationAttackDistance);
 
 		Math::Vector3 pos = m_pos;
@@ -683,7 +725,7 @@ void Boss::RotationAttack()
 		m_isAtkRainEfk = false;
 	}
 
-	if (!m_animator.IsBlendTime())
+	if (!m_upAnimator->IsBlendTime())
 	{
 		if (!m_isAtkRainEfk)
 		{
@@ -706,20 +748,44 @@ void Boss::RotationAttack()
 
 	ColorShapeManager::Instance().SetSphereRadius(m_colorShapeID, radius);
 
-	if (m_animator.GetTime() >= 20)
+	if (m_upAnimator->GetTime() >= 20)
 	{
-		if (m_animator.GetTime() < 21)
+		if (m_upAnimator->GetTime() < 21)
 		{
 			m_spTex = std::make_shared<KdTexture>();
 			m_spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("GroundFissureTex"));
 			DecalManager::Instance().AddDecal(m_pos, m_spTex, 15.0f);
 		}
-		if (m_animator.GetTime() < 40)
+		if (m_upAnimator->GetTime() < 40)
 		{
 			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
 			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(50);
 		}
 	}
+
+	// スピンが始まる時間になったら、予告の最大半径と同じ球の判定を出す
+	if (!m_isAttackHitCreated && m_upAnimator->GetTime() >= kRotationHitStartTime)
+	{
+		if (auto spPlayer = m_wpTarget.lock())
+		{
+			m_isAttackHitCreated = true;
+
+			m_spAttack = std::make_shared<Attack>();
+			m_spAttack->Init();
+			m_spAttack->SetColliderType(Attack::sphere);
+			m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
+			m_spAttack->SetTarget(spPlayer);
+			m_spAttack->SetPlayerPos(m_pos);                    // 吹き飛ばし方向の基準(攻撃者の座標)
+			m_spAttack->SetSwordPos(m_pos);                    // 球の中心(関数名はSwordだが、判定の中心座標を渡す)
+			m_spAttack->SetRadius(kRotationAttackDistance);     // 予告の最大半径と同じ
+			m_spAttack->SetHitStartFrame(0.0f);
+			m_spAttack->SetHitFrame(kRotationHitFrame);
+			m_spAttack->SetAttackCnt(0, 0, kRotationDamage);
+			m_spAttack->SetEnableCnt((int)kRotationHitFrame + 10);
+		}
+	}
+
+	UpdateAttackHit();
 }
 
 void Boss::AttackManager()
@@ -776,5 +842,18 @@ void Boss::AttackManager()
 		}
 
 		return;
+	}
+}
+
+void Boss::UpdateAttackHit()
+{
+	if (!m_spAttack) return;
+
+	m_spAttack->Update();
+	m_spAttack->PostUpdate();
+
+	if (m_spAttack->IsExpired())
+	{
+		m_spAttack = nullptr;
 	}
 }

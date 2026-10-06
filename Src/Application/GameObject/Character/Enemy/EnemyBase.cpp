@@ -54,7 +54,7 @@ void EnemyBase::Update()
 	// ====================================================
 	if (m_isHitAttack)
 	{
-		if (m_animator.IsAnimationEnd())
+		if (m_upAnimator->IsAnimationEnd())
 		{
 			m_isHitAttack = false;
 		}
@@ -74,7 +74,7 @@ void EnemyBase::Update()
 	if (!m_isAlive)
 	{
 		// 死亡アニメーションがまだ終わっていなければ再生を続ける
-		if (!m_animator.IsAnimationEnd())
+		if (!m_upAnimator->IsAnimationEnd())
 		{
 			UpdateSkeleton();
 		}
@@ -98,7 +98,7 @@ void EnemyBase::Update()
 	{
 		PlayAnimation("StandUp", false, 3);
 
-		if (m_animator.IsAnimationEnd())
+		if (m_upAnimator->IsAnimationEnd())
 		{
 			m_isKnockDown = false;
 		}
@@ -454,6 +454,8 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 
 void EnemyBase::UpdateSkeleton()
 {
+	if (!m_spModel) return;
+
 	// ========================================================
 	// 
 	// LODによって間引かれたフレームだけスキップする
@@ -468,7 +470,7 @@ void EnemyBase::UpdateSkeleton()
 	// アニメーション更新
 	// 
 	// ========================================================
-	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
 }
 
