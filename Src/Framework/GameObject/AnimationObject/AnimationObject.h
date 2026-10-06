@@ -14,24 +14,18 @@ public:
 	// モデルデータを取得
 	const std::shared_ptr<KdModelWork>& GetModel()const { return m_spModel; }
 
-	// 当たり判定：衝突フラグの取得
-	bool IsPush()const override { return m_isPush; }
-
 protected:
 
 	// モデルデータ
 	std::shared_ptr<KdModelWork> m_spModel		 = nullptr;
 
 	// アニメーション用変数
-	KdAnimator                   m_animator;
+	std::unique_ptr<KdAnimator>  m_upAnimator	 = std::make_unique<KdAnimator>();
 
 	// 再生速度
 	float                        m_animSpeed	 = 1.0f;
 
 	// ループ開始タイム
 	float 						 m_loopStartTime = 0.0f;
-
-	// 当たり判定：衝突を判定するかフラグ
-	bool						 m_isPush = false;
 
 };

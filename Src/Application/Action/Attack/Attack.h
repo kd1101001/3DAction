@@ -15,6 +15,7 @@ public:
 		skill,
 		flurry,		// 乱撃
 		launch,		// 打ち上げ
+		finish,		// 乱撃後の最終攻撃
 	};
 
 	// 1回のヒット判定区間
@@ -131,9 +132,20 @@ public:
 		m_attackSENum = attackSENum;
 	}
 
+	void SetRadius(float _radius)
+	{
+		m_radius = _radius;
+		m_isCustomRadius = true;
+	}
+
+	// ボックスの中心位置のオフセットを直接指定する(指定すると、Forwardに基づく自動計算を使わない)
+	// 中心は「SetMatrixの行列の位置 + オフセット」になる。行列の平行移動が0なら、ワールド座標の中心になる
+	void SetBoxOffset(const Math::Vector3& _offset) { m_customBoxOffset = _offset; m_isCustomBoxOffset = true; }
+
 	void SetTarget(const std::shared_ptr<KdGameObject>& target)
 	{
 		m_wpSpecificTarget = target;
+		m_isSpecificTarget = true;
 	}
 
 	void SetHitType(const KdCollider::Type hitType)
@@ -251,5 +263,15 @@ private:
 	int m_attackSENum = 0;
 	float m_attackSEFrame = 0.0f;
 
+	// 特定のターゲットにのみ攻撃するかどうか
+	bool m_isSpecificTarget = false;
+
+	// 半径をカスタム設定したかどうか
+	bool m_isCustomRadius = true;
+
+	Math::Vector3 m_customBoxOffset = {};
+	bool m_isCustomBoxOffset = false;
+
+	// ダメージ量
 	int m_dmg = 0;
 };

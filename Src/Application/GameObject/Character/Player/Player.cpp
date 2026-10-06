@@ -39,7 +39,7 @@ void Player::Update()
 	if (!m_spModel) return;
 	if (m_isTitle)
 	{
-		m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+		m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 		m_spModel->CalcNodeMatrices();
 
 		return;
@@ -49,7 +49,7 @@ void Player::Update()
 	// アニメーション更新処理
 	// ノードの行列処理
 	// ==================================
-	m_animator.AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
 
 	// 攻撃処理
@@ -62,19 +62,25 @@ void Player::Update()
 		// 通常コンボと違い、判定の終了は待たずに指定フレームで切り替える
 		bool canTransition = (m_cancelableFrame >= 0.0f)
 			? (m_attackElapsedFrame >= m_cancelableFrame)
-			: m_animator.IsAnimationEnd();
+			: m_upAnimator->IsAnimationEnd();
 
-		if (m_isAttackNext && canTransition)
+		// 最後の乱撃が指定フレームに達したら、入力なしで〆の攻撃へ移る
+		if (!m_isFinisher && m_flurryCnt >= m_FlurryCntMax && canTransition)
+		{
+			StartFinisher();
+		}
+		else if (m_isAttackNext && canTransition)
 		{
 			m_isAttackNext = false;
 			++m_flurryCnt;
 			UpdateFlurryAnimation();
 		}
-		else if (!m_isAttackNext && !m_spAttack && m_animator.IsAnimationEnd())
+		else if (!m_isAttackNext && !m_spAttack && m_upAnimator->IsAnimationEnd())
 		{
 			// 次の入力が無ければ、ここで乱撃シーケンスを終える
 			m_isAttack = false;
 			m_isFlurry = false;
+			m_isFinisher = false;
 			m_comboBranch = ComboBranch::None;
 			m_attackCnt = 0;
 			m_flurryCnt = 0;
@@ -105,7 +111,7 @@ void Player::Update()
 		else
 		{
 			// 未設定：アニメーションが終わるまで待つ
-			canCancel = m_animator.IsAnimationEnd();
+			canCancel = m_upAnimator->IsAnimationEnd();
 		}
 
 		if (m_isAttackNext && m_attackCnt < (int)comboJson["Path"].size() && canCancel)
@@ -115,7 +121,7 @@ void Player::Update()
 		}
 		else
 		{
-			if (m_animator.IsAnimationEnd())
+			if (m_upAnimator->IsAnimationEnd())
 			{
 				m_isAttack = false;
 				m_isAttackNext = false;
@@ -130,7 +136,7 @@ void Player::Update()
 
 	if (m_isHitSmall)
 	{
-		if (m_animator.IsAnimationEnd())
+		if (m_upAnimator->IsAnimationEnd())
 		{
 			m_isHitSmall = false;
 			m_animSpeed = kDefaultAnimSpeed;
@@ -275,6 +281,26 @@ void Player::PostUpdate()
 		std::shared_ptr<KdGameObject> obj = wpObj.lock();
 		if (!obj) continue;
 		if (obj.get() == this) continue;
+
+		if (!obj->IsPush())
+		{
+			// 押しのけられない相手は、逆にプレイヤーが押し出される
+			std::list<KdCollider::CollisionResult> solidRet;
+			if (obj->Intersects(sphere, &solidRet))
+			{
+				for (auto& ret : solidRet)
+				{
+					if (ret.m_overlapDistance < 0.01f) continue;
+
+					ret.m_hitDir.y = 0;
+					ret.m_hitDir.Normalize();
+
+					// m_hitDirは「相手から見て、プレイヤーがいる方向」なので、+方向へ動けば離れる
+					m_pos += ret.m_hitDir * (ret.m_overlapDistance * 0.5f);
+				}
+			}
+			continue;
+		}
 
 		std::list<KdCollider::CollisionResult> singleRet;
 
@@ -553,6 +579,16 @@ float Player::GetKnockBackSpeed() const
 		return comboJson["KnockBackSpeed"][m_attackCnt];
 	}
 
+	if (m_isFinisher)
+	{
+		const nlohmann::json& finisherJson = m_atkJson["Finisher"];
+		if (finisherJson.contains("KnockBackSpeed") && !finisherJson["KnockBackSpeed"].empty())
+		{
+			return finisherJson["KnockBackSpeed"][0];
+		}
+		return kDefaultKnockBackSpeed;
+	}
+
 	return kDefaultKnockBackSpeed;
 }
 
@@ -601,7 +637,7 @@ void Player::UpdateAttack()
 	// ====================================
 	if (m_isSpecialAttack)
 	{
-		if (m_animator.GetTime() >= m_atkJson["Special"]["HitStartFrame"][0])
+		if (m_upAnimator->GetTime() >= m_atkJson["Special"]["HitStartFrame"][0])
 		{
 			if (!m_isChangeCam)
 			{
@@ -934,6 +970,7 @@ void Player::HandleFlurryInput()
 		m_comboBranch = ComboBranch::Branch2;
 		m_attackCnt = 0;
 		m_isFlurry = true;
+		m_isFinisher = false;
 		m_flurryCnt = 0;
 
 		m_moveEase.add = 0.01f;
@@ -1085,4 +1122,13 @@ void Player::UpdateAttackMove()
 	// 差分だけ動かす(壁に押し戻された位置から続きを動けるよう、絶対座標は上書きしない)
 	m_pos += m_attackMoveDir * m_attackMoveDistance * (eased - m_attackMovePrevEased);
 	m_attackMovePrevEased = eased;
+}
+
+void Player::StartFinisher()
+{
+	m_isFinisher = true;
+	m_attackCnt = 0;   // Finisherノードは1要素の配列なので、index 0を使う
+
+	UpdateAttackAnimation(m_atkJson["Finisher"]);
+	m_spAttack->SetType(Attack::finish);   // 敵が〆の攻撃だと判別できるようにする
 }

@@ -33,14 +33,17 @@ void Attack::Update()
 
 	m_offsetPos = m_mPlayerWorld.Forward() * 2.0f * m_boxSize;
 
-	// 最後の攻撃の場合
-	if (m_attackCnt >= m_attackCntMax)
+	if (!m_isCustomRadius)
 	{
-		m_radius = 2.5f;
-	}
-	else
-	{
-		m_radius = 1.0f;
+		// 最後の攻撃の場合
+		if (m_attackCnt >= m_attackCntMax)
+		{
+			m_radius = 2.5f;
+		}
+		else
+		{
+			m_radius = 1.0f;
+		}
 	}
 
 	if (m_attackPath == "SpecialAttack")
@@ -239,14 +242,19 @@ void Attack::SphereCheck()
 	// ====================================================
 	// 全オブジェクトとの当たり判定
 	// ====================================================
-	if (auto spTarget = m_wpSpecificTarget.lock())
+	if (m_isSpecificTarget)
 	{
-		// 対象が指定されていれば、その1体だけを判定する
-		if (m_hitObjects.count(spTarget.get()) == 0)
+		// 対象が指定されている場合は、その1体だけを判定する
+		// (対象が既に消えている場合は何もしない。全オブジェクトを探しに行かない)
+		if (auto spTarget = m_wpSpecificTarget.lock())
 		{
-			if (spTarget->Intersects(sphere, nullptr))
+			// 対象が指定されていれば、その1体だけを判定する
+			if (m_hitObjects.count(spTarget.get()) == 0)
 			{
-				OnHit(spTarget);
+				if (spTarget->Intersects(sphere, nullptr))
+				{
+					OnHit(spTarget);
+				}
 			}
 		}
 	}
@@ -270,8 +278,15 @@ void Attack::BoxCheck()
 	// スフィアの設定
 	// ====================================================
 	KdCollider::BoxInfo box;
-	m_offsetPos = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
-	m_offsetPos.y += m_boxSize.y;
+	if (m_isCustomBoxOffset)
+	{
+		m_offsetPos = m_customBoxOffset;   // 指定されたオフセットをそのまま使う
+	}
+	else
+	{
+		m_offsetPos = m_mPlayerWorld.Forward() * 0.5f * m_boxSize;
+		m_offsetPos.y += m_boxSize.y;
+	}
 	m_mBoxWorld = m_mPlayerWorld;
 	box = KdCollider::BoxInfo(m_hitType, m_mBoxWorld, m_offsetPos, m_boxSize, true);
 
@@ -283,18 +298,23 @@ void Attack::BoxCheck()
 	// ====================================================
 	// 全オブジェクトとの当たり判定
 	// ====================================================
-	if (auto spTarget = m_wpSpecificTarget.lock())
+	if (m_isSpecificTarget)
 	{
-		// 対象が指定されていれば、その1体だけを判定する
-		if (m_hitObjects.count(spTarget.get()) == 0)
+		// 対象が指定されている場合は、その1体だけを判定する
+		// (対象が既に消えている場合は何もしない。全オブジェクトを探しに行かない)
+		if (auto spTarget = m_wpSpecificTarget.lock())
 		{
-			if (spTarget->Intersects(box, nullptr))
+			// 対象が指定されていれば、その1体だけを判定する
+			if (m_hitObjects.count(spTarget.get()) == 0)
 			{
-				OnHit(spTarget);
-
-				if (!m_isHitStop)
+				if (spTarget->Intersects(box, nullptr))
 				{
-					m_isHitStop = true;
+					OnHit(spTarget);
+
+					if (!m_isHitStop)
+					{
+						m_isHitStop = true;
+					}
 				}
 			}
 		}
@@ -369,7 +389,7 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// ====================================================
 	if (!m_wpCamera.expired())
 	{
-		if (m_type == special)
+		if (m_type == special || m_type == finish)
 		{
 			m_wpCamera.lock()->TriggerShake(10.0f);
 			Application::Instance().StartHitStop(0.1f);

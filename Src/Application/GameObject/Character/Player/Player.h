@@ -216,4 +216,7 @@ private:
 
 	// JSONに設定が無い場合のノックバック速度
 	static constexpr float kDefaultKnockBackSpeed = 0.2f;
+
+	bool m_isFinisher = false;     // 〆の攻撃を再生中か
+	void StartFinisher();
 };

@@ -17,5 +17,5 @@ void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, fl
 	float _startTime = startTime * FrameChange;
 	float _loopStartTime = loopStartTime * FrameChange;
 
-	m_animator.SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime, isForce);
+	m_upAnimator->SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime, isForce);
 }

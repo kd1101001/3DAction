@@ -41,6 +41,9 @@ public:
 
 	int GetHP()const { return m_hp; }
 
+	// 攻撃中(予告表示の間を含む)は、プレイヤーに押されない
+	bool IsPush() const override { return !m_isAttack; }
+
 private:
 
 	bool IsFloatable() const override { return false; }
@@ -48,6 +51,20 @@ private:
 	void ForwardAttack();
 	void RotationAttack();
 	void AttackManager();
+
+	void UpdateAttackHit();                 // 攻撃判定を更新し、期限切れなら破棄する
+	bool m_isAttackHitCreated = false;      // 現在の攻撃で、判定(m_spAttack)を生成済みか
+
+	// 回転攻撃の判定(仮の値)
+	static constexpr float kRotationHitStartTime = 20.0f;   // 判定を出すアニメーション時間
+	static constexpr float kRotationHitFrame = 20.0f;   // 判定が出続けるフレーム数
+	static constexpr int   kRotationDamage = 12;
+
+	// 突進攻撃の判定(仮の値)
+	static constexpr float kDashHitWidth = 5.0f;   // 予告ボックスと同じ幅
+	static constexpr float kDashHitHeight = 1.5f;   // 判定の高さ(半分)
+	static constexpr float kDashHitFrame = 8.0f;   // 判定が出続けるフレーム数
+	static constexpr int   kDashDamage = 15;
 
 	static constexpr float	kAttackFrame = 180.0f;	// 攻撃を発生させる最大フレーム
 	static constexpr float	kRotationAttackDistance = 9.0f;	// 回転攻撃発生距離
