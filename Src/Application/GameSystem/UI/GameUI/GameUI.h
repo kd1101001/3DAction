@@ -8,12 +8,15 @@ class GameUI : public KdGameObject
 {
 public:
 
+	GameUI() {}
+	~GameUI() override { Release(); }
+
 	void Init()			override;
 	void PreUpdate()	override;
 	void Update()		override;
 	void DrawSprite()	override;
 
-	void SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager);
+	void SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager);
 
 	void SetFindBossFlg(bool isFindBoss) { m_isFindBoss = isFindBoss; }
 

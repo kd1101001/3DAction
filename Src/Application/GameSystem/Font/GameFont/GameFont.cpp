@@ -14,7 +14,7 @@ void GameFont::Init()
 
 	m_killEnemiesPos = { 0,-100 };
 	m_killEnemiesAlpha = 0.0f;
-	m_killEnemiesAlphaAdd = 0.005f;
+	m_killEnemiesAlphaAdd = 0.0075f;
 	m_killEnemiesFrame = 0.0f;
 	m_killEnemiesCol = {};
 	m_killEnemiesCol.w = 0;
@@ -70,7 +70,7 @@ void GameFont::Update()
 		{
 			if (m_killEnemiesFrame >= 150)
 			{
-				m_killEnemiesAlphaAdd = -0.005f;
+				m_killEnemiesAlphaAdd = -0.0075f;
 				m_killEnemiesAlpha = 1.0f;
 			}
 		}

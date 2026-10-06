@@ -36,4 +36,7 @@ private:
 	std::shared_ptr<Sword>			m_spSword = nullptr;
 
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
+
+	// ボスがプレイヤーを見つけたかどうかのフラグ
+	bool m_isFindBoss = false;
 };

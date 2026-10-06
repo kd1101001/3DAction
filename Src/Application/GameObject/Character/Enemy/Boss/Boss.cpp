@@ -282,6 +282,13 @@ void Boss::DrawDebug()
 
 void Boss::ChaseTarget()
 {
+	if (auto player = m_wpTarget.lock())
+	{
+		if (player->IsDefeated())
+		{
+			return;
+		}
+	}
 	if (m_isHitAttack) return;
 	if (m_isAttack) return;
 
@@ -790,6 +797,14 @@ void Boss::RotationAttack()
 
 void Boss::AttackManager()
 {
+	if (auto player = m_wpTarget.lock())
+	{
+		if (player->IsDefeated())
+		{
+			return;
+		}
+	}
+
 	// 通常攻撃
 	if (m_isPlayerAhead)
 	{

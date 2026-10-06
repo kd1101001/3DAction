@@ -138,9 +138,11 @@ void GameUI::DrawSprite()
 	}
 }
 
-void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& _enemyManager)
+void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 {
-	m_wpEnemyManager = _enemyManager;
+	if (!enemyManager) return;
+
+	m_wpEnemyManager = enemyManager;
 }
 
 void GameUI::Release()

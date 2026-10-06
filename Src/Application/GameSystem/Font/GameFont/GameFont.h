@@ -26,7 +26,7 @@ private:
 	Math::Color m_killEnemiesCol = kWhiteColor;
 	Math::Vector2 m_killEnemiesPos = {};
 	float m_killEnemiesAlpha = 0.0f;
-	float m_killEnemiesAlphaAdd = 0.005f;
+	float m_killEnemiesAlphaAdd = 0.0075f;
 	float m_killEnemiesFrame = 0.0f;
 
 	std::shared_ptr<KdTexture> m_spWidthFrame = nullptr;

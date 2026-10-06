@@ -61,6 +61,11 @@ public:
 	// 現在の攻撃(段)のノックバック速度(敵がノックバックを始めるときに参照する)
 	float GetKnockBackSpeed() const;
 
+	// HPが0になり、敗北の状態か
+	bool IsDefeated() const { return m_isDefeated; }
+	// 敗北の演出が進み、リザルトを出してよいか
+	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
+
 private:
 
 	void AttackControl();
@@ -219,4 +224,11 @@ private:
 
 	bool m_isFinisher = false;     // 〆の攻撃を再生中か
 	void StartFinisher();
+
+	void StartDefeat();
+
+	bool  m_isDefeated = false;   // HPが0になり、敗北の演出中
+	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
+	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
+	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
 };
