@@ -6,7 +6,7 @@
 
 #include "Editor/MapEditor/MapEditor.h"
 
-#include "GameSystem/Particle/GpuParticleManager.h"
+#include "GameSystem/SpriteEffect/SpriteEffectManager.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エントリーポイント
@@ -74,8 +74,6 @@ void Application::PreUpdate()
 void Application::Update()
 {
 	SceneManager::Instance().Update();
-
-	GpuParticleManager::Instance().Update(GetDeltaTime());
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -224,7 +222,7 @@ bool Application::Init(int w, int h)
 	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1,-1,1 }, { 1.7,1.5,1.5 });
 	KdShaderManager::Instance().WorkAmbientController().SetDistanceFog
 	(
-		Math::Vector3(0.2f, 0.2f, 0.2f),
+		Math::Vector3(0.25f, 0.2f, 0.21f),
 		0.015f
 	);
 	KdShaderManager::Instance().WorkAmbientController().SetFogEnable(true, false);
@@ -247,9 +245,9 @@ bool Application::Init(int w, int h)
 	KdFontManager::Instance().AddFont(0, "HGS行書体", 64);
 
 	//===================================================================
-	// GPUパーティクルマネージャー初期化
+	// スプライトエフェクト初期化
 	//===================================================================
-	GpuParticleManager::Instance().Init();
+	SpriteEffectManager::Instance().Init();
 	
 	//===================================================================
 	// ゲーム固有の初期化
@@ -381,13 +379,13 @@ void Application::Execute()
 // アプリケーション終了
 void Application::Release()
 {
+	SpriteEffectManager::Instance().Release();
+
 	KdInputManager::Instance().Release();
 
 	MapEditor::Instance().GuiRelease();
 
 	SceneManager::Instance().Release();
-
-	GpuParticleManager::Instance().Release();
 
 	KdShaderManager::Instance().Release();
 

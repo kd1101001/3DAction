@@ -25,6 +25,8 @@
 
 #include "../../GameSystem/Decal/DecalManager.h"
 
+#include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
 void GameScene::Event()
 {
 	const bool isDefeated = m_spPlayer && m_spPlayer->IsDefeated();
@@ -215,6 +217,8 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
+	SpriteEffectManager::Instance().Clear();
+
 	if (m_spGameUI)
 	{
 		m_spGameUI->SetExpired(true);

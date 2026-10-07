@@ -305,8 +305,7 @@
     <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
     <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h" />
-    <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h" />
-    <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h" />
+    <ClInclude Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h" />
@@ -397,8 +396,7 @@
     <ClCompile Include="Src\Application\GameSystem\Decal\DecalManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
     <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp" />
-    <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp" />
-    <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp" />
@@ -479,25 +477,25 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
     </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Simulate.hlsl">
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_CS_Simulate.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
     </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Spawn.hlsl">
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_CS_Spawn.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
     </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_PS.hlsl">
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_PS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_VS.hlsl">
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_VS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
