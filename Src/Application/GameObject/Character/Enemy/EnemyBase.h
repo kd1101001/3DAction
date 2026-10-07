@@ -166,4 +166,6 @@ protected:
 
 	void Die();   // 死亡を確定する
 	void FlurryHitPos();	// 乱撃のヒット位置を決定する
+
+	bool m_isDustEffect = false;	// ダストエフェクトを出すかどうか
 };

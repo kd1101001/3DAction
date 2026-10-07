@@ -100,6 +100,9 @@ public:
 	// アニメーションの更新
 	void AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed = 1.0f);
 
+	// アニメーション名を取得
+	const std::string_view& GetAnimationName() const { return m_spAnimation ? m_spAnimation->m_name : ""; }
+
 private:
 
 	std::shared_ptr<KdAnimationData>	m_spAnimation = nullptr;	// 再生するアニメーションデータ

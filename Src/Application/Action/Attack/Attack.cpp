@@ -4,9 +4,9 @@
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
-#include "../../GameSystem/Particle/GpuParticleManager.h"
-
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
+
+#include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
 #include "../../main.h"
 
@@ -410,4 +410,8 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(10);
 		}
 	}
+
+	//SpriteEffectManager::Instance().Play("SlashArc", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
+	//SpriteEffectManager::Instance().Play("ShockRing", m_playerPos, Math::Vector3(0.0f, 0.0f, 0.0f));
+	//SpriteEffectManager::Instance().Play("HitFlash", m_pos, Math::Vector3(KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1)));
 }

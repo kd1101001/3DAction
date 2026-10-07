@@ -25,11 +25,26 @@
 
 #include "../../GameSystem/Decal/DecalManager.h"
 
+#include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
 void GameScene::Event()
 {
+	const bool isDefeated = m_spPlayer && m_spPlayer->IsDefeated();
+
+	// 敗北：HPが0になり、跪く演出が進んだらリザルト(敗北)を出す
+	if (m_spPlayer && m_spPlayer->IsDefeatFinished() && !m_spResultUI)
+	{
+		KdAudioManager::Instance().StopAllSound();
+
+		m_spResultUI = std::make_shared<ResultUI>();
+		m_spResultUI->SetResultType(ResultUI::ResultType::eDefeat);
+		m_spResultUI->Init();
+		m_objList.push_back(m_spResultUI);
+	}
+
 	if (m_spEnemyManager)
 	{
-		if (m_spEnemyManager->GetEnemyList().empty() && m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear || GetAsyncKeyState('U') & 0x8000)
+		if ((m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear && !isDefeated) || GetAsyncKeyState('U') & 0x8000)
 		{
 			if (!m_spResultUI)
 			{
@@ -59,13 +74,11 @@ void GameScene::Event()
 		}
 	}
 
-	static bool _isFindBoss = false;
-
 	if (m_spEnemyManager)
 	{
 		if (m_spEnemyManager->IsStopGameBGM())
 		{
-			_isFindBoss = true;
+			m_isFindBoss = true;
 
 			if (!m_wpGameBGM.expired())
 			{
@@ -76,7 +89,7 @@ void GameScene::Event()
 
 	if (m_spGameUI)
 	{
-		if (_isFindBoss)
+		if (m_isFindBoss)
 		{
 			m_spGameUI->SetFindBossFlg(true);
 		}
@@ -117,13 +130,6 @@ void GameScene::Init()
 	m_objList.push_back(sky);
 
 	// =================================================
-	// ゲームシーンUI
-	// =================================================
-	m_spGameUI = std::make_shared<GameUI>();
-	m_spGameUI->Init();
-	m_objList.push_back(m_spGameUI);
-
-	// =================================================
 	// エフェクシアのカメラの設定
 	// =================================================
 	KdEffekseerManager::GetInstance().SetCamera(m_spTPSCamera->GetCamera());
@@ -139,6 +145,8 @@ void GameScene::Init()
 
 void GameScene::Enter()
 {
+	m_isFindBoss = false;
+
 	KdAudioManager::Instance().StopAllSound();
 	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
 
@@ -191,6 +199,13 @@ void GameScene::Enter()
 	m_objList.push_back(m_spEnemyManager);
 
 	// =================================================
+	// ゲームシーンUI
+	// =================================================
+	m_spGameUI = std::make_shared<GameUI>();
+	m_spGameUI->Init();
+	m_objList.push_back(m_spGameUI);
+
+	// =================================================
 	// 「ターゲット情報」をセットする
 	// =================================================
 	m_spGameUI->SetEnemyManager(m_spEnemyManager);
@@ -202,6 +217,14 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
+	SpriteEffectManager::Instance().Clear();
+
+	if (m_spGameUI)
+	{
+		m_spGameUI->SetExpired(true);
+		m_spGameUI = nullptr;
+	}
+
 	if (m_spResultUI)
 	{
 		m_spResultUI->SetExpired(true);

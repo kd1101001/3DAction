@@ -163,9 +163,6 @@
     <Filter Include="Src\Application\GameSystem">
       <UniqueIdentifier>{414e7241-df8c-4b39-ac3a-c489ffda8653}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\GameSystem\Particle">
-      <UniqueIdentifier>{1c781ad2-efef-4944-9ad0-2b8ff2d967fc}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\Action\Hit\KnockBack\LightKnockBack">
       <UniqueIdentifier>{bd501bf4-44ea-4be0-be33-4a23ebaa860a}</UniqueIdentifier>
     </Filter>
@@ -199,9 +196,6 @@
     <Filter Include="Src\Application\GameObject\Character\Enemy\Boss">
       <UniqueIdentifier>{f51fde99-9d06-413a-a62c-d6be9a66027f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\GameSystem\NewParticle">
-      <UniqueIdentifier>{c746e71a-196a-4b89-89cc-02edb650fbd5}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\GameObject\Weapon\Arrow">
       <UniqueIdentifier>{f4ed0577-edf3-4014-988a-1c078d195f6f}</UniqueIdentifier>
     </Filter>
@@ -216,6 +210,9 @@
     </Filter>
     <Filter Include="Src\Application\GameSystem\Decal">
       <UniqueIdentifier>{0725add3-78a4-4eda-9948-87b9de5898cb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\SpriteEffect">
+      <UniqueIdentifier>{07daed00-c156-486a-a832-109f37a67616}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -459,9 +456,6 @@
     <ClInclude Include="Src\Application\Action\Hit\SpatialGrid\SpatialGrid.h">
       <Filter>Src\Application\Action\Hit\SpatialGrid</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\GameSystem\Particle\GpuParticleManager.h">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.h">
       <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
     </ClInclude>
@@ -492,9 +486,6 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.h">
       <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.h">
-      <Filter>Src\Application\GameSystem\NewParticle</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClInclude>
@@ -515,6 +506,9 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h">
       <Filter>Src\Application\GameSystem\Decal</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.h">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -722,9 +716,6 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy\EnemyManager</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\GameSystem\Particle\GpuParticleManager.cpp">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail.cpp">
       <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
     </ClCompile>
@@ -755,9 +746,6 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\GameSystem\NewParticle\GPUParticleManager.cpp">
-      <Filter>Src\Application\GameSystem\NewParticle</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp">
       <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClCompile>
@@ -778,6 +766,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\Decal\DecalManager.cpp">
       <Filter>Src\Application\GameSystem\Decal</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.cpp">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -840,18 +831,6 @@
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_Lit_Instanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Simulate.hlsl">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_VS.hlsl">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_PS.hlsl">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </FxCompile>
-    <FxCompile Include="Src\Application\GameSystem\Particle\GpuParticle_CS_Spawn.hlsl">
-      <Filter>Src\Application\GameSystem\Particle</Filter>
-    </FxCompile>
     <FxCompile Include="Src\Framework\Shader\StandardShader\KdStandardShader_VS_GenDepthMapFromLight_Instanced.hlsl">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </FxCompile>
@@ -869,6 +848,18 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_ChromaticAberration.hlsl">
       <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_CS_Spawn.hlsl">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_PS.hlsl">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_CS_Simulate.hlsl">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_VS.hlsl">
+      <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

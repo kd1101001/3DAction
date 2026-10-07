@@ -4,11 +4,11 @@
 
 #include "../../Action/Hit/SpatialGrid/SpatialGrid.h"
 
-#include "../../GameSystem/Particle/GpuParticleManager.h"
-
 #include "../../GameSystem/Decal/DecalManager.h"
 
 #include "../../Editor/MapEditor/MapEditor.h"
+
+#include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
 void BaseScene::PreUpdate()
 {
@@ -69,6 +69,8 @@ void BaseScene::Update()
 	{
 		DecalManager::Instance().Update();
 	}
+
+	SpriteEffectManager::Instance().Update();
 }
 
 void BaseScene::PostUpdate()
@@ -189,7 +191,7 @@ void BaseScene::Draw()
 			obj->DrawEffect();
 		}
 
-		GpuParticleManager::Instance().Draw();
+		SpriteEffectManager::Instance().Draw();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 

@@ -9,9 +9,9 @@
 #include "../../../Action/Hit/KnockBack/LightKnockBack/LightKnockBack.h"
 #include "../../../Action/Hit/KnockBack/KnockBackManager.h"
 
-#include "../../../GameSystem/Particle/GpuParticleManager.h"
-
 #include "../../../Editor/MapEditor/MapEditor.h"
+
+#include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
 #include "AssetManager.h"
 
@@ -71,6 +71,23 @@ void EnemyBase::Update()
 		}
 	}
 
+	if (m_isKnockDown && m_isHitGround)
+	{
+		if (!m_isDustEffect)
+		{
+			// 煙のエフェクトを出す(アニメーションの切り替え時に一度だけ)
+			if (m_upAnimator->GetAnimationName() != "StandUp")
+			{
+				// 胸の高さで、体の表面より少し手前に出す
+				Math::Vector3 sparkPos = m_pos + Math::Vector3(0.0f, 0.1f, 0.0f);
+
+				// 向き＝プレイヤー側へ、少し上向き
+				SpriteEffectManager::Instance().Play("DustPuff", sparkPos, Math::Vector3(0.0f, 0.1f, 0.0f));
+			}
+			m_isDustEffect = true;
+		}
+	}
+
 	if (!m_isAlive)
 	{
 		// 死亡アニメーションがまだ終わっていなければ再生を続ける
@@ -101,6 +118,7 @@ void EnemyBase::Update()
 		if (m_upAnimator->IsAnimationEnd())
 		{
 			m_isKnockDown = false;
+			m_isDustEffect = false;
 		}
 	}
 
@@ -326,7 +344,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		{
 			m_floatTimer = kFloatHoldFrame;
 
-			PlayAnimation("HitSmall", false, 1, KdRandom::GetFloat(0.0f, 2.0f), 0, true);
+			PlayAnimation("HitBig", false, 1, KdRandom::GetFloat(4.0f, 6.0f), 0, true);
 
 			FlurryHitPos();
 		}
@@ -409,6 +427,20 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 			PlayAnimation("HitBig", false, 3);
 		}
 	}
+
+	// ====================================================
+	// ヒットエフェクト
+	// ====================================================
+
+	// 火花はスケルトンの有無に関係なく出す(returnより前に置く)
+	{
+		// 胸の高さで、体の表面より少し手前に出す
+		Math::Vector3 sparkPos = m_pos + Math::Vector3(0.0f, 0.1f, 0.0f);
+
+		// 向き＝プレイヤー側へ、少し上向き
+		SpriteEffectManager::Instance().Play("Spark", sparkPos, Math::Vector3(0.0f, 0.2f, 0.0f));
+	}
+
 
 	if (!m_spModel) return;
 
@@ -587,14 +619,14 @@ void EnemyBase::StartFloat()
 	m_isKnockDown = true;         // AIを止め、着地後はStandUpで復帰させる(既存の仕組み)
 	m_gravity = 0.0f;
 
-	PlayAnimation("HitSmall", false, 3, 0, 0, true);
+	PlayAnimation("HitBig", false, 3, 0, 0, true);
 }
 
 void EnemyBase::EndFloat()
 {
 	m_isFloating = false;
 	m_gravity = 0.0f;
-	PlayAnimation("HitBig", false, 3);
+	PlayAnimation("HitBig", false, 3, 4, 0, true);
 
 	if (m_isDeathPending)
 	{
@@ -609,6 +641,8 @@ void EnemyBase::Die()
 	m_isDeathPending = false;
 	Clear();
 	SetHitType(KdCollider::Type::TypeNone);
+
+	SpriteEffectManager::Instance().Play("DeathBurst", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
 }
 
 void EnemyBase::FlurryHitPos()

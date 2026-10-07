@@ -53,6 +53,14 @@ void EvilSpirit::Update()
 
 void EvilSpirit::ChaseTarget()
 {
+	if (auto player = m_wpTarget.lock())
+	{
+		if(player->IsDefeated())
+		{
+			return;
+		}
+	}
+
 	if (m_isHitAttack) return;
 
 	// 移動フラグの初期化

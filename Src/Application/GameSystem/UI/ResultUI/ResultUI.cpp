@@ -74,6 +74,13 @@ void ResultUI::DrawSprite()
 
 	if (m_alpha == kMaxAlpha)
 	{
-		KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kYellowColor, 2.0f, "勝利");
+		if (m_resultType == ResultType::eVictory)
+		{
+			KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kYellowColor, 2.0f, "勝利");
+		}
+		else
+		{
+			KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kDefeatColor, 2.0f, "敗北");
+		}
 	}
 }

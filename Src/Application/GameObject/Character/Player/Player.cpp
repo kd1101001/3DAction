@@ -144,6 +144,18 @@ void Player::Update()
 		}
 	}
 
+	// 敗北中：跪くアニメーションが終わったら、跪いたままのループへ移る
+	if (m_isDefeated)
+	{
+		m_defeatFrame += Application::Instance().GetDeltaTime() * 60;
+
+		if (!m_isDefeatLoop && m_upAnimator->IsAnimationEnd())
+		{
+			m_isDefeatLoop = true;
+			PlayAnimation("KnockDownLoop", true, 1);
+		}
+	}
+
 	// 操作
 	Control();
 
@@ -391,6 +403,8 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 	if (m_hp < 0)
 	{
 		m_hp = 0;
+		StartDefeat();
+		return;
 	}
 
 	if (!m_isAttack && !m_isHitSmall)
@@ -406,7 +420,7 @@ void Player::Control()
 	// 移動キー入力の初期化
 	m_isMoveKey = false;
 
-	if (!m_isAttack && !m_isHitSmall)
+	if (!m_isAttack && !m_isHitSmall && !m_isDefeated)
 	{
 		// 回転行列（Y軸）
 		Math::Matrix camRotYMat;
@@ -459,8 +473,8 @@ void Player::Control()
 		m_moveDir.Normalize();
 	}
 
-	// 被弾硬直中は、Hitアニメーションを維持する(下のelseでIdleに上書きしない)
-	if (m_isHitSmall)
+	// 被弾硬直・敗北中は、今のアニメーションを維持する(下のelseでIdleに上書きしない)
+	if (m_isHitSmall || m_isDefeated)
 	{
 		m_moveDir = Math::Vector3::Zero;
 		m_moveStartSpeed = 0.0f;
@@ -594,6 +608,8 @@ float Player::GetKnockBackSpeed() const
 
 void Player::AttackControl()
 {
+	if (m_isDefeated) return;
+
 	bool isLeft = GetAsyncKeyState(VK_LBUTTON) & 0x8000;
 	bool isRight = GetAsyncKeyState(VK_RBUTTON) & 0x8000;
 	bool isE = GetAsyncKeyState('E') & 0x8000;
@@ -1131,4 +1147,44 @@ void Player::StartFinisher()
 
 	UpdateAttackAnimation(m_atkJson["Finisher"]);
 	m_spAttack->SetType(Attack::finish);   // 敵が〆の攻撃だと判別できるようにする
+}
+
+void Player::StartDefeat()
+{
+	m_isDefeated = true;
+	m_isDefeatLoop = false;
+	m_defeatFrame = 0.0f;
+
+	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
+	m_isAttack = false;
+	m_isAttackNext = false;
+	m_isSpecialAttack = false;
+	m_isFlurry = false;
+	m_isFinisher = false;
+	m_isHitSmall = false;
+	m_comboBranch = ComboBranch::None;
+	m_attackCnt = 0;
+	m_flurryCnt = 0;
+	m_spAttack = nullptr;
+	m_attackMoveDistance = 0.0f;   // 攻撃による移動も止める
+
+	// 移動も止める
+	m_moveDir = Math::Vector3::Zero;
+	m_moveStartSpeed = 0.0f;
+	m_isMove = false;
+	m_animSpeed = kDefaultAnimSpeed;
+
+	if (m_pCollider)
+	{
+		m_pCollider->SetEnableAll(false);   // 倒れた後は、敵の攻撃を受けない
+	}
+
+	if (!m_wpRunSE.expired())
+	{
+		m_wpRunSE.lock()->Stop();
+		m_isRunSE = false;
+	}
+
+	// 跪くまでのアニメーション
+	PlayAnimation("KnockDownStart", false, 3, 0, 0, true);
 }
