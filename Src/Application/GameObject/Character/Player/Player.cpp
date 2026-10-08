@@ -12,6 +12,8 @@
 
 #include "../../../Editor/MapEditor/MapEditor.h"
 
+#include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
 #include "../../../main.h"
 
 void Player::Init()
@@ -161,6 +163,19 @@ void Player::Update()
 
 	// 攻撃による移動(JSONで設定した移動量・イージング)
 	UpdateAttackMove();
+
+	// ====================================================
+	// 
+	// 土埃
+	// 
+	// ====================================================
+	if (m_upAnimator->GetAnimationName() == "Run")
+	{
+		if ((int)m_upAnimator->GetTime() % 10 == 0)
+		{
+			SpriteEffectManager::Instance().Play("RunDust", m_pos, Math::Vector3(KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1)));
+		}
+	}
 
 	// ====================================================
 	// 

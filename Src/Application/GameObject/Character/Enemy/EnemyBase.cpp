@@ -642,7 +642,9 @@ void EnemyBase::Die()
 	Clear();
 	SetHitType(KdCollider::Type::TypeNone);
 
-	SpriteEffectManager::Instance().Play("DeathBurst", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
+	Math::Vector3 pos = m_pos;
+	pos.y += 0.1f;
+	SpriteEffectManager::Instance().Play("DeathBurst", pos, Math::Vector3(0.0f, 0.2f, 0.0f));
 }
 
 void EnemyBase::FlurryHitPos()
