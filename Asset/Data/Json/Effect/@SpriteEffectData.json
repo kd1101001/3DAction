@@ -113,5 +113,19 @@
 		"Rotation": [ 0, 360 ],
 		"StartColor": [ 1.0, 0.85, 0.4, 1.0 ],
 		"EndColor": [ 1.0, 0.35, 0.1, 0.0 ]
+	},
+	"FlurrySlash": {
+		"Texture": "FxSlashTex",
+		"Billboard": "Camera",
+		"Blend": "Add",
+		"Count": [ 1, 1 ],
+		"Life": [ 0.10, 0.16 ],
+		"StartSize": [ 1.6, 2.4 ],
+		"EndSize": [ 2.4, 3.4 ],
+		"SizeEase": "OutSine",
+		"Rotation": [ 0, 360 ],
+		"StartColor": [ 0.85, 0.95, 1.0, 1.0 ],
+		"EndColor": [ 0.45, 0.7, 1.0, 0.0 ],
+		"MaxParticles": 64
 	}
 }

@@ -27,6 +27,18 @@ public:
 		std::string seName = "";   // この区間で鳴らすSE(空なら、Attackに設定されたSE名を使う)
 	};
 
+	// 斬撃エフェクトの設定(乱撃の各ヒット区間の開始に合わせて、プレイヤーの周りに出す)
+	struct SlashEffectParam
+	{
+		std::string name = "";		// SpriteEffectData.json のエフェクト名(空なら出さない)
+		int   countMin = 2;			// 1区間あたりの本数
+		int   countMax = 3;
+		float radiusMin = 1.2f;		// プレイヤーからの水平距離(m)
+		float radiusMax = 2.4f;
+		float heightMin = 0.4f;		// 足元からの高さ(m)
+		float heightMax = 2.0f;
+	};
+
 	enum AttackState
 	{
 		none,
@@ -120,6 +132,8 @@ public:
 		m_hitWindows = windows;
 	}
 
+	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
+
 	void SetAttackPath(const std::string& path)
 	{
 		m_attackPath = path;
@@ -173,6 +187,8 @@ private:
 	void SphereCheck();
 	void BoxCheck();
 	void OnHit(const std::shared_ptr<KdGameObject>& obj);
+	// 乱撃：プレイヤーの周りに斬撃を出す
+	void PlaySlashEffects();
 
 	// この攻撃インスタンスで既にヒットさせた相手を記録する
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
@@ -274,4 +290,8 @@ private:
 
 	// ダメージ量
 	int m_dmg = 0;
+
+	// 乱撃エフェクト
+	SlashEffectParam m_slashEffect;
+	int m_nextWindowEffectIndex = 0;   // 次に斬撃を出す区間のインデックス
 };

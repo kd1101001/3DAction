@@ -10,6 +10,8 @@
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "../../GameSystem/FrustumCuller/FrustumCuller.h"
+
 void BaseScene::PreUpdate()
 {
 	// Updateの前の更新処理
@@ -91,6 +93,9 @@ void BaseScene::PreDraw()
 
 void BaseScene::Draw()
 {
+	// 視錐台の更新(PreDrawでカメラ設定が終わった後なので、最新のカメラになる)
+	FrustumCuller::Instance().Update();
+
 	// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
 	// 光を遮るオブジェクト(影を生み出す要因となるオブジェクト)をBeginとEndの間にまとめてDrawする
 	KdShaderManager::Instance().m_StandardShader.BeginGenerateDepthMapFromLight();
@@ -269,6 +274,7 @@ void BaseScene::Exit()
 
 void BaseScene::RebuildCollisionCache()
 {
+	MapEditor::Instance().RebuildBumpCache();
 	// =================================
 	// 
 	// 各リストを空にする

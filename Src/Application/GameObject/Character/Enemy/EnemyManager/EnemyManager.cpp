@@ -11,16 +11,31 @@
 
 #include "AssetManager.h"
 
+#include "../../../../GameSystem/FrustumCuller/FrustumCuller.h"
+
+namespace
+{
+	// カリング用の球の余裕(アニメーションで手足が伸びても消えないようにする)
+	constexpr float kCullMargin = 1.3f;
+}
+
 void EnemyManager::Init()
 {
 	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 
-	m_enemyList.clear();
+	// LODごとのモデルデータを読み込む(添字0が近距離)
+	m_lodModelDatas.clear();
+	for (const char* _name : { "EnemyLOD1", "EnemyLOD2", "EnemyLOD3" })
+	{
+		m_lodModelDatas.push_back(KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(_name)));
+	}
 
 	m_waveCnt = wave1;
 
 	SpawnEnemy(SpawnData(EnemyType::eEnemy));
+
+	//SpawnEnemy(SpawnData(EnemyType::eEnemy));
 
 	m_knockOutNum = 0;
 }
@@ -82,30 +97,20 @@ void EnemyManager::DrawLitInstanced()
 {
 	if (m_enemyList.empty()) return;
 
-	// ------------------------------------------------------------
-	// モデルの種類ごとにグループ分けする
-	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
-	// ------------------------------------------------------------
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
-	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
+	BatchMap _batches;
+	BuildInstanceBatches(_batches, CullMode::Camera);
 
-	BuildInstanceBatches(batchModels, batchWorlds);
-	
-	// ------------------------------------------------------------
-	// モデル種類ごとに1回ずつインスタンシング描画
-	// ------------------------------------------------------------
-
-	// リムライトの有効化
-	KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
-
-	for (auto& [pModelData, models] : batchModels)
+	for (auto& _pair : _batches)
 	{
+		InstanceBatch& _batch = _pair.second;
+
+		// リムライトの有効化
+		KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
 		// リムライトの設定
 		KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(1.0f, 0.0f, 0.0f), 2.0f, 0.4f);
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models,
-			batchWorlds[pModelData]);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
 	}
 
 	// リムライトを無効化
@@ -116,23 +121,15 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 {
 	if (m_enemyList.empty()) return;
 
-	// ------------------------------------------------------------
-	// モデルの種類ごとにグループ分けする
-	// (同じモデルデータを使っている敵だけを1回のDrawModelInstancedにまとめられるため)
-	// ------------------------------------------------------------
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>	batchModels;
-	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>	batchWorlds;
+	BatchMap _batches;
+	BuildInstanceBatches(_batches, CullMode::Shadow);
 
-	BuildInstanceBatches(batchModels, batchWorlds);
-
-	// ------------------------------------------------------------
-	// モデル種類ごとに1回ずつインスタンシング描画
-	// ------------------------------------------------------------
-	for (auto& [pModelData, models] : batchModels)
+	for (auto& _pair : _batches)
 	{
+		InstanceBatch& _batch = _pair.second;
+
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			models,
-			batchWorlds[pModelData]);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
 	}
 }
 
@@ -211,7 +208,7 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 			pos.z += sinf(DirectX::XMConvertToRadians(angle)) * radius;
 
 			m_spModel = std::make_shared<KdModelWork>();
-			m_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
+			m_spModel->SetModelData(ASSET_MGR.GetFilePath("EnemyLOD1"));
 
 			auto spEvilSpirit = std::make_shared<EvilSpirit>();
 			spEvilSpirit->SetModel(m_spModel);
@@ -292,17 +289,35 @@ void EnemyManager::SpawnBoss()
 	m_spBoss->SetSword(m_spSword);
 }
 
-void EnemyManager::BuildInstanceBatches(
-	std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>& outModels,
-	std::unordered_map<KdModelData*, std::vector<Math::Matrix>>& outWorlds)
+void EnemyManager::BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode)
 {
-	for (auto& enemy : m_enemyList)
-	{
-		auto modelWork = enemy->GetModelWork();
-		KdModelData* pKey = modelWork->GetData().get();
-		if (!pKey) continue;
+	FrustumCuller& _culler = FrustumCuller::Instance();
 
-		outModels[pKey].push_back(modelWork);
-		outWorlds[pKey].push_back(enemy->GetMatrix());
+	for (auto& _enemy : m_enemyList)
+	{
+		auto _spModelWork = _enemy->GetModelWork();
+		if (!_spModelWork) continue;
+
+		// カリングには、敵自身のモデルデータの大きさを使う(LODで判定が揺れないように)
+		auto _spOwnData = _spModelWork->GetData();
+		if (!_spOwnData) continue;
+
+		// 範囲に全くかかっていない敵は、描画リストに入れない
+		if (cullMode == CullMode::Camera && !_culler.IsModelVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
+		if (cullMode == CullMode::Shadow && !_culler.IsModelShadowVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
+
+		// 描画に使うモデルデータ：ボスは自分のモデル(高ポリ)、それ以外はLODの段階で選ぶ
+		std::shared_ptr<KdModelData> _spMeshData = _spOwnData;
+
+		const size_t _lod = (size_t)_enemy->GetMeshLod();
+		if (_enemy != m_spBoss && _lod < m_lodModelDatas.size() && m_lodModelDatas[_lod])
+		{
+			_spMeshData = m_lodModelDatas[_lod];
+		}
+
+		InstanceBatch& _batch = outBatches[_spMeshData.get()];
+		_batch.m_spMeshData = _spMeshData;
+		_batch.m_models.push_back(_spModelWork);
+		_batch.m_worlds.push_back(_enemy->GetMatrix());
 	}
 }

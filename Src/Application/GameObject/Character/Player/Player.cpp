@@ -1059,6 +1059,22 @@ void Player::UpdateFlurryAnimation()
 	}
 	m_spAttack->SetHitWindows(windows);
 
+	// 斬撃エフェクト(任意)：JSONに"SlashEffect"があれば設定する
+	if (flurryJson.contains("SlashEffect"))
+	{
+		const nlohmann::json& slashJson = flurryJson["SlashEffect"];
+
+		Attack::SlashEffectParam _slash;
+		_slash.name = slashJson.value("Name", std::string(""));
+		_slash.countMin = slashJson.value("CountMin", 2);
+		_slash.countMax = slashJson.value("CountMax", 3);
+		_slash.radiusMin = slashJson.value("RadiusMin", 1.2f);
+		_slash.radiusMax = slashJson.value("RadiusMax", 2.4f);
+		_slash.heightMin = slashJson.value("HeightMin", 0.4f);
+		_slash.heightMax = slashJson.value("HeightMax", 2.0f);
+		m_spAttack->SetSlashEffect(_slash);
+	}
+
 	Math::Vector3 boxSize =
 	{
 		flurryJson["BoxSize"]["X"],

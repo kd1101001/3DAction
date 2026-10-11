@@ -248,6 +248,15 @@
 			"X": 2.5,
 			"Y": 2.0,
 			"Z": 2.5
+		},
+		"SlashEffect": {
+			"Name": "FlurrySlash",
+			"CountMin": 2,
+			"CountMax": 3,
+			"RadiusMin": 1.2,
+			"RadiusMax": 2.4,
+			"HeightMin": 0.4,
+			"HeightMax": 2.0
 		}
 	},
 	"Finisher": {
