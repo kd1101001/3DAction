@@ -73,9 +73,6 @@
     <Filter Include="Src\Application\Scene\GameScene">
       <UniqueIdentifier>{050f45dd-d558-4156-bcc6-0b010d3265c8}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\Scene\TitleScene">
-      <UniqueIdentifier>{6036b8f3-498e-401e-865a-f8632985b816}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\GameObject">
       <UniqueIdentifier>{362e80f9-8c3b-4a87-9e83-f0e4b6d570f6}</UniqueIdentifier>
     </Filter>
@@ -177,9 +174,6 @@
     </Filter>
     <Filter Include="Src\Application\GameSystem\UI\TitleUI">
       <UniqueIdentifier>{5840705a-da57-48db-a4d2-17ab058acd01}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Src\Application\Scene\ResultScene">
-      <UniqueIdentifier>{71299c44-ae13-4472-b9b0-ab867e6909b8}</UniqueIdentifier>
     </Filter>
     <Filter Include="Src\Application\GameSystem\UI\GameUI">
       <UniqueIdentifier>{ab45da77-26f7-4838-ae65-b57cf755b959}</UniqueIdentifier>
@@ -384,9 +378,6 @@
     <ClInclude Include="Src\Application\Scene\SceneManager.h">
       <Filter>Src\Application\Scene</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\Scene\TitleScene\TitleScene.h">
-      <Filter>Src\Application\Scene\TitleScene</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\Scene\GameScene\GameScene.h">
       <Filter>Src\Application\Scene\GameScene</Filter>
     </ClInclude>
@@ -473,9 +464,6 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.h">
       <Filter>Src\Application\GameSystem\UI\TitleUI</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\Scene\ResultScene\ResultScene.h">
-      <Filter>Src\Application\Scene\ResultScene</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h">
       <Filter>Src\Application\GameSystem\UI\GameUI</Filter>
@@ -653,9 +641,6 @@
     <ClCompile Include="Src\Application\Scene\SceneManager.cpp">
       <Filter>Src\Application\Scene</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp">
-      <Filter>Src\Application\Scene\TitleScene</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\Scene\GameScene\GameScene.cpp">
       <Filter>Src\Application\Scene\GameScene</Filter>
     </ClCompile>
@@ -736,9 +721,6 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.cpp">
       <Filter>Src\Application\GameSystem\UI\TitleUI</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp">
-      <Filter>Src\Application\Scene\ResultScene</Filter>
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp">
       <Filter>Src\Application\GameSystem\UI\GameUI</Filter>

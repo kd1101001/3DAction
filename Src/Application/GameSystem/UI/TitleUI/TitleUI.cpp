@@ -12,7 +12,7 @@ void TitleUI::Init()
 	auto titleLogo = std::make_shared<BaseUI>();
 	titleLogo->SetAsset("TitleTex");
 	titleLogo->SetPos(Math::Vector2(10, 130));
-	titleLogo->SetSize({ 900,600 });
+	//titleLogo->SetSize({ 900,600 });
 	m_uiList.push_back(titleLogo);
 
 	// ===============================
@@ -66,4 +66,9 @@ void TitleUI::DrawSprite()
 	{
 		m_spButtonManager->DrawSprite();
 	}
+}
+
+bool TitleUI::IsStartRequested() const
+{
+	return m_spButtonManager && m_spButtonManager->IsStartRequested();
 }

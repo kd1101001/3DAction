@@ -44,6 +44,12 @@ void Player::Update()
 		m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 		m_spModel->CalcNodeMatrices();
 
+		// ゲーム中と同じ向きになるよう、同じ式でワールド行列を作る
+		m_mWorld =
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
+			m_rotYMat *
+			Math::Matrix::CreateTranslation(m_pos);
+
 		return;
 	}
 
