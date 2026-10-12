@@ -71,24 +71,24 @@ float4 main(VSOutput In) : SV_Target0
 	vCam = normalize(vCam);
 
 	// アルファディザ
-	{
-		// スクリーン座標（２D座標）からどの閾値を使うか算出
-		int x = (int) fmod(In.Pos.x, 8);
-		int y = (int) fmod(In.Pos.y, 8);
+	//{
+	//	// スクリーン座標（２D座標）からどの閾値を使うか算出
+	//	int x = (int) fmod(In.Pos.x, 8);
+	//	int y = (int) fmod(In.Pos.y, 8);
 		
-		// 用意しているbayerMatrixの数値を取得
-		float dither = ditherMatrix2[y][x] / 4.0;
+	//	// 用意しているbayerMatrixの数値を取得
+	//	float dither = ditherMatrix2[y][x] / 4.0;
 
-		// 丸が縮み始める距離(遠い側)と、完全に消える距離(近い側)
-		const float ditherFar = 2.0;
-		const float ditherNear = 0.5;
+	//	// 丸が縮み始める距離(遠い側)と、完全に消える距離(近い側)
+	//	const float ditherFar = 2.0;
+	//	const float ditherNear = 0.5;
 
-    // 遠い側で0、近い側で1になる割合
-		float rate = saturate((ditherFar - camDist) / (ditherFar - ditherNear));
+	//	// 遠い側で0、近い側で1になる割合
+	//	float rate = saturate((ditherFar - camDist) / (ditherFar - ditherNear));
 
-    // 閾値が dither の最大値(1.0)を超えるので、rate=1 で全ピクセルが破棄される
-		clip(dither - 1.01f * rate);
-	}
+	//	// 閾値が dither の最大値(1.0)を超えるので、rate=1 で全ピクセルが破棄される
+	//	clip(dither - 1.01f * rate);
+	//}
 
 	// 法線マップから法線ベクトル取得
 	float3 wN = g_normalTex.Sample(g_ss, In.UV).rgb;

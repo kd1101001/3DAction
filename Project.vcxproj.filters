@@ -211,6 +211,9 @@
     <Filter Include="Src\Application\GameSystem\FrustumCuller">
       <UniqueIdentifier>{ff6f2734-ed8c-4b9b-a28e-12691f45839b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Camera\CameraMovie">
+      <UniqueIdentifier>{19a66e2d-47b0-4e9d-ab7c-a7837edae694}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -504,6 +507,9 @@
     <ClInclude Include="Src\Application\GameSystem\FrustumCuller\FrustumCuller.h">
       <Filter>Src\Application\GameSystem\FrustumCuller</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.h">
+      <Filter>Src\Application\GameObject\Camera\CameraMovie</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -760,6 +766,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\FrustumCuller\FrustumCuller.cpp">
       <Filter>Src\Application\GameSystem\FrustumCuller</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.cpp">
+      <Filter>Src\Application\GameObject\Camera\CameraMovie</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

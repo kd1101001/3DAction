@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include"../BaseScene/BaseScene.h"
+#include"../../GameObject/Camera/CameraMovie/CameraMovie.h"
 
 class EnemyManager;
 class Player;
@@ -33,6 +34,10 @@ private:
 	void EnterMenu();
 	void StartGame();
 
+	void StartMovie();
+	void UpdateMovie();
+	void PlayGameBGM();
+
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
 	std::shared_ptr<TitleUI>		m_spTitleUI = nullptr;
@@ -45,6 +50,10 @@ private:
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
+
+	CameraMovie m_cameraMovie = {};
+
+	bool m_isMovie = false;		// カメラ演出中か
 
 	// ボスがプレイヤーを見つけたかどうかのフラグ
 	bool m_isFindBoss = false;

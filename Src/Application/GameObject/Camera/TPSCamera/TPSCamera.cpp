@@ -19,7 +19,8 @@ void TPSCamera::Init()
 
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 
-	m_DegAng = Math::Vector3(10, 90, 0);
+	m_DegAng = m_DefaultDegAng;
+	m_isMovie = false;
 
 	m_isRotateStop = false;
 	m_isShaking = false;
@@ -50,7 +51,13 @@ void TPSCamera::PostUpdate()
 	}
 
 	// カメラの回転
-	if (m_isRotate)
+	if(m_isMovie)
+	{
+		// ムービー中は指定された姿勢をそのまま使う
+		m_localOffset = Math::Vector3::Zero;
+		m_mRotation = GetRotationMatrix();
+	}
+	else if (m_isRotate)
 	{
 		m_localOffset = Math::Vector3::Zero;
 		UpdateRotateByMouse();
@@ -167,6 +174,15 @@ void TPSCamera::TriggerShake(const float strength)
 	m_shakeStrength = strength;
 	m_elapsedTime	= 0.0f;
 	m_isShaking		= true;
+}
+
+void TPSCamera::EndMovie()
+{
+	m_isMovie = false;
+	m_localPos = m_LocalPos;
+
+	// マウス回転の基準位置に戻す(開始時にカメラが飛ばないように)
+	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 }
 
 void TPSCamera::ScreenShake()

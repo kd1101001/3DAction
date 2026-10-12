@@ -28,6 +28,17 @@
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "../../main.h"
+
+namespace
+{
+	// メニュー中のカメラ: プレイヤーの背中のドアップ
+	const CameraMovie::Pose kCloseUpPose = { Math::Vector3(0.75f, 1.0f, -1.35f), Math::Vector3(0.0f, 90.0f, 0.0f) };
+
+	// 演出の長さ(秒)
+	constexpr float kMovieTime = 2.0f;
+}
+
 void GameScene::Event()
 {
 	if (m_isMenu)
@@ -40,8 +51,14 @@ void GameScene::Event()
 		// 開始ボタンのクリックで攻撃が出ないよう、左クリックが離されてから開始する
 		if (m_isStarting && !(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
 		{
-			StartGame();
+			StartMovie();
 		}
+		return;
+	}
+
+	if (m_isMovie)
+	{
+		UpdateMovie();
 		return;
 	}
 
@@ -175,30 +192,20 @@ void GameScene::EnterMenu()
 	m_spTitleUI = std::make_shared<TitleUI>();
 	m_spTitleUI->Init();
 	m_objList.push_back(m_spTitleUI);
+
+	m_spTPSCamera->SetMoviePose(kCloseUpPose.localPos, kCloseUpPose.degAng);
 }
 
 void GameScene::StartGame()
 {
 	m_isMenu = false;
+	m_isMovie = false;
 	m_isStarting = false;
 
-	if (m_spTitleUI)
-	{
-		m_spTitleUI->SetExpired(true);
-		m_spTitleUI = nullptr;
-	}
-
-	if (auto titleBGM = m_wpTitleBGM.lock())
-	{
-		titleBGM->Stop();
-	}
-	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
-
-	// =================================================
-	// プレイヤー操作 + マウスカメラ開始
-	// =================================================
-	m_spPlayer->SetIsTitle(false);
+	// カメラを通常位置で固定 → プレイヤー操作 + マウスカメラ開始
+	m_spTPSCamera->EndMovie();
 	m_spTPSCamera->SetRotateByMouse(true);
+	m_spPlayer->SetIsTitle(false);
 
 	// =================================================
 	// ゲームUI
@@ -207,6 +214,50 @@ void GameScene::StartGame()
 	m_spGameUI->Init();
 	m_spGameUI->SetEnemyManager(m_spEnemyManager);
 	m_objList.push_back(m_spGameUI);
+}
+
+void GameScene::StartMovie()
+{
+	m_isMenu = false;
+	m_isStarting = false;
+	m_isMovie = true;
+
+	if (m_spTitleUI)
+	{
+		m_spTitleUI->SetExpired(true);
+		m_spTitleUI = nullptr;
+	}
+
+	PlayGameBGM();
+
+	// ドアップ → 通常位置へ
+	CameraMovie::Pose _toPose;
+	_toPose.localPos = m_spTPSCamera->GetDefaultLocalPos();
+	_toPose.degAng = m_spTPSCamera->GetDefaultDegAng();
+
+	m_cameraMovie.Start(kCloseUpPose, _toPose, kMovieTime);
+}
+
+void GameScene::UpdateMovie()
+{
+	m_cameraMovie.Update(Application::Instance().GetDeltaTime());
+
+	const CameraMovie::Pose& _pose = m_cameraMovie.GetPose();
+	m_spTPSCamera->SetMoviePose(_pose.localPos, _pose.degAng);
+
+	if (m_cameraMovie.IsFinished())
+	{
+		StartGame();
+	}
+}
+
+void GameScene::PlayGameBGM()
+{
+	if (auto titleBGM = m_wpTitleBGM.lock())
+	{
+		titleBGM->Stop();
+	}
+	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
 }
 
 void GameScene::Enter()
@@ -274,6 +325,7 @@ void GameScene::Enter()
 	}
 	else
 	{
+		PlayGameBGM();
 		StartGame();
 	}
 }
