@@ -34,6 +34,9 @@ void Player::Init()
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer | KdCollider::Type::TypePlayerDamage;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
+
+	m_skillCool.Init(kSkillCoolTime);
+	m_flurryCool.Init(kFlurryCoolTime);
 }
 
 void Player::Update()
@@ -52,6 +55,24 @@ void Player::Update()
 
 		return;
 	}
+
+	// クールタイムの更新
+	const float _dt = Application::Instance().GetDeltaTime();
+	
+	// 攻撃が終わった瞬間にクールタイム開始
+	if (m_isSkillWaitEnd && !(m_isAttack && m_attackType == Attack::skill))
+	{
+		m_isSkillWaitEnd = false;
+		m_skillCool.Start();
+	}
+	if (m_isFlurryWaitEnd && !m_isFlurry)
+	{
+		m_isFlurryWaitEnd = false;
+		m_flurryCool.Start();
+	}
+
+	m_skillCool.Update(_dt);
+	m_flurryCool.Update(_dt);
 
 	// ==================================
 	// アニメーション更新処理
@@ -953,6 +974,7 @@ void Player::HandleComboInput(int type, bool pressedLeft)
 	if (!m_isAttack && !m_isSpecialAttack && !m_isHitSmall && !m_isFlurry)
 	{
 		if (m_attackCoolTime > 0) return;
+		if (type == Attack::skill && !m_skillCool.IsReady()) return;
 
 		m_attackType = type;
 		m_comboBranch = ComboBranch::None;
@@ -962,6 +984,8 @@ void Player::HandleComboInput(int type, bool pressedLeft)
 		m_moveEase.mul = 1.04f;
 
 		UpdateAttackAnimation(GetComboJson());
+
+		if (type == Attack::skill) m_isSkillWaitEnd = true;
 		return;
 	}
 
@@ -1002,6 +1026,7 @@ void Player::HandleFlurryInput()
 	{
 		if (m_isAttack || m_isSpecialAttack || m_isHitSmall) return;
 		if (m_attackCoolTime > 0) return;
+		if (!m_flurryCool.IsReady()) return;
 
 		m_attackType = Attack::heavy;
 		m_comboBranch = ComboBranch::Branch2;
@@ -1020,6 +1045,8 @@ void Player::HandleFlurryInput()
 		const nlohmann::json& flurryJson = m_atkJson["Flurry"];
 		m_cancelableFrame = flurryJson.contains("LaunchTransitionFrame")
 			? (float)flurryJson["LaunchTransitionFrame"] : -1.0f;
+
+		m_isFlurryWaitEnd = true;
 		return;
 	}
 

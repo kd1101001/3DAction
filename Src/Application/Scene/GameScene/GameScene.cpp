@@ -161,6 +161,8 @@ void GameScene::Event()
 		if (m_spPlayer)
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
+			m_spGameUI->SetSkillCoolRatio(m_spPlayer->GetSkillCoolRatio());
+			m_spGameUI->SetFlurryCoolRatio(m_spPlayer->GetFlurryCoolRatio());
 		}
 	}
 
@@ -309,8 +311,8 @@ void GameScene::StartBossMovie()
 	const Math::Vector3 _bossFront(sinf(_yaw), 0.0f, cosf(_yaw));
 
 	CameraMovie::WorldPose _to;
-	_to.pos = _bossPos + _bossFront * kBossCamDist + Math::Vector3(0, kBossCamHeight, 0);
-	_to.lookAt = _bossPos + Math::Vector3(0, kBossLookY, 0);
+	_to.pos = _bossPos + _bossFront * kBossCamDist + Math::Vector3(1, kBossCamHeight, 0);
+	_to.lookAt = _bossPos + Math::Vector3(0.25f, kBossLookY, 0);
 
 	m_cameraMovie.StartWorld(_from, _to, kBossGoTime, kBossHoldTime, kBossBackTime);
 	m_spTPSCamera->SetMovieWorld(_from.pos, _from.lookAt, _from.degAng);

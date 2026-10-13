@@ -1,0 +1,49 @@
+{
+	"Skill": {
+		"Tex": [
+			[ "SkillSlotReadyTex", "SkillSlotTex", "SlotCooldownMaskTex" ],
+			[ "SkillLabelTex" ],
+			[ "KeyEOnTex" ]
+		],
+		"PosX": [ 420, 420, 450 ],
+		"PosY": [ -160, -210, -185 ],
+		"UIType": [ 1, 2, 3 ]
+	},
+	"Flurry": {
+		"Tex": [
+			[ "FlurrySlotReadyTex", "FlurrySlotTex", "SlotCooldownMaskTex" ],
+			[ "FlurryLabelTex" ],
+			[ "KeyQOnTex" ]
+		],
+		"PosX": [ 540, 540, 570 ],
+		"PosY": [ -160, -210, -185 ],
+		"UIType": [ 1, 2, 3 ]
+	},
+	"Special1": {
+		"Tex": [
+			[ "Special1SlotReadyTex" ],
+			[ "Special1LabelTex" ],
+			[ "KeyBlankOnTex" ]
+		],
+		"PosX": [ 420, 420, 450 ],
+		"PosY": [ -280, -330, -305 ],
+		"UIType": [ 1, 2, 3 ]
+	},
+	"Special2": {
+		"Tex": [
+			[ "Special2SlotReadyTex" ],
+			[ "Special2LabelTex" ],
+			[ "KeyBlankOnTex" ]
+		],
+		"PosX": [ 540, 540, 570 ],
+		"PosY": [ -280, -330, -305 ],
+		"UIType": [ 1, 2, 3 ]
+	},
+	"JsonName": [
+		"Attack",
+		"Skill",
+		"Flurry",
+		"Special1",
+		"Special2"
+	]
+}

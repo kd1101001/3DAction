@@ -303,6 +303,7 @@
     <ClInclude Include="Src\Application\GameObject\Weapon\Sword\Sword.h" />
     <ClInclude Include="Src\Application\GameSystem\Button\UIButton.h" />
     <ClInclude Include="Src\Application\GameSystem\Button\UIButtonManager.h" />
+    <ClInclude Include="Src\Application\GameSystem\CoolTimer\CoolTimer.h" />
     <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
     <ClInclude Include="Src\Application\GameSystem\FrustumCuller\FrustumCuller.h" />
@@ -310,6 +311,7 @@
     <ClInclude Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.h" />
+    <ClInclude Include="Src\Application\GameSystem\UI\Combo\ComboUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\GameUI\GameUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h" />
     <ClInclude Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.h" />
@@ -401,6 +403,7 @@
     <ClCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\BaseUI\BaseUI.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\UI\Combo\ComboUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\GameUI\GameUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp" />
     <ClCompile Include="Src\Application\GameSystem\UI\TitleUI\TitleUI.cpp" />

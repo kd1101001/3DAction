@@ -2,6 +2,8 @@
 
 #include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
 
+#include "../../../GameSystem/CoolTimer/CoolTimer.h"
+
 class TPSCamera;
 class Attack;
 class Sword;
@@ -67,6 +69,10 @@ public:
 	bool IsDefeated() const { return m_isDefeated; }
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
+
+	// クールタイム取得
+	float GetSkillCoolRatio()const { return m_skillCool.GetRatio(); }
+	float GetFlurryCoolRatio()const { return m_flurryCool.GetRatio(); }
 
 private:
 
@@ -233,4 +239,13 @@ private:
 	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
 	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
 	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
+
+	// スキル(E)・乱撃(Q)のクールタイム(秒)
+	CoolTimer m_skillCool;
+	CoolTimer m_flurryCool;
+	static constexpr float kSkillCoolTime = 8.0f;
+	static constexpr float kFlurryCoolTime = 15.0f;
+	// スキル・乱撃を使ったあと、攻撃が終わるのを待っているか
+	bool m_isSkillWaitEnd = false;
+	bool m_isFlurryWaitEnd = false;
 };

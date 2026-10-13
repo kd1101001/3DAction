@@ -151,7 +151,7 @@ const Math::Vector3& EnemyManager::GetBossPos() const
 
 float EnemyManager::GetBossDegAngY() const
 {
-	return m_spBoss ? m_spBoss->GetDegAngY() : 0;
+	return m_spBoss ? m_spBoss->GetDegAngY() + 30 : 0;
 }
 
 int EnemyManager::GetBossHP() const

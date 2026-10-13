@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 class BaseUI;
+class ComboUI;
 class GameFont;
 class EnemyManager;
 
@@ -23,6 +24,8 @@ public:
 	void SetBossHP(int hp) { m_bossHP = hp; }
 
 	void SetPlayerHP(int hp) { m_playerHP = hp; }
+	void SetSkillCoolRatio(float ratio);
+	void SetFlurryCoolRatio(float ratio);
 
 	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
 	void SetMovieHold(bool isHold) { m_isHold = isHold; }
@@ -36,6 +39,7 @@ private:
 	// UI管理用のリスト
 	std::list<std::shared_ptr<BaseUI>> m_uiList = {};
 
+	std::shared_ptr<ComboUI> m_spCombo = nullptr;
 	std::shared_ptr<GameFont>m_spGameFont = nullptr;
 
 	std::shared_ptr<BaseUI> m_spBossHP = nullptr;
