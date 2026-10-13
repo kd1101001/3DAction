@@ -4,6 +4,8 @@
 
 #include "../../Scene/SceneManager.h"
 
+#include "../../GameSystem/FrustumCuller/FrustumCuller.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -1491,10 +1493,15 @@ void MapEditor::DrawLitMDInstanced()
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
 	std::unordered_map<KdModelData*, bool> isGroundBatch;
 
+	FrustumCuller& culler = FrustumCuller::Instance();
+
 	for (auto& mapObj : m_mapObjects)
 	{
 		auto model = mapObj->GetModel();
 		if (!model) continue;
+
+		// 視錐台に全くかかっていないオブジェクトは、描画リストに入れない
+		if (!culler.IsModelVisibleOBB(model, mapObj->GetMatrix())) continue;
 
 		KdModelData* pKey = model.get();
 
@@ -1537,10 +1544,15 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
 
+	FrustumCuller& _culler = FrustumCuller::Instance();
+
 	for (auto& mapObj : m_mapObjects)
 	{
 		auto model = mapObj->GetModel();
 		if (!model) continue;
+
+		// 影の範囲に全くかかっていないオブジェクトは、描画リストに入れない
+		if (!_culler.IsModelShadowVisibleOBB(model, mapObj->GetMatrix())) continue;
 
 		KdModelData* pKey = model.get();
 
@@ -1552,5 +1564,18 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 	{
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			uniqueModel[pKey], worlds);
+	}
+}
+
+void MapEditor::RebuildBumpCache()
+{
+	m_bumpMapObjects.clear();
+
+	for (auto& spObj : m_mapObjects)
+	{
+		if (spObj->GetHitType() & KdCollider::TypeBumpObject)
+		{
+			m_bumpMapObjects.push_back(spObj);
+		}
 	}
 }

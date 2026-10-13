@@ -24,6 +24,9 @@ void EnemyBase::Init()
 	m_pos.y = 1.0f;
 
 	m_isAlive = true;
+
+	static int s_nextSlot = 0;
+	m_mapBumpSlot = s_nextSlot++;
 }
 
 void EnemyBase::PreUpdate()
@@ -155,54 +158,15 @@ void EnemyBase::Update()
 }
 
 void EnemyBase::PostUpdate()
-{
-	// ====================================================
-	// 当たり判定：レイ
-	// ====================================================
-	// レイ判定用の変数を作成
-	KdCollider::RayInfo ray;
-	// レイの発射位置を設定
-	ray.m_pos = m_pos;
-	// 段差の許容範囲
-	float enableStepHigh = 0.2f;
-	ray.m_pos.y += enableStepHigh;
-	// レイの発射方向を設置
-	ray.m_dir = { 0,-1,0 };
-	// レイの長さを設定
-	ray.m_range = m_gravity + enableStepHigh;
-	// 当たり判定をしたいタイプを設定
-	ray.m_type = KdCollider::TypeGround;
-
-	// ====================================================
-	// デバッグワイヤー：レイ
-	// ====================================================
-	//m_pDebugWire->AddDebugLine(ray.m_pos, ray.m_dir, ray.m_range);
-
-	// レイに当たったオブジェクト情報を格納するリスト
-	std::list<KdCollider::CollisionResult>retRayList;
-
-	// 全オブジェクトと当たり判定を行う
-	for (auto& obj : SceneManager::Instance().GetGroundObjList())
+{	
+	if (m_pos.y <= 0)
 	{
-		// レイと当たり判定！！
-		obj->Intersects(ray, &retRayList);
+		m_pos.y = 0;
+		m_isHitGround = (m_gravity >= 0.0f);
 	}
-
-	// レイに当たったリストから一番近いオブジェクトを探す
-	float maxOverLap = 0;
-	Math::Vector3 hitPos;
-	m_isHitGround = false;
-
-	for (auto& ret : retRayList)
+	else
 	{
-		// レイを遮断しオーバーした長さが一番長いものを探す
-		if (maxOverLap < ret.m_overlapDistance)
-		{
-			// 更新
-			maxOverLap = ret.m_overlapDistance;
-			hitPos = ret.m_hitPos;
-			m_isHitGround = true;
-		}
+		m_isHitGround = false;
 	}
 
 	// 浮遊中は地面に接していない扱いにし、地面への吸着もしない
@@ -213,8 +177,6 @@ void EnemyBase::PostUpdate()
 
 	if (m_isHitGround)
 	{
-		// 当たっていたら当たった座標をプレイヤー座標にセット
-		m_pos = hitPos + Math::Vector3(0, 0.0f, 0);
 		m_gravity = 0.0f;
 
 		if (m_spKnockBack)
@@ -291,9 +253,13 @@ void EnemyBase::PostUpdate()
 
 	sphere.m_type = KdCollider::TypeBumpObject;
 	std::list<KdCollider::CollisionResult>retBumpObjList;
-	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+
+	if ((m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
 	{
-		mapObj->Intersects(sphere, &retBumpObjList);
+		for (auto& mapObj : MapEditor::Instance().GetBumpMapObject())
+		{
+			mapObj->Intersects(sphere, &retBumpObjList);
+		}
 	}
 
 	for (auto&& ret : retBumpObjList)
@@ -465,7 +431,10 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 {
-	nlohmann::json frame = m_json["ProcessFrame"];
+	UpdateMeshLod(_distSqFromPlayer);
+
+	static const nlohmann::json frame = m_json["ProcessFrame"];
+	m_frameCount = _frameCount;
 
 	if (_distSqFromPlayer < m_MidDistSq)
 	{
@@ -495,7 +464,6 @@ void EnemyBase::UpdateSkeleton()
 	// 
 	// ========================================================
 	if (!m_isDoFullUpdateThisFrame) return;
-
 
 	// ========================================================
 	// 
@@ -642,7 +610,9 @@ void EnemyBase::Die()
 	Clear();
 	SetHitType(KdCollider::Type::TypeNone);
 
-	SpriteEffectManager::Instance().Play("DeathBurst", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
+	Math::Vector3 pos = m_pos;
+	pos.y += 0.1f;
+	SpriteEffectManager::Instance().Play("DeathBurst", pos, Math::Vector3(0.0f, 0.2f, 0.0f));
 }
 
 void EnemyBase::FlurryHitPos()
@@ -653,4 +623,23 @@ void EnemyBase::FlurryHitPos()
 		KdRandom::GetFloat(-0.1f, 0.1f),
 		KdRandom::GetFloat(-0.1f, 0.1f),
 	};
+}
+
+void EnemyBase::UpdateMeshLod(float distSqFromPlayer)
+{
+	// 遠くなったら、段階を上げる(より低ポリにする)
+	while (m_meshLod < kMeshLodMax)
+	{
+		const float _dist = kMeshLodDist[m_meshLod];
+		if (distSqFromPlayer <= _dist * _dist) { break; }
+		++m_meshLod;
+	}
+
+	// 近づいたら、段階を下げる(ヒステリシス分だけ手前で戻す)
+	while (m_meshLod > 0)
+	{
+		const float _dist = kMeshLodDist[m_meshLod - 1] - kMeshLodHysteresis;
+		if (distSqFromPlayer >= _dist * _dist) { break; }
+		--m_meshLod;
+	}
 }

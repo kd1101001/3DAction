@@ -31,6 +31,8 @@ void EvilSpirit::Update()
 		if (!m_isLeader && m_lodTier != LodTier::Near && !m_wpLeader.expired())
 		{
 			//FollowLeader();
+			// アニメーションの再生
+			PlayAnimation("Idle", true, 5);
 		}
 		else
 		{

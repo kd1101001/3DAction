@@ -39,6 +39,8 @@ public:
 
 	// マップオブジェクトを取得
 	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() { return m_mapObjects; }
+	void RebuildBumpCache();
+	const std::vector<std::shared_ptr<MapObject>>& GetBumpMapObject() const { return m_bumpMapObjects; }
 
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
@@ -70,6 +72,7 @@ private:
 
 	// マップオブジェクトの管理
 	std::vector<std::shared_ptr<MapObject>> m_mapObjects;
+	std::vector<std::shared_ptr<MapObject>> m_bumpMapObjects;
 
 	// 選択中のオブジェクトインデックス
 	std::vector<int> m_selectedIndices;

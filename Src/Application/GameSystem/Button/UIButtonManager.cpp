@@ -41,8 +41,8 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 		break;
 
 	case ButtonID::Start:
-		/* ゲームシーンへ */
-		SceneManager::Instance().SetNextScene(SceneManager::SceneType::Game);
+		/* ゲームスタート */
+		m_isStartRequested = true;
 		break;
 
 	case ButtonID::Exit:
@@ -51,8 +51,8 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 		break;
 
 	case ButtonID::ToTitle:
-		/* ゲームループ終了 */
-		SceneManager::Instance().SetNextScene(SceneManager::SceneType::Title);
+		/* メニューへ戻る */
+		SceneManager::Instance().RetryGameScene(true);
 		break;
 
 	case ButtonID::Retry:

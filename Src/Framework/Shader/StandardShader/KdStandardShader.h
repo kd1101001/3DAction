@@ -249,6 +249,18 @@ public:
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero);
 
+	// 同一モデルを複数体まとめて描画する(描画に使うモデルデータを指定する版)
+	//
+	// ・spMeshData      … メッシュ・マテリアル・逆バインド行列に使うモデルデータ(LOD用)
+	// ・instanceModels  … 敵ごとのモデルワーク(ポーズだけをここから取る)
+	//                      ※ノードの数と並びが、spMeshDataと同じである必要がある
+	void DrawModelInstanced(
+		const std::shared_ptr<KdModelData>& spMeshData,
+		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+		const std::vector<Math::Matrix>& instanceWorlds,
+		const Math::Color& colRate = kWhiteColor,
+		const Math::Vector3& emissive = Math::Vector3::Zero);
+
 	//================================================
 	// 初期化・解放
 	//================================================

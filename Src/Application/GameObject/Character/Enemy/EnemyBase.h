@@ -48,6 +48,9 @@ public:
 	// モデルを取得
 	const std::shared_ptr<KdModelWork>& GetModelWork() const { return m_spModel; }
 
+	// 描画に使うメッシュのLOD段階を取得(0が最も高精細)
+	int GetMeshLod() const { return m_meshLod; }
+
 private:
 
 	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
@@ -168,4 +171,21 @@ protected:
 	void FlurryHitPos();	// 乱撃のヒット位置を決定する
 
 	bool m_isDustEffect = false;	// ダストエフェクトを出すかどうか
+
+	int m_frameCount = 0;
+	int m_mapBumpSlot = 0;
+	static constexpr int kMapBumpInterval = 3;
+
+	// プレイヤーとの距離から、描画に使うメッシュのLODを決める
+	void UpdateMeshLod(float distSqFromPlayer);
+
+	// メッシュLODの最大段階(0,1,2の3段階)
+	static constexpr int kMeshLodMax = 2;
+	// 段階を上げる(より低ポリにする)距離(m)  [0]=0→1、[1]=1→2  ※仮の値
+	static constexpr float kMeshLodDist[kMeshLodMax] = { 5.0f, 20.0f };
+	// 戻る時は、この距離だけ手前で戻す(切り替わりの行き来を防ぐ)
+	static constexpr float kMeshLodHysteresis = 3.0f;
+
+	// 描画に使うメッシュのLOD段階
+	int m_meshLod = 0;
 };

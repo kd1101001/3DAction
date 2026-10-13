@@ -157,7 +157,7 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	// ウィンドウ作成
 	//===================================================================
-	if (m_window.Create(w, h, "刃舞", "Window") == false) {
+	if (m_window.Create(w, h, "天守無双", "Window") == false) {
 		MessageBoxA(nullptr, "ウィンドウ作成に失敗", "エラー", MB_OK);
 		return false;
 	}
@@ -210,6 +210,11 @@ bool Application::Init(int w, int h)
 	//KdDebugGUI::Instance().GuiInit(w, h);
 
 	//===================================================================
+	// シーンマネージャーの初期化
+	//===================================================================
+	SceneManager::Instance().Init();
+
+	//===================================================================
 	// 自作マップエディタ初期化
 	//===================================================================
 	MapEditor::Instance().GuiInit(w, h);
@@ -236,7 +241,6 @@ bool Application::Init(int w, int h)
 	// オーディオ初期化
 	//===================================================================
 	KdAudioManager::Instance().Init();
-	KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
 
 	//===================================================================
 	// フォント初期化
@@ -248,6 +252,12 @@ bool Application::Init(int w, int h)
 	// スプライトエフェクト初期化
 	//===================================================================
 	SpriteEffectManager::Instance().Init();
+
+	//===================================================================
+	// 最初のシーンの開始
+	// 全マネージャー初期化後に Enter する
+	//===================================================================
+	SceneManager::Instance().Start();
 	
 	//===================================================================
 	// ゲーム固有の初期化
@@ -366,7 +376,7 @@ void Application::Execute()
 
 		m_hitStopController.Update(m_fpsController.GetDeltaTime());
 
-		std::string titleBar = "刃舞｜FPS:" + std::to_string(m_fpsController.m_nowfps);
+		std::string titleBar = "天守無双｜FPS:" + std::to_string(m_fpsController.m_nowfps);
 		SetWindowTextA(m_window.GetWndHandle(), titleBar.c_str());
 	}
 

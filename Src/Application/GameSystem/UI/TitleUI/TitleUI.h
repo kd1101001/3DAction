@@ -12,6 +12,8 @@ public:
 	void Update()		override;
 	void DrawSprite()	override;
 
+	bool IsStartRequested() const;
+
 private:
 
 	// UI管理用のリスト

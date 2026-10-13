@@ -1,7 +1,6 @@
 ﻿#include "SceneManager.h"
 
 #include "BaseScene/BaseScene.h"
-#include "TitleScene/TitleScene.h"
 #include "GameScene/GameScene.h"
 
 #include "../GameSystem/Transition/Transition.h"
@@ -10,12 +9,11 @@ void SceneManager::Init()
 {
 	//シーンの登録
 	m_sceneMap = {
-		{SceneType::Title,std::make_shared<TitleScene>()},
 		{SceneType::Game,std::make_shared<GameScene>()}
 	};
 
-	// 開始シーンに切り替え
-	ChangeScene();
+	// 現在のシーンを設定(Enter は Start で行う)
+	m_currentScene = m_sceneMap[m_currentSceneType];
 }
 
 void SceneManager::PreUpdate()
@@ -26,14 +24,10 @@ void SceneManager::PreUpdate()
 		{
 			if (m_isRetryPending)
 			{
-				// リトライ
 				m_currentScene->Exit();
+				std::static_pointer_cast<GameScene>(m_currentScene)->SetSkipMenu(!m_isRetryToMenu);
 				m_currentScene->Enter();
 				m_isRetryPending = false;
-			}
-			else if (m_currentSceneType != m_nextSceneType)
-			{
-				ChangeScene();
 			}
 		}
 
@@ -96,14 +90,20 @@ void SceneManager::DrawDebug()
 	m_currentScene->DrawDebug();
 }
 
-void SceneManager::RetryGameScene()
+void SceneManager::RetryGameScene(bool toMenu)
 {
 	if (m_currentSceneType != SceneType::Game) return;
-	if (m_spTransition) return;		// 既に遷移演出中なら二重に開始しない
+	if (m_spTransition) return;
 
+	m_isRetryToMenu = toMenu;
 	m_spTransition = std::make_shared<Transition>();
 	m_spTransition->Init();
 	m_isRetryPending = true;
+}
+
+void SceneManager::Start()
+{
+	m_currentScene->Enter();
 }
 
 const std::list<std::shared_ptr<KdGameObject>>& SceneManager::GetObjList()
@@ -134,17 +134,4 @@ const std::vector<std::shared_ptr<KdGameObject>>& SceneManager::GetDamageObjList
 void SceneManager::GetNearbyBumpObjList(const Math::Vector3& pos, std::vector<std::weak_ptr<KdGameObject>>& outList)
 {
 	m_currentScene->GetNearbyBumpObjList(pos, outList);
-}
-
-void SceneManager::ChangeScene()
-{
-	//次のシーンを作成し、現在のシーンにする
-	//現在のシーンの後始末
-	if (m_currentScene)m_currentScene->Exit();
-
-	//シーンの変更＆初期化
-	m_currentScene = m_sceneMap[m_nextSceneType];
-	m_currentScene->Enter();
-
-	m_currentSceneType = m_nextSceneType;
 }

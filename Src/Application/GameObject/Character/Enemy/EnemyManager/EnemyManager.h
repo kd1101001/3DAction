@@ -49,6 +49,14 @@ public:
 		waveClear
 	};
 
+	// カリングの種類
+	enum class CullMode
+	{
+		None,		// カリングしない
+		Camera,		// カメラの視錐台
+		Shadow		// 影の範囲
+	};
+
 	EnemyManager() {}
 	~EnemyManager() {}
 
@@ -93,11 +101,6 @@ private:
 	void SpawnBoss();
 	int m_waveCnt = 0;
 
-	// 敵をモデルデータ種類ごとにグループ分けする
-	void BuildInstanceBatches(
-		std::unordered_map<KdModelData*, std::vector<std::shared_ptr<KdModelWork>>>& outModels,
-		std::unordered_map<KdModelData*, std::vector<Math::Matrix>>& outWorlds);
-
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
 	std::vector<std::shared_ptr<EnemyBase>> m_enemyList = {};
 
@@ -113,4 +116,19 @@ private:
 
 	// キル数
 	int m_knockOutNum = 0;
+
+	// 同じモデルデータで描くインスタンスのまとまり
+	struct InstanceBatch
+	{
+		std::shared_ptr<KdModelData>				m_spMeshData;	// 描画に使うモデルデータ(LOD)
+		std::vector<std::shared_ptr<KdModelWork>>	m_models;		// ポーズを持つ、敵のモデルワーク
+		std::vector<Math::Matrix>					m_worlds;		// 敵のワールド行列
+	};
+	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
+
+	// 敵を、描画に使うモデルデータごとにグループ分けする
+	void BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode);
+
+	// LODごとのモデルデータ(添字がLODの段階。0が最も高精細)
+	std::vector<std::shared_ptr<KdModelData>> m_lodModelDatas;
 };

@@ -1,9 +1,11 @@
 ﻿#pragma once
 
 #include"../BaseScene/BaseScene.h"
+#include"../../GameObject/Camera/CameraMovie/CameraMovie.h"
 
 class EnemyManager;
 class Player;
+class TitleUI;
 class GameUI;
 class ResultUI;
 class TPSCamera;
@@ -21,13 +23,24 @@ public :
 	void Enter() override;
 	void Exit()	 override;
 
+	// 次の Enter でメニューを飛ばすか
+	void SetSkipMenu(bool isSkip) { m_isSkipMenu = isSkip; }
+
 private:
 
 	void Event() override;
 	void Init()  override;
 
+	void EnterMenu();
+	void StartGame();
+
+	void StartMovie();
+	void UpdateMovie();
+	void PlayGameBGM();
+
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
+	std::shared_ptr<TitleUI>		m_spTitleUI = nullptr;
 	std::shared_ptr<GameUI>			m_spGameUI = nullptr;
 	std::shared_ptr<ResultUI>		m_spResultUI = nullptr;
 	std::shared_ptr<TPSCamera>		m_spTPSCamera = nullptr;
@@ -35,8 +48,17 @@ private:
 	std::shared_ptr<UIButtonManager>m_spButtonManager = nullptr;
 	std::shared_ptr<Sword>			m_spSword = nullptr;
 
+	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
+
+	CameraMovie m_cameraMovie = {};
+
+	bool m_isMovie = false;		// カメラ演出中か
 
 	// ボスがプレイヤーを見つけたかどうかのフラグ
 	bool m_isFindBoss = false;
+
+	bool m_isMenu = false;			// メニュー状態か
+	bool m_isStarting = false;		// 開始ボタン押下後、左クリックが離されるのを待っているか
+	bool m_isSkipMenu = false;
 };

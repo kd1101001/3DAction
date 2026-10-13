@@ -10,7 +10,6 @@ public :
 	// シーン情報
 	enum class SceneType
 	{
-		Title,
 		Game,
 	};
 
@@ -22,6 +21,9 @@ public :
 		}
 	};
 
+	// マネージャーの初期化
+	void Init();
+
 	void PreUpdate();
 	void Update();
 	void PostUpdate();
@@ -31,7 +33,8 @@ public :
 	void DrawSprite();
 	void DrawDebug();
 
-	void RetryGameScene();
+	// 引数 toMenu: true ならリトライ後にメニュー状態へ戻る
+	void RetryGameScene(bool toMenu = false);
 
 	// 現在のシーンを明示的に解放する
 	void Release()
@@ -44,6 +47,8 @@ public :
 	{
 		m_nextSceneType = _nextScene;
 	}
+
+	void Start();
 
 	// 現在のシーンのオブジェクトリストを取得
 	const std::list<std::shared_ptr<KdGameObject>>& GetObjList();
@@ -59,13 +64,6 @@ public :
 
 private :
 
-	// マネージャーの初期化
-	// インスタンス生成(アプリ起動)時にコンストラクタで自動実行
-	void Init();
-
-	// シーン切り替え関数
-	void ChangeScene();
-
 	// 現在のシーンのインスタンスを保持しているポインタ
 	std::unordered_map<SceneType, std::shared_ptr<BaseScene>, EnumHush> m_sceneMap;
 
@@ -73,7 +71,8 @@ private :
 	std::shared_ptr<BaseScene> m_currentScene = nullptr;
 
 	// 現在のシーンの種類を保持している変数
-	SceneType m_currentSceneType = SceneType::Title;
+	SceneType m_currentSceneType = SceneType::Game;
+	bool m_isRetryToMenu = false;
 	
 	// 次のシーンの種類を保持している変数
 	SceneType m_nextSceneType = m_currentSceneType;
@@ -86,7 +85,7 @@ private :
 
 private:
 
-	SceneManager() { Init(); }
+	SceneManager() {}
 	~SceneManager() {}
 
 public:

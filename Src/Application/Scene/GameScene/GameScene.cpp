@@ -19,6 +19,7 @@
 
 #include "../../GameObject/Environment/Sky/Sky.h"
 
+#include "../../GameSystem/UI/TitleUI/TitleUI.h"
 #include "../../GameSystem/UI/GameUI/GameUI.h"
 #include "../../GameSystem/UI/ResultUI/ResultUI.h"
 #include "../../GameSystem/Button/UIButtonManager.h"
@@ -27,8 +28,40 @@
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "../../main.h"
+
+namespace
+{
+	// メニュー中のカメラ: プレイヤーの背中のドアップ
+	const CameraMovie::Pose kCloseUpPose = { Math::Vector3(0.75f, 1.0f, -1.35f), Math::Vector3(0.0f, 90.0f, 0.0f) };
+
+	// 演出の長さ(秒)
+	constexpr float kMovieTime = 2.0f;
+}
+
 void GameScene::Event()
 {
+	if (m_isMenu)
+	{
+		if (m_spTitleUI && m_spTitleUI->IsStartRequested())
+		{
+			m_isStarting = true;
+		}
+
+		// 開始ボタンのクリックで攻撃が出ないよう、左クリックが離されてから開始する
+		if (m_isStarting && !(GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+		{
+			StartMovie();
+		}
+		return;
+	}
+
+	if (m_isMovie)
+	{
+		UpdateMovie();
+		return;
+	}
+
 	const bool isDefeated = m_spPlayer && m_spPlayer->IsDefeated();
 
 	// 敗北：HPが0になり、跪く演出が進んだらリザルト(敗北)を出す
@@ -104,6 +137,12 @@ void GameScene::Event()
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
 		}
 	}
+
+	// リザルト表示中はプレイヤー操作を固定
+	if (m_spResultUI && m_spPlayer)
+	{
+		m_spPlayer->SetIsTitle(true);
+	}
 }
 
 void GameScene::Init()
@@ -143,30 +182,104 @@ void GameScene::Init()
 	}
 }
 
+void GameScene::EnterMenu()
+{
+	m_isMenu = true;
+
+	KdAudioManager::Instance().StopAllSound();
+	m_wpTitleBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
+
+	m_spTitleUI = std::make_shared<TitleUI>();
+	m_spTitleUI->Init();
+	m_objList.push_back(m_spTitleUI);
+
+	m_spTPSCamera->SetMoviePose(kCloseUpPose.localPos, kCloseUpPose.degAng);
+}
+
+void GameScene::StartGame()
+{
+	m_isMenu = false;
+	m_isMovie = false;
+	m_isStarting = false;
+
+	// カメラを通常位置で固定 → プレイヤー操作 + マウスカメラ開始
+	m_spTPSCamera->EndMovie();
+	m_spTPSCamera->SetRotateByMouse(true);
+	m_spPlayer->SetIsTitle(false);
+
+	// =================================================
+	// ゲームUI
+	// =================================================
+	m_spGameUI = std::make_shared<GameUI>();
+	m_spGameUI->Init();
+	m_spGameUI->SetEnemyManager(m_spEnemyManager);
+	m_objList.push_back(m_spGameUI);
+}
+
+void GameScene::StartMovie()
+{
+	m_isMenu = false;
+	m_isStarting = false;
+	m_isMovie = true;
+
+	if (m_spTitleUI)
+	{
+		m_spTitleUI->SetExpired(true);
+		m_spTitleUI = nullptr;
+	}
+
+	PlayGameBGM();
+
+	// ドアップ → 通常位置へ
+	CameraMovie::Pose _toPose;
+	_toPose.localPos = m_spTPSCamera->GetDefaultLocalPos();
+	_toPose.degAng = m_spTPSCamera->GetDefaultDegAng();
+
+	m_cameraMovie.Start(kCloseUpPose, _toPose, kMovieTime);
+}
+
+void GameScene::UpdateMovie()
+{
+	m_cameraMovie.Update(Application::Instance().GetDeltaTime());
+
+	const CameraMovie::Pose& _pose = m_cameraMovie.GetPose();
+	m_spTPSCamera->SetMoviePose(_pose.localPos, _pose.degAng);
+
+	if (m_cameraMovie.IsFinished())
+	{
+		StartGame();
+	}
+}
+
+void GameScene::PlayGameBGM()
+{
+	if (auto titleBGM = m_wpTitleBGM.lock())
+	{
+		titleBGM->Stop();
+	}
+	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
+}
+
 void GameScene::Enter()
 {
 	m_isFindBoss = false;
+	m_isStarting = false;
 
-	KdAudioManager::Instance().StopAllSound();
-	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
+	const bool isMenu = !m_isSkipMenu;
+	m_isSkipMenu = false;
 
 	if (m_spTPSCamera)
 	{
 		m_spTPSCamera->Init();
-		m_spTPSCamera->SetRotateByMouse(true);
-	}
-
-	if (m_spGameUI)
-	{
-		m_spGameUI->Init();
+		m_spTPSCamera->SetRotateByMouse(false);
 	}
 
 	// =================================================
-	// プレイヤー
+	// プレイヤー(メニュー中は操作なし)
 	// =================================================
 	m_spPlayer = std::make_shared<Player>();
 	m_spPlayer->Init();
-	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 90, false);
+	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 90, isMenu);
 	m_objList.push_back(m_spPlayer);
 
 	// =================================================
@@ -183,15 +296,7 @@ void GameScene::Enter()
 	m_objList.push_back(m_spSword);
 
 	// =================================================
-	// 矢管理クラスの生成
-	// =================================================
-	m_spArrowManager = std::make_shared<ArrowManager>();
-	m_spArrowManager->Init();
-	m_spArrowManager->SetPlayer(m_spPlayer);
-	m_objList.push_back(m_spArrowManager);
-
-	// =================================================
-	// 敵：悪霊
+	// 敵
 	// =================================================
 	m_spEnemyManager = std::make_shared<EnemyManager>();
 	m_spEnemyManager->SetPlayer(m_spPlayer);
@@ -199,25 +304,43 @@ void GameScene::Enter()
 	m_objList.push_back(m_spEnemyManager);
 
 	// =================================================
-	// ゲームシーンUI
+	// 矢
 	// =================================================
-	m_spGameUI = std::make_shared<GameUI>();
-	m_spGameUI->Init();
-	m_objList.push_back(m_spGameUI);
+	m_spArrowManager = std::make_shared<ArrowManager>();
+	m_spArrowManager->Init();
+	m_spArrowManager->SetPlayer(m_spPlayer);
+	m_objList.push_back(m_spArrowManager);
 
 	// =================================================
-	// 「ターゲット情報」をセットする
+	// 各オブジェクトの設定
 	// =================================================
-	m_spGameUI->SetEnemyManager(m_spEnemyManager);
 	m_spPlayer->SetCamera(m_spTPSCamera);
 	m_spPlayer->SetSword(m_spSword);
 	m_spSword->SetOwner(m_spPlayer);
 	m_spTPSCamera->SetTarget(m_spPlayer);
+
+	if (isMenu)
+	{
+		EnterMenu();
+	}
+	else
+	{
+		PlayGameBGM();
+		StartGame();
+	}
 }
 
 void GameScene::Exit()
 {
 	SpriteEffectManager::Instance().Clear();
+
+	if (m_spTitleUI)
+	{
+		m_spTitleUI->SetExpired(true);
+		m_spTitleUI = nullptr;
+	}
+	m_isMenu = false;
+	m_isStarting = false;
 
 	if (m_spGameUI)
 	{

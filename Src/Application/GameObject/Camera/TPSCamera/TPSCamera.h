@@ -39,6 +39,21 @@ public:
 		m_isRoteByMouse = isFlg;
 	}
 
+	// ムービー: 外からローカル座標と角度を指定する(マウス操作は無効)
+	void SetMoviePose(const Math::Vector3& localPos, const Math::Vector3& degAng)
+	{
+		m_isMovie = true;
+		m_localPos = localPos;
+		m_DegAng = degAng;
+	}
+
+	// ムービー終了: 現在の角度のまま通常のTPSカメラへ戻す
+	void EndMovie();
+
+	// 通常時のカメラ姿勢(ムービーの終了位置に使う)
+	const Math::Vector3& GetDefaultLocalPos() const { return m_LocalPos; }
+	const Math::Vector3& GetDefaultDegAng()   const { return m_DefaultDegAng; }
+
 private:
 	void ScreenShake();
 
@@ -65,4 +80,9 @@ private:
 
 	// 演出中の回転を止める
 	bool m_isRotateStop = false;
+
+	// ムービーフラグ
+	bool m_isMovie = false;
+	// 通常時の角度
+	const Math::Vector3 m_DefaultDegAng = { 10.0f, 90.0f, 0.0f };
 };

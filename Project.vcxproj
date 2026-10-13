@@ -288,6 +288,7 @@
     <ClInclude Include="Src\Application\Editor\MapEditor\MapEditor.h" />
     <ClInclude Include="Src\Application\Editor\MapObject\MapObject.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\CameraBase.h" />
+    <ClInclude Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\FPSCamera\FPSCamera.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\TPSCamera\TPSCamera.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.h" />
@@ -304,6 +305,7 @@
     <ClInclude Include="Src\Application\GameSystem\Button\UIButtonManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Decal\DecalManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Font\GameFont\GameFont.h" />
+    <ClInclude Include="Src\Application\GameSystem\FrustumCuller\FrustumCuller.h" />
     <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h" />
     <ClInclude Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.h" />
     <ClInclude Include="Src\Application\GameSystem\Transition\Transition.h" />
@@ -315,9 +317,7 @@
     <ClInclude Include="Src\Application\Resource\AssetManager\AssetManager.h" />
     <ClInclude Include="Src\Application\Scene\BaseScene\BaseScene.h" />
     <ClInclude Include="Src\Application\Scene\GameScene\GameScene.h" />
-    <ClInclude Include="Src\Application\Scene\ResultScene\ResultScene.h" />
     <ClInclude Include="Src\Application\Scene\SceneManager.h" />
-    <ClInclude Include="Src\Application\Scene\TitleScene\TitleScene.h" />
     <ClInclude Include="Src\Framework\Direct3D\KdMaterial.h" />
     <ClInclude Include="Src\Framework\Direct3D\Polygon\KdPolygon.h" />
     <ClInclude Include="Src\Framework\Direct3D\Polygon\KdSquarePolygon.h" />
@@ -379,6 +379,7 @@
     <ClCompile Include="Src\Application\Editor\MapEditor\MapEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\MapObject\MapObject.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\CameraBase.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\FPSCamera\FPSCamera.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\TPSCamera\TPSCamera.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.cpp" />
@@ -395,6 +396,7 @@
     <ClCompile Include="Src\Application\GameSystem\Button\UIButtonManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Decal\DecalManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Font\GameFont\GameFont.cpp" />
+    <ClCompile Include="Src\Application\GameSystem\FrustumCuller\FrustumCuller.cpp" />
     <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp" />
     <ClCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffectManager.cpp" />
     <ClCompile Include="Src\Application\GameSystem\Transition\Transition.cpp" />
@@ -406,9 +408,7 @@
     <ClCompile Include="Src\Application\Resource\AssetManager\AssetManager.cpp" />
     <ClCompile Include="Src\Application\Scene\BaseScene\BaseScene.cpp" />
     <ClCompile Include="Src\Application\Scene\GameScene\GameScene.cpp" />
-    <ClCompile Include="Src\Application\Scene\ResultScene\ResultScene.cpp" />
     <ClCompile Include="Src\Application\Scene\SceneManager.cpp" />
-    <ClCompile Include="Src\Application\Scene\TitleScene\TitleScene.cpp" />
     <ClCompile Include="Src\Framework\Direct3D\KdMaterial.cpp">
       <SubType>
       </SubType>

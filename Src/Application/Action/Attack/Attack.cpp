@@ -163,6 +163,19 @@ void Attack::Update()
 	//		);
 	//	}
 	//}
+
+	// ====================================================
+	// 乱撃：ヒット区間の開始に合わせて、プレイヤーの周りに斬撃を出す
+	// ====================================================
+	if (m_type == flurry && !m_slashEffect.name.empty() &&
+		m_nextWindowEffectIndex < (int)m_hitWindows.size())
+	{
+		if (m_elapsedFrame >= m_hitWindows[m_nextWindowEffectIndex].startFrame)
+		{
+			PlaySlashEffects();
+			++m_nextWindowEffectIndex;
+		}
+	}
 }
 
 void Attack::PostUpdate()
@@ -414,4 +427,32 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	//SpriteEffectManager::Instance().Play("SlashArc", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
 	//SpriteEffectManager::Instance().Play("ShockRing", m_playerPos, Math::Vector3(0.0f, 0.0f, 0.0f));
 	//SpriteEffectManager::Instance().Play("HitFlash", m_pos, Math::Vector3(KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1)));
+}
+
+void Attack::PlaySlashEffects()
+{
+	// [最小, 最大]からランダムに選ぶ(最小と最大が同じなら、その値)
+	auto _random = [](float minValue, float maxValue)
+		{
+			return (maxValue > minValue) ? KdRandom::GetFloat(minValue, maxValue) : minValue;
+		};
+
+	// プレイヤーの足元の座標(SetMatrixで毎フレーム更新されている)
+	const Math::Vector3 _center = m_mPlayerWorld.Translation();
+
+	const int _count = KdRandom::GetInt(m_slashEffect.countMin, std::max(m_slashEffect.countMin, m_slashEffect.countMax));
+
+	for (int _i = 0; _i < _count; ++_i)
+	{
+		// プレイヤーを中心にした輪の上の、ランダムな位置
+		const float _angle = _random(0.0f, DirectX::XM_2PI);
+		const float _radius = _random(m_slashEffect.radiusMin, m_slashEffect.radiusMax);
+
+		Math::Vector3 _pos = _center;
+		_pos.x += cosf(_angle) * _radius;
+		_pos.z += sinf(_angle) * _radius;
+		_pos.y += _random(m_slashEffect.heightMin, m_slashEffect.heightMax);
+
+		SpriteEffectManager::Instance().Play(m_slashEffect.name, _pos);
+	}
 }

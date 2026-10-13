@@ -34,6 +34,8 @@ public:
 
 	void SetParam(const Math::Vector3& _pos, float angle, bool isTitle);
 
+	void SetIsTitle(bool isTitle) { m_isTitle = isTitle; }
+
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	// 前方方向の取得

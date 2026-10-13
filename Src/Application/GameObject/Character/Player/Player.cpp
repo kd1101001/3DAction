@@ -12,6 +12,8 @@
 
 #include "../../../Editor/MapEditor/MapEditor.h"
 
+#include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
 #include "../../../main.h"
 
 void Player::Init()
@@ -41,6 +43,12 @@ void Player::Update()
 	{
 		m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 		m_spModel->CalcNodeMatrices();
+
+		// ゲーム中と同じ向きになるよう、同じ式でワールド行列を作る
+		m_mWorld =
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
+			m_rotYMat *
+			Math::Matrix::CreateTranslation(m_pos);
 
 		return;
 	}
@@ -161,6 +169,19 @@ void Player::Update()
 
 	// 攻撃による移動(JSONで設定した移動量・イージング)
 	UpdateAttackMove();
+
+	// ====================================================
+	// 
+	// 土埃
+	// 
+	// ====================================================
+	if (m_upAnimator->GetAnimationName() == "Run")
+	{
+		if ((int)m_upAnimator->GetTime() % 10 == 0)
+		{
+			SpriteEffectManager::Instance().Play("RunDust", m_pos, Math::Vector3(KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1)));
+		}
+	}
 
 	// ====================================================
 	// 
@@ -1043,6 +1064,22 @@ void Player::UpdateFlurryAnimation()
 		windows.push_back(hw);
 	}
 	m_spAttack->SetHitWindows(windows);
+
+	// 斬撃エフェクト(任意)：JSONに"SlashEffect"があれば設定する
+	if (flurryJson.contains("SlashEffect"))
+	{
+		const nlohmann::json& slashJson = flurryJson["SlashEffect"];
+
+		Attack::SlashEffectParam _slash;
+		_slash.name = slashJson.value("Name", std::string(""));
+		_slash.countMin = slashJson.value("CountMin", 2);
+		_slash.countMax = slashJson.value("CountMax", 3);
+		_slash.radiusMin = slashJson.value("RadiusMin", 1.2f);
+		_slash.radiusMax = slashJson.value("RadiusMax", 2.4f);
+		_slash.heightMin = slashJson.value("HeightMin", 0.4f);
+		_slash.heightMax = slashJson.value("HeightMax", 2.0f);
+		m_spAttack->SetSlashEffect(_slash);
+	}
 
 	Math::Vector3 boxSize =
 	{

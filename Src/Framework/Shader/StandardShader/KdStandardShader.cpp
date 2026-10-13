@@ -652,6 +652,18 @@ void KdStandardShader::DrawModelInstanced(
 	const Math::Color& colRate,
 	const Math::Vector3& emissive)
 {
+	if (instanceModels.empty()) { return; }
+
+	DrawModelInstanced(instanceModels[0]->GetData(), instanceModels, instanceWorlds, colRate, emissive);
+}
+
+void KdStandardShader::DrawModelInstanced(
+	const std::shared_ptr<KdModelData>& spMeshData,
+	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+	const std::vector<Math::Matrix>& instanceWorlds,
+	const Math::Color& colRate,
+	const Math::Vector3& emissive)
+{
 	const UINT instanceCount = (UINT)instanceModels.size();
 	if (instanceCount == 0) { return; }
 
@@ -667,8 +679,15 @@ void KdStandardShader::DrawModelInstanced(
 	// (異なるモデルを混在させたい場合は、呼び出し側でモデルごとに
 	//  DrawModelInstanced()を分けて呼ぶ必要がある＝EnemyManager側でのグループ分け)
 	// ----------------------------------------------------------------
-	const std::shared_ptr<KdModelData>& data = instanceModels[0]->GetData();
+	const std::shared_ptr<KdModelData>& data = spMeshData;
 	if (!data) { return; }
+
+	// ポーズはノード番号で引くので、ノード数が違うと範囲外アクセスになる
+	if (instanceModels[0]->GetNodes().size() != data->GetOriginalNodes().size())
+	{
+		assert(0 && "メッシュ用のモデルデータと、敵のモデルワークのノード数が一致しません");
+		return;
+	}
 
 	// オブジェクト単位の情報転送(スキンメッシュ対応) … DrawModel(KdModelWork&,...)と同じ
 	SetIsSkinMeshObj(data->IsSkinMesh());
