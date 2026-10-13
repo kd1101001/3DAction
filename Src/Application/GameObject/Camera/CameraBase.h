@@ -31,6 +31,8 @@ public:
 		       DirectX::XMConvertToRadians(m_DegAng.z));
 	}
 
+	const Math::Vector3& GetDegAng()const { return m_DegAng; }
+
 	const Math::Matrix GetRotationYMatrix() const
 	{
 		return Math::Matrix::CreateRotationY(

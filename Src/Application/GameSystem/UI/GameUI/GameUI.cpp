@@ -8,6 +8,8 @@
 
 #include "AssetManager.h"
 
+#include "../../../main.h"
+
 void GameUI::Init()
 {
 	m_knockOutNum = 0;
@@ -39,6 +41,15 @@ void GameUI::Init()
 	m_spPlayerHP->SetPivot(Math::Vector2(0.0f, 0.5f));
 	m_spPlayerHP->SetPos(Math::Vector2(-460 - m_playerHPSize.x / 2.0f, -300));
 	m_uiList.push_back(m_spPlayerHP);
+
+	for (int i = 0;i < 2;++i)
+	{
+		i == 0 ?
+			m_wpLetterBox[0] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("LetterBoxTopTex")) :
+			m_wpLetterBox[1] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("LetterBoxBottomTex"));
+	}
+
+	m_wpBossNameTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("BossNameTex"));
 
 	m_isCreateBossUI = false;
 }
@@ -77,6 +88,22 @@ void GameUI::Update()
 	{
 		m_spGameFont->SetKnockOutNum(m_knockOutNum);
 		m_spGameFont->Update();
+	}
+
+	// レターボックスのアルファ値
+	if (m_isBossMovie)
+	{
+		m_isGo ?
+			m_letterAlpha += 0.02f * Application::Instance().GetDeltaTime() * 60 :
+			m_letterAlpha -= 0.02f * Application::Instance().GetDeltaTime() * 60;
+
+		m_letterAlpha = std::clamp(m_letterAlpha, 0.0f, 1.0f);
+
+		m_isHold?
+			m_bossNameAlpha += 0.1f * Application::Instance().GetDeltaTime() * 60 :
+			m_bossNameAlpha -= 0.05f * Application::Instance().GetDeltaTime() * 60;
+
+		m_bossNameAlpha = std::clamp(m_bossNameAlpha, 0.0f, 1.0f);
 	}
 
 	// プレイヤーHP
@@ -135,6 +162,33 @@ void GameUI::DrawSprite()
 	if (m_spGameFont)
 	{
 		m_spGameFont->DrawSprite();
+	}
+
+	if (m_isBossMovie)
+	{
+		Math::Color col = { 1,1,1,m_letterAlpha };
+
+		for (int i = 0;i < 2;++i)
+		{
+			if (auto _letterBoxTex = m_wpLetterBox[i].lock())
+			{
+				float y;
+				i == 0 ?
+					y =  360 - _letterBoxTex->GetHeight() / 2.0f :
+					y = -360 + _letterBoxTex->GetHeight() / 2.0f;
+
+				KdShaderManager::Instance().m_spriteShader.DrawTex(_letterBoxTex, 0, y, nullptr, &col);
+			}
+		}
+	}
+
+	if (m_isHold)
+	{
+		Math::Color col = { 1,1,1,m_bossNameAlpha };
+		if (auto _bossNameTex = m_wpBossNameTex.lock())
+		{
+			KdShaderManager::Instance().m_spriteShader.DrawTex(_bossNameTex, 350, 0, nullptr, &col);
+		}
 	}
 }
 

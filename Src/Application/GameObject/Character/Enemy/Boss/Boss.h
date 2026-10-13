@@ -41,6 +41,8 @@ public:
 
 	int GetHP()const { return m_hp; }
 
+	float GetDegAngY();
+
 	// 攻撃中(予告表示の間を含む)は、プレイヤーに押されない
 	bool IsPush() const override { return !m_isAttack; }
 

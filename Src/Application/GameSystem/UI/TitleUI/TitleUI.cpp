@@ -11,7 +11,7 @@ void TitleUI::Init()
 	// ===============================
 	auto titleLogo = std::make_shared<BaseUI>();
 	titleLogo->SetAsset("TitleTex");
-	titleLogo->SetPos(Math::Vector2(140, 130));
+	titleLogo->SetPos(Math::Vector2(140, 180));
 	//titleLogo->SetSize({ 900,600 });
 	m_uiList.push_back(titleLogo);
 
@@ -20,8 +20,8 @@ void TitleUI::Init()
 	// ===============================
 	m_spButtonManager = std::make_shared<UIButtonManager>();
 	m_spButtonManager->Init();
-	m_spButtonManager->AddButton({ 150,-100 }, "開始", ButtonID::Start);
-	m_spButtonManager->AddButton({ 150,-250 }, "終了", ButtonID::Exit);
+	m_spButtonManager->AddButton({ 180,-100 }, "開始", ButtonID::Start);
+	m_spButtonManager->AddButton({ 180,-250 }, "終了", ButtonID::Exit);
 }
 
 void TitleUI::PreUpdate()

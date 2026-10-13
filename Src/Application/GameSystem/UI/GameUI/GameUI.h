@@ -24,6 +24,9 @@ public:
 
 	void SetPlayerHP(int hp) { m_playerHP = hp; }
 
+	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
+	void SetMovieHold(bool isHold) { m_isHold = isHold; }
+
 private:
 
 	void Release();
@@ -40,6 +43,15 @@ private:
 	std::shared_ptr<BaseUI> m_spPlayerHP = nullptr;
 
 	std::weak_ptr<EnemyManager> m_wpEnemyManager = {};
+
+	std::weak_ptr<KdTexture> m_wpLetterBox[2] = {};
+	float m_letterAlpha = 0.0f;
+	bool m_isBossMovie = false;
+	bool m_isGo = false;
+
+	std::weak_ptr<KdTexture> m_wpBossNameTex = {};
+	float m_bossNameAlpha = 0.0f;
+	bool m_isHold = false;
 
 	nlohmann::json m_enemyJson;
 

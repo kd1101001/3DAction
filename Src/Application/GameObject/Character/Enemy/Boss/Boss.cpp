@@ -464,6 +464,14 @@ void Boss::ClearColorShape()
 	}
 }
 
+float Boss::GetDegAngY()
+{
+	const Math::Vector3 _fwd = m_mWorld.Forward();
+	float _yaw = DirectX::XMConvertToDegrees(atan2f(_fwd.x, _fwd.z));
+
+	return _yaw;
+}
+
 void Boss::AttackAction()
 {
 	// アニメーションの再生
