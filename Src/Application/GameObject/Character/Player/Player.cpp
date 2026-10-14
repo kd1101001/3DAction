@@ -648,6 +648,56 @@ float Player::GetKnockBackSpeed() const
 	return kDefaultKnockBackSpeed;
 }
 
+
+
+Player::ComboGuideInfo Player::GetComboGuideInfo() const
+{
+	ComboGuideInfo _info;
+
+	// 通常攻撃・スキルのコンボ中だけ表示(乱撃・必殺は対象外)
+	if (!m_isAttack || m_isFlurry || m_isSpecialAttack) return _info;
+	if (m_attackType != Attack::light && m_attackType != Attack::heavy && m_attackType != Attack::skill) return _info;
+
+	const int _next = m_attackCnt + 1;   // 次の段
+
+	if (m_attackType == Attack::skill)
+	{
+		const int _size = static_cast<int>(m_atkJson["Skill"]["Path"].size());
+
+		_info.isActive = true;
+		_info.maxCnt = _size;
+		_info.doneCnt = std::min(_next, _size);
+		if (_next < _size) _info.nextKey[0] = 2;   // E
+		return _info;
+	}
+
+	const char* _name = (m_attackType == Attack::light) ? "Light" : "Heavy";
+	const int _size1 = static_cast<int>(m_atkJson[_name]["Branch1"]["Path"].size());
+	const int _size2 = static_cast<int>(m_atkJson[_name]["Branch2"]["Path"].size());
+
+	if (m_comboBranch == ComboBranch::None)
+	{
+		// 分岐前：左・右どちらにも続けられるなら両方出す
+		_info.maxCnt = std::max(_size1, _size2);
+
+		int _slot = 0;
+		if (_next < _size1) _info.nextKey[_slot++] = 0;
+		if (_next < _size2) _info.nextKey[_slot++] = 1;
+	}
+	else
+	{
+		const bool _isBranch1 = (m_comboBranch == ComboBranch::Branch1);
+		const int _size = _isBranch1 ? _size1 : _size2;
+
+		_info.maxCnt = _size;
+		if (_next < _size) _info.nextKey[0] = _isBranch1 ? 0 : 1;
+	}
+
+	_info.isActive = true;
+	_info.doneCnt = std::min(_next, _info.maxCnt);
+	return _info;
+}
+
 void Player::AttackControl()
 {
 	if (m_isDefeated) return;
@@ -998,6 +1048,9 @@ void Player::HandleComboInput(int type, bool pressedLeft)
 	if (!m_spAttack) return;
 	if (m_isAttackNext) return;
 
+	// 攻撃時間が一定になるまで次のコンボを受けつけない
+	if (!CanAcceptNextInput()) return;
+
 	if (m_comboBranch == ComboBranch::None)
 	{
 		m_comboBranch = (m_attackType == Attack::skill) ? ComboBranch::Branch1
@@ -1054,6 +1107,9 @@ void Player::HandleFlurryInput()
 	if (m_flurryCnt >= m_FlurryCntMax) return;
 	if (!m_spAttack) return;
 	if (m_isAttackNext) return;
+
+	// 攻撃時間が一定になるまで次のコンボを受けつけない
+	if (!CanAcceptNextInput()) return;
 
 	m_isAttackNext = true;
 }
@@ -1251,4 +1307,22 @@ void Player::StartDefeat()
 
 	// 跪くまでのアニメーション
 	PlayAnimation("KnockDownStart", false, 3, 0, 0, true);
+}
+
+bool Player::CanAcceptNextInput() const
+{
+	float _enableCnt;
+
+	if (m_isFlurry && m_flurryCnt > 0)
+	{
+		// 乱撃2発目以降は Flurry ノード(単独の値)
+		_enableCnt = m_atkJson["Flurry"]["EnableCnt"];
+	}
+	else
+	{
+		// 通常コンボ・浮かせ攻撃は、現在の段の値(配列)
+		_enableCnt = GetComboJson()["EnableCnt"][m_attackCnt];
+	}
+
+	return m_attackElapsedFrame >= _enableCnt * kNextInputRatio;
 }

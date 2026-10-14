@@ -3,7 +3,7 @@
 		"Tex": [
 			[ "SkillSlotReadyTex", "SkillSlotTex", "SlotCooldownMaskTex" ],
 			[ "SkillLabelTex" ],
-			[ "KeyEOnTex" ]
+			[ "KeyEOnTex", "KeyETex" ]
 		],
 		"PosX": [ 420, 420, 450 ],
 		"PosY": [ -160, -210, -185 ],
@@ -13,7 +13,7 @@
 		"Tex": [
 			[ "FlurrySlotReadyTex", "FlurrySlotTex", "SlotCooldownMaskTex" ],
 			[ "FlurryLabelTex" ],
-			[ "KeyQOnTex" ]
+			[ "KeyQOnTex", "KeyQTex" ]
 		],
 		"PosX": [ 540, 540, 570 ],
 		"PosY": [ -160, -210, -185 ],
@@ -38,6 +38,22 @@
 		"PosX": [ 540, 540, 570 ],
 		"PosY": [ -280, -330, -305 ],
 		"UIType": [ 1, 2, 3 ]
+	},
+	"ComboGuide": {
+		"TexName": [ "GuideTex", "PipTex", "ArrowTex", "ComboGuideTex" ],
+		"PosXName": [ "Plate", "Pip", "Arrow", "Key" ],
+		"GuideTex": [ "ComboPlateTex" ],
+		"PipTex": [ "ComboPipEmptyTex", "ComboPipDoneTex" ],
+		"ArrowTex": [ "ComboArrowTex" ],
+		"ComboGuideTex": [ "MouseLeftOn64Tex", "MouseRightOn64Tex", "KeyEOn64Tex" ],
+		"PosX": {
+			"Plate": [ 0 ],
+			"Pip": [ -170, -140, -110, -80 ],
+			"Arrow": [ -30 ],
+			"Key": [ 40, 130 ]
+		},
+		"PosY": -180,
+		"TexNum": [ 1, 4, 1, 2 ]
 	},
 	"JsonName": [
 		"Attack",

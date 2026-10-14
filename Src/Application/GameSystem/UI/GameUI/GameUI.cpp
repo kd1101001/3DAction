@@ -164,19 +164,22 @@ void GameUI::Update()
 
 void GameUI::DrawSprite()
 {
-	for (auto& ui : m_uiList)
+	if (!m_isPlayMovie)
 	{
-		ui->DrawSprite();
-	}
+		for (auto& ui : m_uiList)
+		{
+			ui->DrawSprite();
+		}
 
-	if (m_spGameFont)
-	{
-		m_spGameFont->DrawSprite();
-	}
+		if (m_spGameFont)
+		{
+			m_spGameFont->DrawSprite();
+		}
 
-	if (m_spCombo)
-	{
-		m_spCombo->DrawSprite();
+		if (m_spCombo)
+		{
+			m_spCombo->DrawSprite();
+		}
 	}
 
 	if (m_isBossMovie)
@@ -222,6 +225,11 @@ void GameUI::SetSkillCoolRatio(float ratio)
 void GameUI::SetFlurryCoolRatio(float ratio)
 {
 	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eFlurry, ratio);
+}
+
+void GameUI::SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1)
+{
+	if (m_spCombo) m_spCombo->SetComboGuide(isActive, maxCnt, doneCnt, nextKey0, nextKey1);
 }
 
 void GameUI::Release()

@@ -74,6 +74,17 @@ public:
 	float GetSkillCoolRatio()const { return m_skillCool.GetRatio(); }
 	float GetFlurryCoolRatio()const { return m_flurryCool.GetRatio(); }
 
+	// コンボガイドUI用の情報
+	struct ComboGuideInfo
+	{
+		bool isActive = false;     // ガイドを出すか
+		int  maxCnt = 0;         // コンボの段数(Pipの数)
+		int  doneCnt = 0;         // 入力済みの段数(Done にするPipの数)
+		int  nextKey[2] = { -1, -1 };  // 次に押せるキー。-1=なし 0=左クリック 1=右クリック 2=E
+	};
+
+	ComboGuideInfo GetComboGuideInfo() const;
+
 private:
 
 	void AttackControl();
@@ -248,4 +259,8 @@ private:
 	// スキル・乱撃を使ったあと、攻撃が終わるのを待っているか
 	bool m_isSkillWaitEnd = false;
 	bool m_isFlurryWaitEnd = false;
+
+	bool CanAcceptNextInput() const;   // 次の攻撃入力を受け付けてよいか
+
+	static constexpr float kNextInputRatio = 0.5f;   // EnableCntのこの割合を過ぎたら受け付ける
 };

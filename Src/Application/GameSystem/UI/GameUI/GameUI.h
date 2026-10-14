@@ -30,6 +30,10 @@ public:
 	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
 	void SetMovieHold(bool isHold) { m_isHold = isHold; }
 
+	void SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1);
+
+	void SetMovie(bool isPlayMovie) { m_isPlayMovie = isPlayMovie; }
+
 private:
 
 	void Release();
@@ -73,4 +77,7 @@ private:
 	int m_playerHP = 0;
 	int m_playerHPMax = 0;
 	Math::Vector2 m_playerHPSize = {};
+
+	// 何かしらのムービーが再生されているか
+	bool m_isPlayMovie = false;
 };
