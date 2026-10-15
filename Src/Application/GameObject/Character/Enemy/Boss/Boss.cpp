@@ -273,13 +273,6 @@ void Boss::Clear()
 	ClearColorShape();
 }
 
-void Boss::DrawDebug()
-{
-	if (!m_spAttack) return;
-
-	m_spAttack->DrawDebug();
-}
-
 void Boss::ChaseTarget()
 {
 	if (auto player = m_wpTarget.lock())

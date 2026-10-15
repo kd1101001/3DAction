@@ -24,7 +24,6 @@ public:
 	void Update()		override;
 	void PostUpdate()	override;
 	void Clear()		override;
-	void DrawDebug()	override;
 
 	void ChaseTarget();
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);

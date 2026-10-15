@@ -143,8 +143,20 @@ void GameScene::Event()
 
 				m_spButtonManager = std::make_shared<UIButtonManager>();
 				m_spButtonManager->Init();
-				m_spButtonManager->AddButton({ -200,-200 }, "タイトル", ButtonID::ToTitle);
-				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Retry);
+				// 敗北かどうか(プレイヤーが倒されている=敗北リザルト)
+				const bool _isDefeat = m_spPlayer && m_spPlayer->IsDefeated();
+
+				if (_isDefeat)
+				{
+					// 敗北時: タイトル + 再挑戦
+					m_spButtonManager->AddButton({ -200, -200 }, "タイトル", ButtonID::ToTitle);
+					m_spButtonManager->AddButton({ 200, -200 }, "再挑戦", ButtonID::Retry);
+				}
+				else
+				{
+					// ボス撃破クリア時: タイトルのみ(中央に配置)
+					m_spButtonManager->AddButton({ 0, -200 }, "タイトル", ButtonID::ToTitle);
+				}
 				m_objList.push_back(m_spButtonManager);
 			}
 		}
