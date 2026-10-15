@@ -180,6 +180,7 @@ void GameScene::Event()
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
 			m_spGameUI->SetSkillCoolRatio(m_spPlayer->GetSkillCoolRatio());
 			m_spGameUI->SetFlurryCoolRatio(m_spPlayer->GetFlurryCoolRatio());
+			m_spGameUI->SetHitDamageEffect(m_spPlayer->IsHitFlg());
 
 			const auto _guide = m_spPlayer->GetComboGuideInfo();
 			m_spGameUI->SetComboGuide(_guide.isActive, _guide.maxCnt, _guide.doneCnt, _guide.nextKey[0], _guide.nextKey[1]);

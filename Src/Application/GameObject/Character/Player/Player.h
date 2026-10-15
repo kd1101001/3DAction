@@ -59,6 +59,8 @@ public:
 
 	int GetHP()const { return m_hp; }
 
+	bool IsHitFlg() { return m_isHitSmall; }
+
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 

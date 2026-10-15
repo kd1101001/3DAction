@@ -34,6 +34,8 @@ public:
 
 	void SetMovie(bool isPlayMovie) { m_isPlayMovie = isPlayMovie; }
 
+	void SetHitDamageEffect(bool isHitDamage);
+
 private:
 
 	void Release();
@@ -45,6 +47,7 @@ private:
 
 	std::shared_ptr<ComboUI> m_spCombo = nullptr;
 	std::shared_ptr<GameFont>m_spGameFont = nullptr;
+	std::shared_ptr<KdTexture> m_spHitDamageTex = nullptr;
 
 	std::shared_ptr<BaseUI> m_spBossHP = nullptr;
 	std::shared_ptr<BaseUI> m_spBossHPFrame = nullptr;
@@ -80,4 +83,7 @@ private:
 
 	// 何かしらのムービーが再生されているか
 	bool m_isPlayMovie = false;
+
+	// ダメージエフェクト
+	float m_hitDamageAlpha = 1.0f;
 };

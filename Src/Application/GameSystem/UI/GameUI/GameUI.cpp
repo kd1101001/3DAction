@@ -79,9 +79,22 @@ void GameUI::PreUpdate()
 
 void GameUI::Update()
 {
+	const float dt = Application::Instance().GetDeltaTime() * 60;
+
 	for (auto& ui : m_uiList)
 	{
 		ui->Update();
+	}
+
+	if (m_spHitDamageTex)
+	{
+		m_hitDamageAlpha -= 0.01f * dt;
+		m_hitDamageAlpha = std::clamp(m_hitDamageAlpha, 0.0f, 1.0f);
+
+		if (m_hitDamageAlpha <= 0.0f)
+		{
+			m_spHitDamageTex = nullptr;
+		}
 	}
 
 	if (!m_wpEnemyManager.expired())
@@ -104,14 +117,14 @@ void GameUI::Update()
 	if (m_isBossMovie)
 	{
 		m_isGo ?
-			m_letterAlpha += 0.02f * Application::Instance().GetDeltaTime() * 60 :
-			m_letterAlpha -= 0.02f * Application::Instance().GetDeltaTime() * 60;
+			m_letterAlpha += 0.02f * dt :
+			m_letterAlpha -= 0.02f * dt;
 
 		m_letterAlpha = std::clamp(m_letterAlpha, 0.0f, 1.0f);
 
 		m_isHold?
-			m_bossNameAlpha += 0.1f * Application::Instance().GetDeltaTime() * 60 :
-			m_bossNameAlpha -= 0.05f * Application::Instance().GetDeltaTime() * 60;
+			m_bossNameAlpha += 0.1f * dt :
+			m_bossNameAlpha -= 0.05f * dt;
 
 		m_bossNameAlpha = std::clamp(m_bossNameAlpha, 0.0f, 1.0f);
 	}
@@ -164,6 +177,12 @@ void GameUI::Update()
 
 void GameUI::DrawSprite()
 {
+	if (m_spHitDamageTex)
+	{
+		Math::Color col = { 1,1,1,m_hitDamageAlpha };
+		KdShaderManager::Instance().m_spriteShader.DrawTex(m_spHitDamageTex, 0, 0, nullptr, &col);
+	}
+
 	if (!m_isPlayMovie)
 	{
 		for (auto& ui : m_uiList)
@@ -230,6 +249,17 @@ void GameUI::SetFlurryCoolRatio(float ratio)
 void GameUI::SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1)
 {
 	if (m_spCombo) m_spCombo->SetComboGuide(isActive, maxCnt, doneCnt, nextKey0, nextKey1);
+}
+
+void GameUI::SetHitDamageEffect(bool isHitDamage)
+{
+	// 画像の生成
+	if(!m_spHitDamageTex && isHitDamage)
+	{
+		m_hitDamageAlpha = 1.0f;
+		m_spHitDamageTex = std::make_shared<KdTexture>();
+		m_spHitDamageTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageVignetteTex"));
+	}
 }
 
 void GameUI::Release()
