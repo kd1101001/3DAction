@@ -44,8 +44,12 @@ public:
 	bool IsFinished() const { return m_isFinished; }
 	bool IsGoing()const { return m_wayType == WayType::eBack ? false : true; }
 	bool IsHolding()const { return m_wayType == WayType::eHold ? true : false; }
+	bool IsPlayMovie(const std::shared_ptr<KdGameObject>& spTarget);
 
 private:
+
+	// デバッグ情報クラス
+	std::unique_ptr<KdDebugWireFrame> m_pDebugWire = nullptr;
 
 	Pose m_fromPose = {};
 	Pose m_toPose = {};

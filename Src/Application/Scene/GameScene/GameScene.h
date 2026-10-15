@@ -12,6 +12,7 @@ class TPSCamera;
 class ArrowManager;
 class UIButtonManager;
 class Sword;
+class TriggerBox;
 
 class GameScene : public BaseScene
 {
@@ -50,6 +51,7 @@ private:
 	std::shared_ptr<ArrowManager>	m_spArrowManager = nullptr;
 	std::shared_ptr<UIButtonManager>m_spButtonManager = nullptr;
 	std::shared_ptr<Sword>			m_spSword = nullptr;
+	std::shared_ptr<TriggerBox>		m_spBossTrigger = nullptr;
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};

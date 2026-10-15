@@ -27,8 +27,16 @@
 #include "../../GameSystem/Decal/DecalManager.h"
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+#include "../../GameObject/Environment/TriggerBox/TriggerBox.h"
 
 #include "../../main.h"
+
+namespace
+{
+	// ボス登場演出を始める範囲
+	const Math::Vector3 kBossTriggerCenter = Math::Vector3(10.0f, 1.0f, -29.0f);
+	const Math::Vector3 kBossTriggerExtents = Math::Vector3(2.5f, 1.0f, 10.0f);
+}
 
 namespace
 {
@@ -89,7 +97,9 @@ void GameScene::Event()
 		return;
 	}
 
-	if (!m_isBossShown && m_spEnemyManager && m_spEnemyManager->IsSpawnBoss())
+	// ボスが出現済みで、プレイヤーがトリガーの範囲に入ったら演出を始める
+	if (!m_isBossShown && m_spEnemyManager && m_spEnemyManager->IsSpawnBoss()
+		&& m_spBossTrigger && m_spBossTrigger->IsHit(m_spPlayer))
 	{
 		StartBossMovie();
 		return;
@@ -349,6 +359,10 @@ void GameScene::Enter()
 	m_isFindBoss = false;
 	m_isStarting = false;
 
+	m_isBossShown = false;
+	m_isBossMovie = false;
+	m_isMovie = false;
+
 	const bool isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
 
@@ -378,6 +392,14 @@ void GameScene::Enter()
 	m_spSword->Init();
 	m_spSword->SetParam("Tachi", "J_Bip_R_Hand", mSwordOffsetWorld);
 	m_objList.push_back(m_spSword);
+
+	// =================================================
+	// ボス登場演出のトリガー範囲
+	// =================================================
+	m_spBossTrigger = std::make_shared<TriggerBox>();
+	m_spBossTrigger->Init();
+	m_spBossTrigger->SetBox(kBossTriggerCenter, kBossTriggerExtents);
+	m_objList.push_back(m_spBossTrigger);
 
 	// =================================================
 	// 敵
@@ -417,6 +439,12 @@ void GameScene::Enter()
 void GameScene::Exit()
 {
 	SpriteEffectManager::Instance().Clear();
+
+	if (m_spBossTrigger)
+	{
+		m_spBossTrigger->SetExpired(true);
+		m_spBossTrigger = nullptr;
+	}
 
 	if (m_spTitleUI)
 	{

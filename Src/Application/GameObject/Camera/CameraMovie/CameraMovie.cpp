@@ -112,3 +112,43 @@ void CameraMovie::Update(float deltaTime)
 		m_isFinished = true;
 	}
 }
+
+bool CameraMovie::IsPlayMovie(const std::shared_ptr<KdGameObject>& spTarget)
+{
+	if (!spTarget) return false;
+
+	if (!m_pDebugWire)
+	{
+		m_pDebugWire = std::make_unique<KdDebugWireFrame>();
+	}
+
+	// ====================================================
+	// ボックスの設定
+	// ====================================================
+	// center: ボックスの中心(ワールド座標)
+	// extents: 各軸の「半分」の大きさ(幅6 x 高さ2 x 奥行6なら 3, 1, 3)
+	const Math::Vector3 _center = Math::Vector3(10, 1, -18);
+	const Math::Vector3 _extents = Math::Vector3(2.5f, 1.0f, 10.0f);
+
+	KdCollider::BoxInfo _boxInfo(KdCollider::TypeBump, DirectX::BoundingBox(_center, _extents));
+
+	Math::Matrix mWorld = Math::Matrix::CreateTranslation(_center);
+
+	// ====================================================
+	// デバッグワイヤー表示処理
+	// ====================================================
+	m_pDebugWire->AddDebugBox(mWorld, _extents);
+
+	// ====================================================
+	// 全オブジェクトとの当たり判定
+	// ====================================================
+	if (spTarget->Intersects(_boxInfo, nullptr))
+	{
+		// 当たった
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
