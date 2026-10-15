@@ -5,6 +5,8 @@
 #include "../../Character/Player/Player.h"
 #include "../../Character/Enemy/Boss/Boss.h"
 
+#include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
 #include "../../../main.h"
 
 void Sword::Init()
@@ -48,6 +50,10 @@ void Sword::Update()
 
 	// 行列の合成
 	m_mWorld = m_mOffsetWorld * boneWorldMatrix;
+
+	// 前のフレームでトレイル点が追加されていなければ、刀先の追跡をやり直す
+	if (!m_isTrailAdded) m_isPrevTipValid = false;
+	m_isTrailAdded = false;
 
 	// 攻撃の有無に関わらず、毎フレーム経過時間を進める
 	// (これが無いと、攻撃が終わった瞬間にトレイルの時間経過が止まってしまう)
@@ -111,4 +117,57 @@ void Sword::AddTrailPoint()
 	DirectX::XMFLOAT3 base = GetRootPos();
 
 	m_trail.AddPoint(tip, base);
+
+	m_isTrailAdded = true;
+	PlayTipEffects();
+}
+
+void Sword::PlayTipEffects()
+{
+	const Math::Vector3 _tip = GetTipPos();
+	const float _dt = Application::Instance().GetDeltaTime();
+
+	// 攻撃の最初の1フレームは、位置を記録するだけ
+	if (!m_isPrevTipValid)
+	{
+		m_prevTipPos = _tip;
+		m_isPrevTipValid = true;
+		m_tipDistAccum = 0.0f;
+		return;
+	}
+
+	// ヒットストップ中(時間が止まっている間)は何もしない
+	if (_dt <= 0.0f) return;
+
+	const Math::Vector3 _prev = m_prevTipPos;
+	const Math::Vector3 _delta = _tip - _prev;
+	const float _dist = _delta.Length();
+	m_prevTipPos = _tip;
+
+	// ゆっくり動いているだけのときは出さない
+	if (_dist / _dt < kMinTipSpeed)
+	{
+		m_tipDistAccum = 0.0f;
+		return;
+	}
+
+	const Math::Vector3 _dir = _delta / _dist;
+
+	// 2: 刀先の光点(毎フレーム、軌跡の先頭が光って見える)
+	SpriteEffectManager::Instance().Play("BladeGlow", _tip, _dir);
+
+	// 1: きらめき(一定距離ごと。前の位置から今の位置までの間に等間隔で置く)
+	m_tipDistAccum += _dist;
+
+	int _safety = 0;
+	while (m_tipDistAccum >= kGlintInterval && _safety++ < 8)
+	{
+		m_tipDistAccum -= kGlintInterval;
+
+		const float _t = std::clamp(1.0f - m_tipDistAccum / _dist, 0.0f, 1.0f);
+		SpriteEffectManager::Instance().Play("BladeGlint", Math::Vector3::Lerp(_prev, _tip, _t), _dir);
+	}
+
+	// 一度に大きく動いた場合の取りこぼしは持ち越さない
+	if (m_tipDistAccum >= kGlintInterval) m_tipDistAccum = 0.0f;
 }

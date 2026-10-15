@@ -654,6 +654,18 @@ Player::ComboGuideInfo Player::GetComboGuideInfo() const
 {
 	ComboGuideInfo _info;
 
+	// 乱撃：浮かせ(1回目のQ)＋乱撃3回 ＝ 4段として数える
+	if (m_isFlurry)
+	{
+		_info.isActive = true;
+		_info.maxCnt = m_FlurryCntMax + 1;
+		_info.doneCnt = std::min(m_flurryCnt + 1, _info.maxCnt);
+
+		// 〆の攻撃は自動で出るので、乱撃を打ち切るまでの間だけQを出す
+		if (!m_isFinisher && m_flurryCnt < m_FlurryCntMax) _info.nextKey[0] = 3;   // Q
+		return _info;
+	}
+
 	// 通常攻撃・スキルのコンボ中だけ表示(乱撃・必殺は対象外)
 	if (!m_isAttack || m_isFlurry || m_isSpecialAttack) return _info;
 	if (m_attackType != Attack::light && m_attackType != Attack::heavy && m_attackType != Attack::skill) return _info;

@@ -45,7 +45,7 @@
 		"GuideTex": [ "ComboPlateTex" ],
 		"PipTex": [ "ComboPipEmptyTex", "ComboPipDoneTex" ],
 		"ArrowTex": [ "ComboArrowTex" ],
-		"ComboGuideTex": [ "MouseLeftOn64Tex", "MouseRightOn64Tex", "KeyEOn64Tex" ],
+		"ComboGuideTex": [ "MouseLeftOn64Tex", "MouseRightOn64Tex", "KeyEOn64Tex", "KeyQOn64Tex" ],
 		"PosX": {
 			"Plate": [ 0 ],
 			"Pip": [ -170, -140, -110, -80 ],
@@ -54,6 +54,15 @@
 		},
 		"PosY": -180,
 		"TexNum": [ 1, 4, 1, 2 ]
+	},
+	"FlurryGuide": {
+		"TexName": [ "SplashInkTex" ],
+		"SplashInkTex": [ "FlurrySplashInkTex", "FlurrySplashCrimsonTex" ],
+		"TitleTex": [ "FlurryTitleTex" ],
+		"KeyTex": [ "KeyQOn64Tex" ],
+		"PipTex": [ "ComboPipEmptyTex", "ComboPipDoneTex" ],
+		"PosX": [ 0, 0, 0, 0, -30, 0, 30 ],
+		"PosY": [ -120, -120, 0, -120, -180, -180, -180 ]
 	},
 	"JsonName": [
 		"Attack",

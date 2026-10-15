@@ -49,7 +49,7 @@ private:
 
 	std::vector<TrailPoint>  m_points;
 	int                      m_maxPoints = 20;
-	float                    m_lifeTime  = 0.3f; // トレイルが消えるまでの秒数
+	float                    m_lifeTime  = 0.25f; // トレイルが消えるまでの秒数
 
 	int						m_activeVerts = 0;	// 実際に書き込んだ頂点数
 

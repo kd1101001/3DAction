@@ -86,4 +86,5 @@ private:
 	int   m_guideDone = 0;
 	int   m_guideNextKey[2] = { -1, -1 };
 
+	void DrawGuideTex(const std::weak_ptr<KdTexture>& wpTex, const Math::Vector2& pos, float alpha);
 };

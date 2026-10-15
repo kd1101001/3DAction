@@ -262,5 +262,5 @@ private:
 
 	bool CanAcceptNextInput() const;   // 次の攻撃入力を受け付けてよいか
 
-	static constexpr float kNextInputRatio = 0.5f;   // EnableCntのこの割合を過ぎたら受け付ける
+	static constexpr float kNextInputRatio = 0.4f;   // EnableCntのこの割合を過ぎたら受け付ける
 };

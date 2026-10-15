@@ -74,8 +74,6 @@ void ComboUI::DrawSprite()
 
 	if (m_guideAlpha <= 0.0f) return;
 
-	const Math::Color _color(1.0f, 1.0f, 1.0f, m_guideAlpha);
-
 	for (auto& _guide : m_uiGuides)
 	{
 		for (auto& _ui : _guide)
@@ -113,9 +111,7 @@ void ComboUI::DrawSprite()
 			auto _tex = _ui.wpTex[_texIndex].lock();
 			if (!_tex) continue;
 
-			KdShaderManager::Instance().m_spriteShader.DrawTex(
-				_tex, static_cast<int>(_ui.pos.x), static_cast<int>(_ui.pos.y),
-				static_cast<int>(_tex->GetWidth()), static_cast<int>(_tex->GetHeight()), nullptr, &_color);
+			DrawGuideTex(_tex, _ui.pos, m_guideAlpha);
 		}
 	}
 }
@@ -200,4 +196,15 @@ void ComboUI::CreateComboList(UIGroup group)
 			GetGuide(group).push_back(_data);
 		}
 	}
+}
+
+void ComboUI::DrawGuideTex(const std::weak_ptr<KdTexture>&wpTex, const Math::Vector2 & pos, float alpha)
+{
+	auto _tex = wpTex.lock();
+	if (!_tex) return;
+
+	const Math::Color _color(1.0f, 1.0f, 1.0f, alpha);
+
+	KdShaderManager::Instance().m_spriteShader.DrawTex(
+		_tex, static_cast<int>(pos.x), static_cast<int>(pos.y), nullptr, &_color);
 }
