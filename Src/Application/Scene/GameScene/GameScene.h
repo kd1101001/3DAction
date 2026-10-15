@@ -12,6 +12,7 @@ class TPSCamera;
 class ArrowManager;
 class UIButtonManager;
 class Sword;
+class TriggerBox;
 
 class GameScene : public BaseScene
 {
@@ -38,6 +39,9 @@ private:
 	void UpdateMovie();
 	void PlayGameBGM();
 
+	void StartBossMovie();
+	void UpdateBossMovie();
+
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
 	std::shared_ptr<TitleUI>		m_spTitleUI = nullptr;
@@ -47,6 +51,7 @@ private:
 	std::shared_ptr<ArrowManager>	m_spArrowManager = nullptr;
 	std::shared_ptr<UIButtonManager>m_spButtonManager = nullptr;
 	std::shared_ptr<Sword>			m_spSword = nullptr;
+	std::shared_ptr<TriggerBox>		m_spBossTrigger = nullptr;
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
@@ -54,9 +59,11 @@ private:
 	CameraMovie m_cameraMovie = {};
 
 	bool m_isMovie = false;		// カメラ演出中か
+	bool m_isBossMovie = false;
 
 	// ボスがプレイヤーを見つけたかどうかのフラグ
 	bool m_isFindBoss = false;
+	bool m_isBossShown = false;
 
 	bool m_isMenu = false;			// メニュー状態か
 	bool m_isStarting = false;		// 開始ボタン押下後、左クリックが離されるのを待っているか

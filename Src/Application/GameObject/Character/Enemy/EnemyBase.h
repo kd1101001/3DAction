@@ -51,6 +51,9 @@ public:
 	// 描画に使うメッシュのLOD段階を取得(0が最も高精細)
 	int GetMeshLod() const { return m_meshLod; }
 
+	// 論理座標(m_mWorld はUpdateで更新されるため、生成直後でも使える)
+	const Math::Vector3& GetLogicPos() const { return m_pos; }
+
 private:
 
 	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)

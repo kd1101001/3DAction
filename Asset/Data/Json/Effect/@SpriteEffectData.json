@@ -127,5 +127,37 @@
 		"StartColor": [ 0.85, 0.95, 1.0, 1.0 ],
 		"EndColor": [ 0.45, 0.7, 1.0, 0.0 ],
 		"MaxParticles": 64
+	},
+	"BladeGlow": {
+		"Texture": "FxFlashTex",
+		"Billboard": "Camera",
+		"Blend": "Add",
+		"Count": [ 1, 1 ],
+		"Life": [ 0.05, 0.08 ],
+		"StartSize": [ 0.22, 0.30 ],
+		"EndSize": [ 0.05, 0.10 ],
+		"Rotation": [ 0, 360 ],
+		"StartColor": [ 0.9, 0.97, 1.0, 1.0 ],
+		"EndColor": [ 0.5, 0.75, 1.0, 0.0 ],
+		"MaxParticles": 64
+	},
+	"BladeGlint": {
+		"Texture": "FxFlashTex",
+		"Billboard": "Camera",
+		"Blend": "Add",
+		"Count": [ 2, 4 ],
+		"Life": [ 0.4, 0.7 ],
+		"Speed": [ 0.1, 0.6 ],
+		"Spread": 1.0,
+		"Gravity": -0.5,
+		"Drag": 2.0,
+		"PosRadius": 0.1,
+		"StartSize": [ 0.05, 0.10 ],
+		"EndSize": [ 0.0, 0.02 ],
+		"Rotation": [ 0, 360 ],
+		"RotationSpeed": [ -90, 90 ],
+		"StartColor": [ 0.85, 0.95, 1.0, 1.0 ],
+		"EndColor": [ 0.45, 0.7, 1.0, 0.0 ],
+		"MaxParticles": 256
 	}
 }

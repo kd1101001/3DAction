@@ -50,4 +50,15 @@ private:
 
 	// SwordTrailEmitter → SlashTrail(以前の実装をそのまま使用)
 	SlashTrail m_trail;
+
+	// 刀先の移動を見て、光点ときらめきを出す(AddTrailPointから呼ばれる)
+	void PlayTipEffects();
+
+	Math::Vector3 m_prevTipPos = Math::Vector3::Zero;   // 前フレームの刀先
+	bool  m_isPrevTipValid = false;     // m_prevTipPos が使えるか
+	bool  m_isTrailAdded = false;       // 直近のフレームでトレイル点を追加したか
+	float m_tipDistAccum = 0.0f;        // きらめきを出すための移動距離の貯金
+
+	static constexpr float kGlintInterval = 0.3f;   // きらめきを出す刀先の移動距離(m)
+	static constexpr float kMinTipSpeed = 3.0f;    // これ未満の速さでは出さない(m/秒)
 };

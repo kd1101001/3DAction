@@ -273,13 +273,6 @@ void Boss::Clear()
 	ClearColorShape();
 }
 
-void Boss::DrawDebug()
-{
-	if (!m_spAttack) return;
-
-	m_spAttack->DrawDebug();
-}
-
 void Boss::ChaseTarget()
 {
 	if (auto player = m_wpTarget.lock())
@@ -462,6 +455,14 @@ void Boss::ClearColorShape()
 		ColorShapeManager::Instance().RemoveShape(m_colorShapeID);
 		m_colorShapeID = -1;
 	}
+}
+
+float Boss::GetDegAngY()
+{
+	const Math::Vector3 _fwd = m_mWorld.Forward();
+	float _yaw = DirectX::XMConvertToDegrees(atan2f(_fwd.x, _fwd.z));
+
+	return _yaw;
 }
 
 void Boss::AttackAction()

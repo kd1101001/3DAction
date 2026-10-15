@@ -6,7 +6,11 @@
 
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
+#include "../Combo/ComboUI.h"
+
 #include "AssetManager.h"
+
+#include "../../../main.h"
 
 void GameUI::Init()
 {
@@ -40,6 +44,18 @@ void GameUI::Init()
 	m_spPlayerHP->SetPos(Math::Vector2(-460 - m_playerHPSize.x / 2.0f, -300));
 	m_uiList.push_back(m_spPlayerHP);
 
+	for (int i = 0;i < 2;++i)
+	{
+		i == 0 ?
+			m_wpLetterBox[0] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("LetterBoxTopTex")) :
+			m_wpLetterBox[1] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("LetterBoxBottomTex"));
+	}
+
+	m_wpBossNameTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("BossNameTex"));
+
+	m_spCombo = std::make_shared<ComboUI>();
+	m_spCombo->Init();
+
 	m_isCreateBossUI = false;
 }
 
@@ -63,9 +79,22 @@ void GameUI::PreUpdate()
 
 void GameUI::Update()
 {
+	const float dt = Application::Instance().GetDeltaTime() * 60;
+
 	for (auto& ui : m_uiList)
 	{
 		ui->Update();
+	}
+
+	if (m_spHitDamageTex)
+	{
+		m_hitDamageAlpha -= 0.01f * dt;
+		m_hitDamageAlpha = std::clamp(m_hitDamageAlpha, 0.0f, 1.0f);
+
+		if (m_hitDamageAlpha <= 0.0f)
+		{
+			m_spHitDamageTex = nullptr;
+		}
 	}
 
 	if (!m_wpEnemyManager.expired())
@@ -77,6 +106,27 @@ void GameUI::Update()
 	{
 		m_spGameFont->SetKnockOutNum(m_knockOutNum);
 		m_spGameFont->Update();
+	}
+
+	if (m_spCombo)
+	{
+		m_spCombo->Update();
+	}
+
+	// レターボックスのアルファ値
+	if (m_isBossMovie)
+	{
+		m_isGo ?
+			m_letterAlpha += 0.02f * dt :
+			m_letterAlpha -= 0.02f * dt;
+
+		m_letterAlpha = std::clamp(m_letterAlpha, 0.0f, 1.0f);
+
+		m_isHold?
+			m_bossNameAlpha += 0.1f * dt :
+			m_bossNameAlpha -= 0.05f * dt;
+
+		m_bossNameAlpha = std::clamp(m_bossNameAlpha, 0.0f, 1.0f);
 	}
 
 	// プレイヤーHP
@@ -127,14 +177,55 @@ void GameUI::Update()
 
 void GameUI::DrawSprite()
 {
-	for (auto& ui : m_uiList)
+	if (m_spHitDamageTex)
 	{
-		ui->DrawSprite();
+		Math::Color col = { 1,1,1,m_hitDamageAlpha };
+		KdShaderManager::Instance().m_spriteShader.DrawTex(m_spHitDamageTex, 0, 0, nullptr, &col);
 	}
 
-	if (m_spGameFont)
+	if (!m_isPlayMovie)
 	{
-		m_spGameFont->DrawSprite();
+		for (auto& ui : m_uiList)
+		{
+			ui->DrawSprite();
+		}
+
+		if (m_spGameFont)
+		{
+			m_spGameFont->DrawSprite();
+		}
+
+		if (m_spCombo)
+		{
+			m_spCombo->DrawSprite();
+		}
+	}
+
+	if (m_isBossMovie)
+	{
+		Math::Color col = { 1,1,1,m_letterAlpha };
+
+		for (int i = 0;i < 2;++i)
+		{
+			if (auto _letterBoxTex = m_wpLetterBox[i].lock())
+			{
+				float y;
+				i == 0 ?
+					y =  360 - _letterBoxTex->GetHeight() / 2.0f :
+					y = -360 + _letterBoxTex->GetHeight() / 2.0f;
+
+				KdShaderManager::Instance().m_spriteShader.DrawTex(_letterBoxTex, 0, y, nullptr, &col);
+			}
+		}
+	}
+
+	if (m_isHold)
+	{
+		Math::Color col = { 1,1,1,m_bossNameAlpha };
+		if (auto _bossNameTex = m_wpBossNameTex.lock())
+		{
+			KdShaderManager::Instance().m_spriteShader.DrawTex(_bossNameTex, 350, 0, nullptr, &col);
+		}
 	}
 }
 
@@ -143,6 +234,32 @@ void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 	if (!enemyManager) return;
 
 	m_wpEnemyManager = enemyManager;
+}
+
+void GameUI::SetSkillCoolRatio(float ratio)
+{
+	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eSkill, ratio);
+}
+
+void GameUI::SetFlurryCoolRatio(float ratio)
+{
+	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eFlurry, ratio);
+}
+
+void GameUI::SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1)
+{
+	if (m_spCombo) m_spCombo->SetComboGuide(isActive, maxCnt, doneCnt, nextKey0, nextKey1);
+}
+
+void GameUI::SetHitDamageEffect(bool isHitDamage)
+{
+	// 画像の生成
+	if(!m_spHitDamageTex && isHitDamage)
+	{
+		m_hitDamageAlpha = 1.0f;
+		m_spHitDamageTex = std::make_shared<KdTexture>();
+		m_spHitDamageTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageVignetteTex"));
+	}
 }
 
 void GameUI::Release()

@@ -31,6 +31,15 @@ public:
 		m_isRotateStop = isRotateStop;
 	}
 
+	// ワールド座標で位置と注視点を直接指定するムービー(壁補正・マウス回転は無効)
+	void SetMovieWorld(const Math::Vector3& pos, const Math::Vector3& lookAt, const Math::Vector3& degAng)
+	{
+		m_isMovieWorld = true;
+		m_moviePos = pos;
+		m_movieLookAt = lookAt;
+		m_DegAng = degAng;
+	}
+
 	// マウスでカメラ回転
 	// マウスを中央で固定
 	// true : 処理中
@@ -85,4 +94,8 @@ private:
 	bool m_isMovie = false;
 	// 通常時の角度
 	const Math::Vector3 m_DefaultDegAng = { 10.0f, 90.0f, 0.0f };
+
+	bool m_isMovieWorld = false;
+	Math::Vector3 m_moviePos = {};
+	Math::Vector3 m_movieLookAt = {};
 };

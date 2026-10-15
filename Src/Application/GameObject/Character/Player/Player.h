@@ -2,6 +2,8 @@
 
 #include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
 
+#include "../../../GameSystem/CoolTimer/CoolTimer.h"
+
 class TPSCamera;
 class Attack;
 class Sword;
@@ -57,6 +59,8 @@ public:
 
 	int GetHP()const { return m_hp; }
 
+	bool IsHitFlg() { return m_isHitSmall; }
+
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
@@ -67,6 +71,21 @@ public:
 	bool IsDefeated() const { return m_isDefeated; }
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
+
+	// クールタイム取得
+	float GetSkillCoolRatio()const { return m_skillCool.GetRatio(); }
+	float GetFlurryCoolRatio()const { return m_flurryCool.GetRatio(); }
+
+	// コンボガイドUI用の情報
+	struct ComboGuideInfo
+	{
+		bool isActive = false;     // ガイドを出すか
+		int  maxCnt = 0;         // コンボの段数(Pipの数)
+		int  doneCnt = 0;         // 入力済みの段数(Done にするPipの数)
+		int  nextKey[2] = { -1, -1 };  // 次に押せるキー。-1=なし 0=左クリック 1=右クリック 2=E
+	};
+
+	ComboGuideInfo GetComboGuideInfo() const;
 
 private:
 
@@ -233,4 +252,17 @@ private:
 	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
 	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
 	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
+
+	// スキル(E)・乱撃(Q)のクールタイム(秒)
+	CoolTimer m_skillCool;
+	CoolTimer m_flurryCool;
+	static constexpr float kSkillCoolTime = 8.0f;
+	static constexpr float kFlurryCoolTime = 15.0f;
+	// スキル・乱撃を使ったあと、攻撃が終わるのを待っているか
+	bool m_isSkillWaitEnd = false;
+	bool m_isFlurryWaitEnd = false;
+
+	bool CanAcceptNextInput() const;   // 次の攻撃入力を受け付けてよいか
+
+	static constexpr float kNextInputRatio = 0.4f;   // EnableCntのこの割合を過ぎたら受け付ける
 };

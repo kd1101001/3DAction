@@ -288,7 +288,7 @@ void Attack::SphereCheck()
 void Attack::BoxCheck()
 {
 	// ====================================================
-	// スフィアの設定
+	// ボックスの設定
 	// ====================================================
 	KdCollider::BoxInfo box;
 	if (m_isCustomBoxOffset)

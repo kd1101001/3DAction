@@ -10,6 +10,9 @@ public:
 	// スキンメッシュ対応
 	static const int maxBoneBufferSize = 300;
 
+	// シャドウマップの解像度
+	static constexpr int kShadowMapSize = 4096;
+
 	// 定数バッファ(オブジェクト単位更新)
 	struct cbObject
 	{

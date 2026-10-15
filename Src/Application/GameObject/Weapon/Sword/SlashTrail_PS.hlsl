@@ -13,13 +13,15 @@ struct PSIn
 
 float4 main(PSIn p) : SV_TARGET
 {
-	float4 col = gTex.Sample(gSmp, p.uv);
+	// uv.y は 0=刀の先端 / 1=刀の根元
+	const float3 tipColor  = float3(1.0f, 1.0f, 1.0f);    // 先端：白
+	const float3 baseColor = float3(0.25f, 0.6f, 1.0f);   // 根元：青
+	const float  tipAlpha  = 1.0f;
+	const float  baseAlpha = 0.35f;
 
-    // 色はお好みで（白・青・赤など）
-	float3 trailColor = float3(0.7f, 0.85f, 1.0f); // 青白い斬撃
+	float3 trailColor = lerp(tipColor, baseColor, p.uv.y);
+	float  bladeAlpha = lerp(tipAlpha, baseAlpha, p.uv.y);
 
-	col.rgb = trailColor;
-	col.a	= p.alpha; // 古いほど透明
-
-	return col;
+	// p.alpha は時間経過によるフェード(新しい=1、古い=0)
+	return float4(trailColor, p.alpha * bladeAlpha);
 }

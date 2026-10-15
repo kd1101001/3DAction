@@ -42,6 +42,14 @@ void TPSCamera::PostUpdate()
 	// ==================================================
 	if (!MapEditor::Instance().IsExpired()) { return; }
 
+	// ワールド指定のムービー中は、位置と注視点からそのまま行列を作る
+	if (m_isMovieWorld)
+	{
+		Math::Matrix _view = DirectX::XMMatrixLookAtLH(m_moviePos, m_movieLookAt, Math::Vector3::Up);
+		m_mWorld = _view.Invert();
+		return;
+	}
+
 	// ターゲットの行列(有効な場合利用する)
 	Math::Matrix								_targetMat = Math::Matrix::Identity;
 	const std::shared_ptr<const KdGameObject>	_spTarget = m_wpTarget.lock();
@@ -178,6 +186,7 @@ void TPSCamera::TriggerShake(const float strength)
 
 void TPSCamera::EndMovie()
 {
+	m_isMovieWorld = false;
 	m_isMovie = false;
 	m_localPos = m_LocalPos;
 

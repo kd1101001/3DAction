@@ -520,6 +520,16 @@ void KdShaderManager::WriteCBShadowArea(const Math::Matrix& proj, float dirLight
 	Math::Vector3 lightPos = m_cb7_Camera.Get().CamPos;
 	Math::Vector3 upVec = (lightDir == Math::Vector3::Up) ? Math::Vector3::Right : Math::Vector3::Up ;
 
+	// ライトの中心をテクセルの整数倍にそろえる(カメラが動いても影の縁がちらつかない)
+	const float _width = 2.0f / proj._11;
+	const float _texel = _width / (float)KdStandardShader::kShadowMapSize;
+
+	const Math::Matrix _lightRot = DirectX::XMMatrixLookAtLH(Math::Vector3::Zero, lightDir, upVec);
+	Math::Vector3 _centerLS = Math::Vector3::Transform(lightPos, _lightRot);
+	_centerLS.x = floorf(_centerLS.x / _texel) * _texel;
+	_centerLS.y = floorf(_centerLS.y / _texel) * _texel;
+	lightPos = Math::Vector3::Transform(_centerLS, _lightRot.Invert());
+
 	Math::Matrix shadowVP = DirectX::XMMatrixLookAtLH(lightPos - lightDir * dirLightHeight, lightPos, upVec);
 
 	shadowVP *= proj;

@@ -214,6 +214,15 @@
     <Filter Include="Src\Application\GameObject\Camera\CameraMovie">
       <UniqueIdentifier>{19a66e2d-47b0-4e9d-ab7c-a7837edae694}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameSystem\UI\Combo">
+      <UniqueIdentifier>{f6ba912f-46b2-49b8-87e6-8d2fb62bdd47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameSystem\CoolTimer">
+      <UniqueIdentifier>{02b783b0-140c-41c0-9074-2927562521af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Environment\TriggerBox">
+      <UniqueIdentifier>{f3af3073-8274-4508-b28d-56c5a869a569}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -510,6 +519,15 @@
     <ClInclude Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.h">
       <Filter>Src\Application\GameObject\Camera\CameraMovie</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\UI\Combo\ComboUI.h">
+      <Filter>Src\Application\GameSystem\UI\Combo</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameSystem\CoolTimer\CoolTimer.h">
+      <Filter>Src\Application\GameSystem\CoolTimer</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.h">
+      <Filter>Src\Application\GameObject\Environment\TriggerBox</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -769,6 +787,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.cpp">
       <Filter>Src\Application\GameObject\Camera\CameraMovie</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameSystem\UI\Combo\ComboUI.cpp">
+      <Filter>Src\Application\GameSystem\UI\Combo</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.cpp">
+      <Filter>Src\Application\GameObject\Environment\TriggerBox</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

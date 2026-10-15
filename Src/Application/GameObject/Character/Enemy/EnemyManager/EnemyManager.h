@@ -92,6 +92,10 @@ public:
 
 	bool IsStopGameBGM()const;
 
+	bool IsSpawnBoss()const { return m_isBossSpawn; }
+	const Math::Vector3& GetBossPos()const;
+	float GetBossDegAngY()const;
+
 	int GetBossHP()const;
 
 private:
@@ -131,4 +135,6 @@ private:
 
 	// LODごとのモデルデータ(添字がLODの段階。0が最も高精細)
 	std::vector<std::shared_ptr<KdModelData>> m_lodModelDatas;
+
+	bool m_isBossSpawn = false;
 };

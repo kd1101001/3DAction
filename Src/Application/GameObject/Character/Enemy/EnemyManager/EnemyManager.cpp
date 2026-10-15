@@ -35,8 +35,6 @@ void EnemyManager::Init()
 
 	SpawnEnemy(SpawnData(EnemyType::eEnemy));
 
-	//SpawnEnemy(SpawnData(EnemyType::eEnemy));
-
 	m_knockOutNum = 0;
 }
 
@@ -144,6 +142,16 @@ bool EnemyManager::IsStopGameBGM() const
 	{
 		return false;
 	}
+}
+
+const Math::Vector3& EnemyManager::GetBossPos() const
+{
+	return m_spBoss ? m_spBoss->GetLogicPos() : Math::Vector3::Zero;
+}
+
+float EnemyManager::GetBossDegAngY() const
+{
+	return m_spBoss ? m_spBoss->GetDegAngY() + 30 : 0;
 }
 
 int EnemyManager::GetBossHP() const
@@ -287,6 +295,8 @@ void EnemyManager::SpawnBoss()
 	SceneManager::Instance().AddObject(m_spSword);
 
 	m_spBoss->SetSword(m_spSword);
+
+	m_isBossSpawn = true;
 }
 
 void EnemyManager::BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode)

@@ -27,8 +27,16 @@
 #include "../../GameSystem/Decal/DecalManager.h"
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+#include "../../GameObject/Environment/TriggerBox/TriggerBox.h"
 
 #include "../../main.h"
+
+namespace
+{
+	// ボス登場演出を始める範囲
+	const Math::Vector3 kBossTriggerCenter = Math::Vector3(10.0f, 1.0f, -29.0f);
+	const Math::Vector3 kBossTriggerExtents = Math::Vector3(2.5f, 1.0f, 10.0f);
+}
 
 namespace
 {
@@ -37,15 +45,25 @@ namespace
 
 	// 演出の長さ(秒)
 	constexpr float kMovieTime = 2.0f;
+
+	// ボス登場演出
+	constexpr float kBossCamDist = 1.5f;		// ボスからカメラまでの水平距離
+	constexpr float kBossCamHeight = 2.0f;		// カメラの高さ
+	constexpr float kBossLookY = 2.3f;		// 注視点の高さ
+	constexpr float kBossGoTime = 2.0f;		// 行き(秒)
+	constexpr float kBossHoldTime = 2.0f;		// 止まる時間(秒)
+	constexpr float kBossBackTime = 1.5f;		// 帰り(秒)
 }
 
 void GameScene::Event()
 {
+	static bool startFlg = false;
 	if (m_isMenu)
 	{
 		if (m_spTitleUI && m_spTitleUI->IsStartRequested())
 		{
 			m_isStarting = true;
+			startFlg = true;
 		}
 
 		// 開始ボタンのクリックで攻撃が出ないよう、左クリックが離されてから開始する
@@ -56,9 +74,34 @@ void GameScene::Event()
 		return;
 	}
 
+	if (m_spGameUI)
+	{
+		// 何かしらのムービーが再生されているか？
+		bool _isPlayMovie = m_isMovie || m_isBossMovie;
+		m_spGameUI->SetMovie(_isPlayMovie);
+	}
+
+	// 開始演出(ドアップ → 通常位置)
 	if (m_isMovie)
 	{
 		UpdateMovie();
+		return;
+	}
+
+	// ボス登場演出
+	if (m_isBossMovie)
+	{
+		UpdateBossMovie();
+		m_spGameUI->SetBossMovie(m_isBossMovie, m_cameraMovie.IsGoing());
+		m_spGameUI->SetMovieHold(m_cameraMovie.IsHolding());
+		return;
+	}
+
+	// ボスが出現済みで、プレイヤーがトリガーの範囲に入ったら演出を始める
+	if (!m_isBossShown && m_spEnemyManager && m_spEnemyManager->IsSpawnBoss()
+		&& m_spBossTrigger && m_spBossTrigger->IsHit(m_spPlayer))
+	{
+		StartBossMovie();
 		return;
 	}
 
@@ -100,8 +143,20 @@ void GameScene::Event()
 
 				m_spButtonManager = std::make_shared<UIButtonManager>();
 				m_spButtonManager->Init();
-				m_spButtonManager->AddButton({ -200,-200 }, "タイトル", ButtonID::ToTitle);
-				m_spButtonManager->AddButton({ 200,-200 }, "再挑戦", ButtonID::Retry);
+				// 敗北かどうか(プレイヤーが倒されている=敗北リザルト)
+				const bool _isDefeat = m_spPlayer && m_spPlayer->IsDefeated();
+
+				if (_isDefeat)
+				{
+					// 敗北時: タイトル + 再挑戦
+					m_spButtonManager->AddButton({ -200, -200 }, "タイトル", ButtonID::ToTitle);
+					m_spButtonManager->AddButton({ 200, -200 }, "再挑戦", ButtonID::Retry);
+				}
+				else
+				{
+					// ボス撃破クリア時: タイトルのみ(中央に配置)
+					m_spButtonManager->AddButton({ 0, -200 }, "タイトル", ButtonID::ToTitle);
+				}
 				m_objList.push_back(m_spButtonManager);
 			}
 		}
@@ -135,6 +190,12 @@ void GameScene::Event()
 		if (m_spPlayer)
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
+			m_spGameUI->SetSkillCoolRatio(m_spPlayer->GetSkillCoolRatio());
+			m_spGameUI->SetFlurryCoolRatio(m_spPlayer->GetFlurryCoolRatio());
+			m_spGameUI->SetHitDamageEffect(m_spPlayer->IsHitFlg());
+
+			const auto _guide = m_spPlayer->GetComboGuideInfo();
+			m_spGameUI->SetComboGuide(_guide.isActive, _guide.maxCnt, _guide.doneCnt, _guide.nextKey[0], _guide.nextKey[1]);
 		}
 	}
 
@@ -260,10 +321,60 @@ void GameScene::PlayGameBGM()
 	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
 }
 
+void GameScene::StartBossMovie()
+{
+	m_isBossMovie = true;
+	m_isBossShown = true;
+
+	// 演出中はプレイヤー操作とマウスカメラを止める
+	m_spPlayer->SetIsTitle(true);
+	m_spTPSCamera->SetRotateByMouse(false);
+
+	// 開始: 今のカメラ位置と向き
+	CameraMovie::WorldPose _from;
+	_from.pos = m_spTPSCamera->GetPos();
+	_from.lookAt = _from.pos + m_spTPSCamera->GetMatrix().Backward() * 10.0f;
+	_from.degAng = m_spTPSCamera->GetDegAng();
+
+	// ボス側: ボスの正面から見る位置
+	Math::Vector3 _bossPos = m_spEnemyManager->GetBossPos();
+
+	// ボスの向き(Y角)から、水平の正面ベクトルを作る
+	const float _yaw = DirectX::XMConvertToRadians(m_spEnemyManager->GetBossDegAngY());
+	const Math::Vector3 _bossFront(sinf(_yaw), 0.0f, cosf(_yaw));
+
+	CameraMovie::WorldPose _to;
+	_to.pos = _bossPos + _bossFront * kBossCamDist + Math::Vector3(1, kBossCamHeight, 0);
+	_to.lookAt = _bossPos + Math::Vector3(0.25f, kBossLookY, 0);
+
+	m_cameraMovie.StartWorld(_from, _to, kBossGoTime, kBossHoldTime, kBossBackTime);
+	m_spTPSCamera->SetMovieWorld(_from.pos, _from.lookAt, _from.degAng);
+}
+
+void GameScene::UpdateBossMovie()
+{
+	m_cameraMovie.UpdateWorld(Application::Instance().GetDeltaTime());
+
+	const CameraMovie::WorldPose& _pose = m_cameraMovie.GetWorldPose();
+	m_spTPSCamera->SetMovieWorld(_pose.pos, _pose.lookAt, _pose.degAng);
+
+	if (m_cameraMovie.IsFinished())
+	{
+		m_isBossMovie = false;
+		m_spTPSCamera->EndMovie();
+		m_spTPSCamera->SetRotateByMouse(true);
+		m_spPlayer->SetIsTitle(false);
+	}
+}
+
 void GameScene::Enter()
 {
 	m_isFindBoss = false;
 	m_isStarting = false;
+
+	m_isBossShown = false;
+	m_isBossMovie = false;
+	m_isMovie = false;
 
 	const bool isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
@@ -294,6 +405,14 @@ void GameScene::Enter()
 	m_spSword->Init();
 	m_spSword->SetParam("Tachi", "J_Bip_R_Hand", mSwordOffsetWorld);
 	m_objList.push_back(m_spSword);
+
+	// =================================================
+	// ボス登場演出のトリガー範囲
+	// =================================================
+	m_spBossTrigger = std::make_shared<TriggerBox>();
+	m_spBossTrigger->Init();
+	m_spBossTrigger->SetBox(kBossTriggerCenter, kBossTriggerExtents);
+	m_objList.push_back(m_spBossTrigger);
 
 	// =================================================
 	// 敵
@@ -333,6 +452,12 @@ void GameScene::Enter()
 void GameScene::Exit()
 {
 	SpriteEffectManager::Instance().Clear();
+
+	if (m_spBossTrigger)
+	{
+		m_spBossTrigger->SetExpired(true);
+		m_spBossTrigger = nullptr;
+	}
 
 	if (m_spTitleUI)
 	{
