@@ -6,12 +6,18 @@
 #include "../../Character/Enemy/Boss/Boss.h"
 
 #include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+#include "../../../GameSystem/FrustumCuller/FrustumCuller.h"
 
 #include "../../../main.h"
 
+namespace
+{
+	constexpr float kCullMargin = 1.0f;
+}
+
 void Sword::Init()
 {
-	m_trail.Init();
+	if (m_isTrailEnable) m_trail.Init();
 }
 
 void Sword::Update()
@@ -19,13 +25,19 @@ void Sword::Update()
 	// ========================================================
 	// プレイヤーからモデル情報を取得する
 	// ========================================================
-	std::shared_ptr<KdModelWork>spModel = nullptr;
-	Math::Matrix mPlayerWorld = Math::Matrix::Identity;
+	std::shared_ptr<KdModelWork> _spModel = nullptr;
+	Math::Matrix _mOwnerWorld = Math::Matrix::Identity;
 
-	if (!m_wpOwner.expired())
+	if (auto _spOwner = m_wpOwner.lock())
 	{
-		spModel = m_wpOwner.lock()->GetModel();
-		mPlayerWorld  = m_wpOwner.lock()->GetMatrix();
+		// 持ち主が破棄されたら刀も破棄する(1フレーム遅れを防ぐ)
+		if (_spOwner->IsExpired())
+		{
+			m_isExpired = true;
+			return;
+		}
+		_spModel = _spOwner->GetModel();
+		_mOwnerWorld = _spOwner->GetMatrix();
 	}
 
 	// --------------------------------------------------------
@@ -33,23 +45,24 @@ void Sword::Update()
 	// モデルが存在しない場合は期限フラグを切る
 	// 
 	// --------------------------------------------------------
-	if (!spModel)
+	if (!_spModel)
 	{
 		m_isExpired = true;
 
 		return;
 	}
 
-	// ③手のボーンノードを検索(②で再計算済みの最新ワールド行列を持っている)
-	const KdModelWork::Node* pHandNode = spModel->FindNode(m_handBoneName);
+	// 手のボーンは最初の1回だけ検索する
+	if (!m_pHandNode)
+	{
+		m_pHandNode = _spModel->FindNode(m_handBoneName);
+		if (!m_pHandNode) { return; }
+	}
 
-	if (!pHandNode) { return; }
+	// 行列 = ワールド行列(モデル内階層基準) × キャラクター自身のワールド行列
+	m_mWorld = m_mOffsetWorld * (m_pHandNode->m_worldTransform * _mOwnerWorld);
 
-	// ④ボーンのワールド行列(モデル内階層基準) × キャラクター自身のワールド行列
-	Math::Matrix boneWorldMatrix = pHandNode->m_worldTransform * mPlayerWorld;
-
-	// 行列の合成
-	m_mWorld = m_mOffsetWorld * boneWorldMatrix;
+	if (!m_isTrailEnable) return;
 
 	// 前のフレームでトレイル点が追加されていなければ、刀先の追跡をやり直す
 	if (!m_isTrailAdded) m_isPrevTipValid = false;
@@ -62,20 +75,27 @@ void Sword::Update()
 
 void Sword::DrawLit()
 {
-	if (!m_spModel) return;
+	if (m_isInstancedDraw) return;
+	// ボーンが見つかるまでは(原点に出てしまうので)描かない
+	if (!m_spModel || !m_pHandNode) return;
+	if (!FrustumCuller::Instance().IsModelVisible(m_spModel, m_mWorld, kCullMargin)) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
 
 void Sword::GenerateDepthMapFromLight()
 {
-	if (!m_spModel) return;
+	if (m_isInstancedDraw) return;
+	if (!m_spModel || !m_pHandNode) return;
+	if (!FrustumCuller::Instance().IsModelShadowVisible(m_spModel, m_mWorld, kCullMargin)) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawModel(*m_spModel, m_mWorld);
 }
 
 void Sword::DrawEffect()
 {
+	if (!m_isTrailEnable) return;
+
 	const auto& cam = KdShaderManager::Instance().GetCameraCB();
 
 	// Math::Matrix(SimpleMath)はXMMATRIXへ暗黙変換できるため、そのまま乗算できる
@@ -91,14 +111,11 @@ void Sword::SetOwner(const std::shared_ptr<AnimationObject>& owner)
 
 void Sword::SetParam(const std::string& modelName, const std::string& handBonName, const Math::Matrix& mOffsetWorld)
 {
-	// 刀のモデル読み込み
-	m_spModel = std::make_shared<KdModelData>();
-	m_spModel->Load(ASSET_MGR.GetFilePath(modelName));
+	// 刀のモデル(同じモデルは読み込み済みのものを共有する)
+	m_spModel = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(modelName));
 
-	// オーナーの手のボーン情報
 	m_handBoneName = handBonName;
-
-	// 
+	m_pHandNode = nullptr;	// ボーンは次のUpdateで探し直す
 	m_mOffsetWorld = mOffsetWorld;
 }
 

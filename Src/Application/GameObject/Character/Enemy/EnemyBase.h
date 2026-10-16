@@ -4,6 +4,7 @@
 
 class KnockBackBase;
 class Player;
+class Sword;
 
 class EnemyBase : public AnimationObject
 {
@@ -39,6 +40,9 @@ public:
 	{
 		m_wpTarget = _target;
 	}
+
+	void SetWeapon(const std::shared_ptr<Sword>& spWeapon) { m_wpWeapon = spWeapon; }
+	std::shared_ptr<Sword> GetWeapon() const { return m_wpWeapon.lock(); }
 
 	// ボーン計算だけを行う
 	void UpdateSkeleton();
@@ -83,6 +87,7 @@ protected:
 	// ターゲット情報
 	std::weak_ptr<Player> m_wpTarget;
 	std::weak_ptr<KdEffekseerObject> m_wpHitEffect;
+	std::weak_ptr<Sword> m_wpWeapon;
 
 	// 一時的に近くの敵を覗き見るだけなので所有しない
 	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};

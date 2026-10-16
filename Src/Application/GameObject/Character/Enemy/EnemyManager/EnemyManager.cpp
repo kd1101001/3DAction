@@ -15,8 +15,22 @@
 
 namespace
 {
-	// カリング用の球の余裕(アニメーションで手足が伸びても消えないようにする)
-	constexpr float kCullMargin = 1.3f;
+	// 敵(ボス・雑魚共通)の刀のオフセット
+	Math::Matrix CreateEnemySwordOffset(float scale = 1.5f)
+	{
+		return Math::Matrix::CreateScale(scale) *
+			Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
+			Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+	}
+
+	// 刀を描く敵のメッシュLODの上限(0=近距離のみ、1=20mまで)
+	constexpr int kSwordMaxLod = 1;
+
+	// カリング用の球の余裕(影が画面外から伸びてくる分も含めて大きめに取る)
+	constexpr float kCullMargin = 2.0f;
+	// 刀は小さいので、さらに大きめに取る
+	constexpr float kSwordCullMargin = 2.5f;
 }
 
 void EnemyManager::Init()
@@ -36,6 +50,8 @@ void EnemyManager::Init()
 	SpawnEnemy(SpawnData(EnemyType::eEnemy));
 
 	m_knockOutNum = 0;
+
+	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath("Wakizashi"));
 }
 
 void EnemyManager::PreUpdate()
@@ -91,14 +107,22 @@ void EnemyManager::PreUpdate()
 	}
 }
 
+void EnemyManager::PreDraw()
+{
+	// 情報をクリア
+	m_swordWorlds.clear();
+	m_batches.clear();
+
+	// 敵、刀のデータを集める
+	BuildSwordWorlds();
+	BuildInstanceBatches();
+}
+
 void EnemyManager::DrawLitInstanced()
 {
-	if (m_enemyList.empty()) return;
+	if (m_enemyList.empty() && m_batches.empty()) return;
 
-	BatchMap _batches;
-	BuildInstanceBatches(_batches, CullMode::Camera);
-
-	for (auto& _pair : _batches)
+	for (auto& _pair : m_batches)
 	{
 		InstanceBatch& _batch = _pair.second;
 
@@ -117,18 +141,39 @@ void EnemyManager::DrawLitInstanced()
 
 void EnemyManager::GenerateDepthMapFromLightInstanced()
 {
-	if (m_enemyList.empty()) return;
+	if (m_enemyList.empty() && m_batches.empty()) return;
 
-	BatchMap _batches;
-	BuildInstanceBatches(_batches, CullMode::Shadow);
-
-	for (auto& _pair : _batches)
+	for (auto& _pair : m_batches)
 	{
 		InstanceBatch& _batch = _pair.second;
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
 	}
+}
+
+void EnemyManager::DrawLitMDInstanced()
+{
+	//===================================================
+	// 
+	// 刀の描画
+	// 
+	//===================================================
+	if (m_swordWorlds.empty()) return;
+
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
+}
+
+void EnemyManager::GenerateDepthMapFromLightMDInstanced()
+{
+	//===================================================
+	// 
+	// 刀の描画
+	// 
+	//===================================================
+	if (m_swordWorlds.empty()) return;
+
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
 }
 
 bool EnemyManager::IsStopGameBGM() const
@@ -245,6 +290,17 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 
 			m_enemyList.push_back(spEvilSpirit);
 			SceneManager::Instance().AddObject(spEvilSpirit);
+
+			// 刀の生成
+			auto spEnemySword = std::make_shared<Sword>();
+			spEnemySword->SetTrailEnable(false);
+			spEnemySword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
+			spEnemySword->Init();
+			spEnemySword->SetOwner(spEvilSpirit);
+			spEnemySword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset());
+			SceneManager::Instance().AddObject(spEnemySword);
+
+			spEvilSpirit->SetWeapon(spEnemySword);
 		}
 
 		remaining -= countInRing;
@@ -281,17 +337,17 @@ void EnemyManager::SpawnBoss()
 
 	SceneManager::Instance().AddObject(m_spBoss);
 
-	Math::Matrix mSwordOffsetWorld =
-		Math::Matrix::CreateScale(2.0f) *
-		Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
-		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
-		Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+	//Math::Matrix mSwordOffsetWorld =
+	//	Math::Matrix::CreateScale(2.0f) *
+	//	Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
+	//	Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
+	//	Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
 
 	m_spSword = std::make_shared<Sword>();
 	m_spSword->Init();
 	m_spSword->SetOwner(m_spBoss);
 	m_spSword->SetTipPos(Math::Vector3(0, 0, 0.7f));
-	m_spSword->SetParam("Wakizashi", "ik_hand_gun", mSwordOffsetWorld);
+	m_spSword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset(2.0f));
 	SceneManager::Instance().AddObject(m_spSword);
 
 	m_spBoss->SetSword(m_spSword);
@@ -299,7 +355,7 @@ void EnemyManager::SpawnBoss()
 	m_isBossSpawn = true;
 }
 
-void EnemyManager::BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode)
+void EnemyManager::BuildInstanceBatches()
 {
 	FrustumCuller& _culler = FrustumCuller::Instance();
 
@@ -312,22 +368,44 @@ void EnemyManager::BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode)
 		auto _spOwnData = _spModelWork->GetData();
 		if (!_spOwnData) continue;
 
-		// 範囲に全くかかっていない敵は、描画リストに入れない
-		if (cullMode == CullMode::Camera && !_culler.IsModelVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
-		if (cullMode == CullMode::Shadow && !_culler.IsModelShadowVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
+		// カメラに映らない敵は、モデルも影も描かない
+		if (!_culler.IsModelVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
 
 		// 描画に使うモデルデータ：ボスは自分のモデル(高ポリ)、それ以外はLODの段階で選ぶ
 		std::shared_ptr<KdModelData> _spMeshData = _spOwnData;
 
-		const size_t _lod = (size_t)_enemy->GetMeshLod();
+		const size_t _lod = (size_t)_enemy->GetMeshLod();;
 		if (_enemy != m_spBoss && _lod < m_lodModelDatas.size() && m_lodModelDatas[_lod])
 		{
 			_spMeshData = m_lodModelDatas[_lod];
 		}
 
-		InstanceBatch& _batch = outBatches[_spMeshData.get()];
+		InstanceBatch& _batch = m_batches[_spMeshData.get()];
 		_batch.m_spMeshData = _spMeshData;
 		_batch.m_models.push_back(_spModelWork);
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
+	}
+}
+
+void EnemyManager::BuildSwordWorlds()
+{
+	if (!m_spEnemySwordData) return;
+
+	FrustumCuller& _culler = FrustumCuller::Instance();
+
+	for (auto& _enemy : m_enemyList)
+	{
+		// 遠い敵の刀は描かない(体が低ポリになる距離)
+		if (_enemy->GetMeshLod() > kSwordMaxLod) continue;
+
+		auto _spSword = _enemy->GetWeapon();
+		if (!_spSword || !_spSword->IsReady()) continue;
+
+		const Math::Matrix& _mWorld = _spSword->GetMatrix();
+
+		// カメラに映らない刀は、モデルも影も描かない
+		if (!_culler.IsModelVisible(m_spEnemySwordData, _mWorld, kSwordCullMargin)) continue;
+
+		m_swordWorlds.push_back(_mWorld);
 	}
 }

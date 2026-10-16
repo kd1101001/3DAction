@@ -8,8 +8,8 @@ class Sword : public KdGameObject
 {
 public:
 
-	Sword(){}
-	~Sword()							override	{}
+	Sword() {}
+	~Sword()							override {}
 	void Init()							override;
 	void Update()						override;
 	void DrawLit()						override;
@@ -18,11 +18,18 @@ public:
 
 	void SetOwner(const std::shared_ptr<AnimationObject>& owner);
 	void SetParam(const std::string& modelName, const std::string& handBonName, const Math::Matrix& mOffsetWorld);
+	// 雑魚用: 軌跡を使わない場合はInitより前にfalseにする
+	void SetTrailEnable(bool isEnable) { m_isTrailEnable = isEnable; }
 
 	void SetTipPos(const Math::Vector3& tipPos)
 	{
 		m_tipPos = tipPos;
 	}
+
+	// インスタンシング描画に任せる場合は true(自分ではDrawしない)
+	void SetInstancedDraw(bool isInstanced) { m_isInstancedDraw = isInstanced; }
+	// ボーンが見つかり、行列が使える状態か
+	bool IsReady() const { return m_pHandNode != nullptr; }
 
 	Math::Vector3 GetTipPos() const
 	{
@@ -48,6 +55,9 @@ private:
 	// 
 	Math::Matrix	m_mOffsetWorld = Math::Matrix::Identity;
 
+	const KdModelWork::Node* m_pHandNode = nullptr;	// 毎フレーム文字列検索しないよう、見つけたノードを覚える
+	bool m_isTrailEnable = true;
+
 	// SwordTrailEmitter → SlashTrail(以前の実装をそのまま使用)
 	SlashTrail m_trail;
 
@@ -61,4 +71,6 @@ private:
 
 	static constexpr float kGlintInterval = 0.3f;   // きらめきを出す刀先の移動距離(m)
 	static constexpr float kMinTipSpeed = 3.0f;    // これ未満の速さでは出さない(m/秒)
+
+	bool m_isInstancedDraw = false;
 };
