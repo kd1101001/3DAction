@@ -34,7 +34,7 @@ void Boss::Init()
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
 
-	m_isSound = false;
+	m_isFindPlayer = false;
 }
 
 void Boss::Update()
@@ -356,12 +356,6 @@ void Boss::ChaseTarget()
 		{
 			m_isMove = true;
 			m_isFindPlayer = true;
-
-			if (!m_isSound)
-			{
-				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
-				m_isSound = true;
-			}
 
 			// アニメーションの再生
 			PlayAnimation("Run", true, 3);

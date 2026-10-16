@@ -93,7 +93,7 @@ public:
 	// ノックアウトした数
 	const int GetKnockOutNum() const { return m_knockOutNum; }
 
-	bool IsStopGameBGM()const;
+	bool IsBossFindPlayer()const;
 
 	bool IsSpawnBoss()const { return m_isBossSpawn; }
 	const Math::Vector3& GetBossPos()const;

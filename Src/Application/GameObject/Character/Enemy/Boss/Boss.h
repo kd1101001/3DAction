@@ -113,9 +113,6 @@ private:
 	// カラースフィアのID
 	int m_colorShapeID = -1;
 
-	// 
-	bool m_isSound = false;
-
 	// プレイヤーを見つけたか
 	bool m_isFindPlayer = false;
 

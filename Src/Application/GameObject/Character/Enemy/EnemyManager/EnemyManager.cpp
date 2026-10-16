@@ -194,7 +194,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
 }
 
-bool EnemyManager::IsStopGameBGM() const
+bool EnemyManager::IsBossFindPlayer() const
 {
 	if (m_spBoss)
 	{
