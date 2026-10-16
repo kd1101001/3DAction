@@ -44,7 +44,7 @@ void EnemyBase::PreUpdate()
 		}
 	}
 
-	if (m_deadFrame >= kMaxDeadFrame)
+	if (m_deadFrame >= kMaxDeadFrame && IsRemoveOnDead())
 	{
 		m_isExpired = true;
 	}
@@ -52,6 +52,13 @@ void EnemyBase::PreUpdate()
 
 void EnemyBase::Update()
 {
+	// 強制ノックダウンは全ての行動より優先する
+	if (m_isForcedKnockDown)
+	{
+		UpdateForcedKnockDown();
+		return;
+	}
+
 	// ====================================================
 	// 攻撃を一度だけするフラグ
 	// ====================================================
@@ -274,6 +281,7 @@ void EnemyBase::PostUpdate()
 
 void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
 {
+	if (m_isForcedKnockDown) return;
 	if (m_wpTarget.expired()) return;
 	if (!m_isAlive) return;
 
@@ -487,6 +495,43 @@ void EnemyBase::HitBump(KdCollider::CollisionResult& _ret)
 	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * resolveRaito);
 }
 
+void EnemyBase::StartForcedKnockDown()
+{
+	if (m_isForcedKnockDown) return;
+
+	// 浮遊中に死亡が保留されていた敵は、通常の死亡処理に任せる
+	if (m_isDeathPending)
+	{
+		EndFloat();	// 中でDie()が呼ばれる
+		return;
+	}
+
+	m_isForcedKnockDown = true;
+
+	// ノックバック・浮遊・被弾状態を破棄
+	if (m_spKnockBack)
+	{
+		m_spKnockBack->SetExpired(true);
+		m_spKnockBack = nullptr;
+	}
+	m_isFloating = false;
+	m_isHitAttack = false;
+	m_isMove = false;
+	m_moveStartSpeed = 0.0f;
+	m_dir = {};
+	m_gravity = 0.0f;
+
+	// 攻撃中なら中断
+	CancelAttack();
+	m_isAttack = false;
+
+	// 以降は攻撃を受けない(Die()と同じ)
+	SetHitType(KdCollider::Type::TypeNone);
+
+	m_animSpeed = 1.0f;
+	PlayAnimation("KnockDown", false, 5);
+}
+
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
 {
 	if (m_spKnockBack)
@@ -642,4 +687,18 @@ void EnemyBase::UpdateMeshLod(float distSqFromPlayer)
 		if (distSqFromPlayer >= _dist * _dist) { break; }
 		--m_meshLod;
 	}
+}
+
+void EnemyBase::UpdateForcedKnockDown()
+{
+	// アニメーションが終わるまで再生し、終わったらその姿勢で止める
+	if (!m_upAnimator->IsAnimationEnd())
+	{
+		UpdateSkeleton();
+	}
+
+	// 空中にいたら落下させる(接地はPostUpdateで処理される)
+	const float dt = Application::Instance().GetDeltaTime() * 60;
+	m_pos.y -= m_gravity * dt;
+	m_gravity += 0.02f * dt;
 }

@@ -35,6 +35,9 @@ namespace
 
 void EnemyManager::Init()
 {
+	m_isAllKnockDown = false;
+	m_spBoss = nullptr;	// 前回のボス(HP0)を見て、すぐ発動するのを防ぐ
+
 	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 
@@ -60,13 +63,14 @@ void EnemyManager::PreUpdate()
 
 	while (it != m_enemyList.end())
 	{
+		// ボスの死亡演出が終わったらクリア(従来の「ボスが消えたらクリア」と同じタイミング)
+		if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
+		{
+			m_waveCnt = waveClear;
+			++m_knockOutNum;	// 従来はボスも削除時に数えていたため
+		}
 		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
 		{
-			if ((*it) == m_spBoss)
-			{
-				m_waveCnt = waveClear;
-			}
-
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
 			++m_knockOutNum;
@@ -74,6 +78,20 @@ void EnemyManager::PreUpdate()
 		else
 		{
 			++it;	// 次の要素へイテレータを進める
+		}
+	}
+
+	// ボスのHPが0になったら、全員をノックダウンさせる(一度だけ)
+	if (!m_isAllKnockDown && m_spBoss && m_spBoss->GetHP() <= 0)
+	{
+		m_isAllKnockDown = true;
+
+		for (auto& _enemy : m_enemyList)
+		{
+			// すでに死亡演出中の雑魚は対象外(ボスはHP0でも対象)
+			if (_enemy != m_spBoss && !_enemy->IsAlive()) continue;
+
+			_enemy->StartForcedKnockDown();
 		}
 	}
 

@@ -38,6 +38,8 @@ public:
 
 	void SetIsTitle(bool isTitle) { m_isTitle = isTitle; }
 
+	void PlayIdle();
+
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	// 前方方向の取得

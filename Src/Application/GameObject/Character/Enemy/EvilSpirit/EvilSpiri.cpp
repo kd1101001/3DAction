@@ -24,6 +24,14 @@ void EvilSpirit::Init()
 
 void EvilSpirit::Update()
 {
+	// ノックダウンは追跡より優先する
+	if (m_isForcedKnockDown)
+	{
+		EnemyBase::Update();
+		m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		return;
+	}
+
 	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		// リーダー自身、またはNear(近距離)の敵は通常通り個別にAI・索敵を行う。

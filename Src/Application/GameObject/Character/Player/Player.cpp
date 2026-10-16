@@ -601,6 +601,19 @@ void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
 	m_isTitle = isTitle;
 }
 
+void Player::PlayIdle()
+{
+	PlayAnimation("Idle", true, 5);
+	m_isMove = false;
+	m_isMoveKey = false;
+
+	if (auto runSE = m_wpRunSE.lock())
+	{
+		runSE->Stop();
+		m_isRunSE = false;
+	}
+}
+
 int Player::GetAttackType() const
 {
 	return m_attackType;

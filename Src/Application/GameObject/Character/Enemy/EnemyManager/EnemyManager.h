@@ -101,6 +101,8 @@ public:
 
 	int GetBossHP()const;
 
+	bool IsBossKnockDwon() { return m_isAllKnockDown; }
+
 private:
 
 	WaveSpawnData SpawnData(EnemyType type);
@@ -146,4 +148,6 @@ private:
 
 	void BuildSwordWorlds();
 	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)
+
+	bool m_isAllKnockDown = false;	// ボス撃破による全員ノックダウンを実行済みか
 };

@@ -47,6 +47,7 @@ public:
 
 private:
 
+	void CancelAttack() override;
 	bool IsFloatable() const override { return false; }
 	void AttackAction();
 	void ForwardAttack();
@@ -117,4 +118,6 @@ private:
 
 	// プレイヤーを見つけたか
 	bool m_isFindPlayer = false;
+
+	bool IsRemoveOnDead() const override { return false; }	// ボスは倒れたまま残す
 };

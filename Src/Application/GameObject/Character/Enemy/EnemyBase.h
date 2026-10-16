@@ -49,6 +49,10 @@ public:
 
 	void HitBump(KdCollider::CollisionResult& _ret);
 
+	// ボス撃破時など、全ての行動より優先してKnockDownにする
+	void StartForcedKnockDown();
+	bool IsAlive() const { return m_isAlive; }
+
 	// モデルを取得
 	const std::shared_ptr<KdModelWork>& GetModelWork() const { return m_spModel; }
 
@@ -57,6 +61,9 @@ public:
 
 	// 論理座標(m_mWorld はUpdateで更新されるため、生成直後でも使える)
 	const Math::Vector3& GetLogicPos() const { return m_pos; }
+
+	// 死亡演出が終わったか(消さない敵でも、クリア判定に使える)
+	bool IsDeadFinished() const { return m_deadFrame >= kMaxDeadFrame; }
 
 private:
 
@@ -196,4 +203,16 @@ protected:
 
 	// 描画に使うメッシュのLOD段階
 	int m_meshLod = 0;
+
+	// 攻撃中の状態を破棄する(攻撃を持つ派生クラスで上書きする)
+	virtual void CancelAttack() {}
+
+	// 強制ノックダウン中の更新(アニメーションと落下だけ)
+	void UpdateForcedKnockDown();
+
+	// trueの間は、追跡・攻撃・被弾をすべて行わない
+	bool m_isForcedKnockDown = false;
+
+	// 死亡演出が終わったら、リストから消すか(消したくない敵はfalseを返す)
+	virtual bool IsRemoveOnDead() const { return true; }
 };
