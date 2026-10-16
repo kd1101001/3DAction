@@ -34,11 +34,19 @@ void Boss::Init()
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
 
-	m_isSound = false;
+	m_isFindPlayer = false;
 }
 
 void Boss::Update()
 {
+	// ノックダウンは追跡・攻撃より優先する
+	if (m_isForcedKnockDown)
+	{
+		EnemyBase::Update();	// KnockDownの再生と落下だけ行う
+		m_mWorld = Math::Matrix::CreateScale(1.5f) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		return;
+	}
+
 	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		ChaseTarget();
@@ -349,12 +357,6 @@ void Boss::ChaseTarget()
 			m_isMove = true;
 			m_isFindPlayer = true;
 
-			if (!m_isSound)
-			{
-				KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
-				m_isSound = true;
-			}
-
 			// アニメーションの再生
 			PlayAnimation("Run", true, 3);
 
@@ -463,6 +465,17 @@ float Boss::GetDegAngY()
 	float _yaw = DirectX::XMConvertToDegrees(atan2f(_fwd.x, _fwd.z));
 
 	return _yaw;
+}
+
+void Boss::CancelAttack()
+{
+	ClearColorShape();			// 予告の表示を消す
+	m_spAttack = nullptr;		// 攻撃判定を破棄(Updateされないのでダメージも出ない)
+	m_isAttackHitCreated = false;
+	m_attackType = eNone;
+	m_attackFrame = 0.0f;
+	m_animSpeed = 1.0f;
+	m_isAttack = false;
 }
 
 void Boss::AttackAction()

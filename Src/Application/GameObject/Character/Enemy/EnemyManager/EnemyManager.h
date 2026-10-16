@@ -62,13 +62,16 @@ public:
 
 	void Init()			override;
 	void PreUpdate()	override;
+	void PreDraw()		override;
 
 	// インスタンシング描画専用のDraw
 	// BaseScene::Draw()内、BeginLitInstanced()/EndLitInstanced()の間で呼ばれる
 	void DrawLitInstanced() override;
-
 	// 影のインスタンシング描画
 	void GenerateDepthMapFromLightInstanced() override;
+	// 刀のインスタンシング描画
+	void DrawLitMDInstanced() override;
+	void GenerateDepthMapFromLightMDInstanced() override;
 
 	// 敵をリストに追加する(仮のインターフェース。実際のEnemy型に合わせて変更)
 	void AddEnemy(const std::shared_ptr<EnemyBase>& enemy) { m_enemyList.push_back(enemy); }
@@ -90,13 +93,15 @@ public:
 	// ノックアウトした数
 	const int GetKnockOutNum() const { return m_knockOutNum; }
 
-	bool IsStopGameBGM()const;
+	bool IsBossFindPlayer()const;
 
 	bool IsSpawnBoss()const { return m_isBossSpawn; }
 	const Math::Vector3& GetBossPos()const;
 	float GetBossDegAngY()const;
 
 	int GetBossHP()const;
+
+	bool IsBossKnockDwon() { return m_isAllKnockDown; }
 
 private:
 
@@ -131,10 +136,18 @@ private:
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
 
 	// 敵を、描画に使うモデルデータごとにグループ分けする
-	void BuildInstanceBatches(BatchMap& outBatches, CullMode cullMode);
+	void BuildInstanceBatches();
+	BatchMap m_batches;
 
 	// LODごとのモデルデータ(添字がLODの段階。0が最も高精細)
 	std::vector<std::shared_ptr<KdModelData>> m_lodModelDatas;
 
 	bool m_isBossSpawn = false;
+
+	std::shared_ptr<KdModelData> m_spEnemySwordData = nullptr;	// 雑魚の刀のモデル(全員共通)
+
+	void BuildSwordWorlds();
+	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)
+
+	bool m_isAllKnockDown = false;	// ボス撃破による全員ノックダウンを実行済みか
 };

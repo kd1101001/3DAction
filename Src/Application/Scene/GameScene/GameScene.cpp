@@ -164,14 +164,14 @@ void GameScene::Event()
 
 	if (m_spEnemyManager)
 	{
-		if (m_spEnemyManager->IsStopGameBGM())
+		if (m_spEnemyManager->IsBossFindPlayer())
 		{
 			m_isFindBoss = true;
+		}
 
-			if (!m_wpGameBGM.expired())
-			{
-				m_wpGameBGM.lock()->Stop();
-			}
+		if (m_spEnemyManager->IsBossKnockDwon() && m_spPlayer)
+		{
+			m_spPlayer->PlayIdle();
 		}
 	}
 
@@ -349,6 +349,17 @@ void GameScene::StartBossMovie()
 
 	m_cameraMovie.StartWorld(_from, _to, kBossGoTime, kBossHoldTime, kBossBackTime);
 	m_spTPSCamera->SetMovieWorld(_from.pos, _from.lookAt, _from.degAng);
+
+	if (m_spPlayer)
+	{
+		m_spPlayer->PlayIdle();
+	}
+
+	if (!m_wpGameBGM.expired())
+	{
+		m_wpGameBGM.lock()->Stop();
+		KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+	}
 }
 
 void GameScene::UpdateBossMovie()

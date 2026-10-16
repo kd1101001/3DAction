@@ -47,6 +47,7 @@ public:
 
 private:
 
+	void CancelAttack() override;
 	bool IsFloatable() const override { return false; }
 	void AttackAction();
 	void ForwardAttack();
@@ -112,9 +113,8 @@ private:
 	// カラースフィアのID
 	int m_colorShapeID = -1;
 
-	// 
-	bool m_isSound = false;
-
 	// プレイヤーを見つけたか
 	bool m_isFindPlayer = false;
+
+	bool IsRemoveOnDead() const override { return false; }	// ボスは倒れたまま残す
 };
