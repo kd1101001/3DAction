@@ -26,7 +26,11 @@ void Player::Init()
 	//PlayAnimation("Run", true, 0, 0);
 
 	ASSET_MGR.LoadJson("PlayerData", m_json);
+	// 必殺技の演出(カメラ)がまだ旧データを参照しているため、残しておく
 	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
+	// コンボ(技とつながり)
+	ASSET_MGR.LoadJson("ComboData", m_comboJson);
+	ReloadComboData();
 
 	m_hp = m_json["HP"];
 
@@ -34,9 +38,6 @@ void Player::Init()
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypePlayer | KdCollider::Type::TypePlayerDamage;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, m_BumpRadius, m_hitType);
-
-	m_skillCool.Init(kSkillCoolTime);
-	m_flurryCool.Init(kFlurryCoolTime);
 }
 
 void Player::Update()
@@ -56,24 +57,6 @@ void Player::Update()
 		return;
 	}
 
-	// クールタイムの更新
-	const float _dt = Application::Instance().GetDeltaTime();
-	
-	// 攻撃が終わった瞬間にクールタイム開始
-	if (m_isSkillWaitEnd && !(m_isAttack && m_attackType == Attack::skill))
-	{
-		m_isSkillWaitEnd = false;
-		m_skillCool.Start();
-	}
-	if (m_isFlurryWaitEnd && !m_isFlurry)
-	{
-		m_isFlurryWaitEnd = false;
-		m_flurryCool.Start();
-	}
-
-	m_skillCool.Update(_dt);
-	m_flurryCool.Update(_dt);
-
 	// ==================================
 	// アニメーション更新処理
 	// ノードの行列処理
@@ -84,82 +67,22 @@ void Player::Update()
 	// 攻撃処理
 	UpdateAttack();
 
-	// 攻撃をしているか判定
-	if (m_isFlurry)
+	// コンボの進行(次の技へ移るか、終わるか)
+	if (m_combo.IsActive())
 	{
-		// 次の乱撃へ移ってよいか(フレーム指定。未設定ならアニメーション終了を待つ)
-		// 通常コンボと違い、判定の終了は待たずに指定フレームで切り替える
-		bool canTransition = (m_cancelableFrame >= 0.0f)
-			? (m_attackElapsedFrame >= m_cancelableFrame)
-			: m_upAnimator->IsAnimationEnd();
+		const float _deltaFrame = Application::Instance().GetDeltaTime() * 60;
+		const bool _isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
 
-		// 最後の乱撃が指定フレームに達したら、入力なしで〆の攻撃へ移る
-		if (!m_isFinisher && m_flurryCnt >= m_FlurryCntMax && canTransition)
-		{
-			StartFinisher();
-		}
-		else if (m_isAttackNext && canTransition)
-		{
-			m_isAttackNext = false;
-			++m_flurryCnt;
-			UpdateFlurryAnimation();
-		}
-		else if (!m_isAttackNext && !m_spAttack && m_upAnimator->IsAnimationEnd())
-		{
-			// 次の入力が無ければ、ここで乱撃シーケンスを終える
-			m_isAttack = false;
-			m_isFlurry = false;
-			m_isFinisher = false;
-			m_comboBranch = ComboBranch::None;
-			m_attackCnt = 0;
-			m_flurryCnt = 0;
-			m_animSpeed = kDefaultAnimSpeed;
-			PlayAnimation("Idle", true, 5);
-		}
-	}
-	else if (m_isAttack)
-	{
-		const nlohmann::json& comboJson = GetComboJson();
+		const ComboController::Result _result =
+			m_combo.Update(_deltaFrame, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
 
-		if (!m_isAttackNext && !m_spAttack &&
-			comboJson["Path"].size() == 4 && m_attackCnt == 2)
+		if (_result.type == ComboController::Result::Type::StartAttack)
 		{
-			++m_attackCnt;
-			m_isAttackNext = true;
+			StartAttack(*_result.pAttack);
 		}
-
-		// 次のコンボへ切り替えてよいかどうかの判定
-		bool canCancel;
-		if (m_cancelableFrame >= 0.0f)
+		else if (_result.type == ComboController::Result::Type::End)
 		{
-			// 設定あり：判定が出終わっていて、かつ指定フレームに達していたら切り替え可
-			bool isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
-			bool isFrameReached = m_attackElapsedFrame >= m_cancelableFrame;
-			canCancel = isHitWindowOver && isFrameReached;
-		}
-		else
-		{
-			// 未設定：アニメーションが終わるまで待つ
-			canCancel = m_upAnimator->IsAnimationEnd();
-		}
-
-		if (m_isAttackNext && m_attackCnt < (int)comboJson["Path"].size() && canCancel)
-		{
-			m_isAttackNext = false;
-			UpdateAttackAnimation(comboJson);
-		}
-		else
-		{
-			if (m_upAnimator->IsAnimationEnd())
-			{
-				m_isAttack = false;
-				m_isAttackNext = false;
-				m_isSpecialAttack = false;
-				m_comboBranch = ComboBranch::None;
-				m_attackCnt = 0;
-				m_animSpeed = kDefaultAnimSpeed;
-				PlayAnimation("Idle", true, 5);
-			}
+			EndCombo();
 		}
 	}
 
@@ -184,6 +107,9 @@ void Player::Update()
 			PlayAnimation("KnockDownLoop", true, 1);
 		}
 	}
+
+	// カメラ固定(技の間だけ)
+	UpdateCameraFix();
 
 	// 操作
 	Control();
@@ -621,7 +547,9 @@ int Player::GetAttackType() const
 
 bool Player::GetLastCombo() const
 {
-	return m_attackCnt >= m_attackCntMax;
+	const AttackData* _pAttack = m_combo.GetCurrentAttack();
+
+	return _pAttack ? _pAttack->isKnockdown : false;
 }
 
 bool Player::GetAttack() const
@@ -632,130 +560,62 @@ bool Player::GetAttack() const
 
 float Player::GetKnockBackSpeed() const
 {
-	// 乱撃(2回目以降)はFlurryノード(フラット形式)を参照する
-	if (m_isFlurry && m_flurryCnt > 0)
-	{
-		const nlohmann::json& flurryJson = m_atkJson["Flurry"];
-		return flurryJson.contains("KnockBackSpeed")
-			? (float)flurryJson["KnockBackSpeed"] : kDefaultKnockBackSpeed;
-	}
+	const AttackData* _pAttack = m_combo.GetCurrentAttack();
 
-	// 通常コンボ・浮かせ攻撃：現在の攻撃タイプ・分岐のノードから、現在の段の値を取る
-	const nlohmann::json& comboJson = GetComboJson();
-	if (comboJson.contains("KnockBackSpeed") &&
-		m_attackCnt < (int)comboJson["KnockBackSpeed"].size())
-	{
-		return comboJson["KnockBackSpeed"][m_attackCnt];
-	}
-
-	if (m_isFinisher)
-	{
-		const nlohmann::json& finisherJson = m_atkJson["Finisher"];
-		if (finisherJson.contains("KnockBackSpeed") && !finisherJson["KnockBackSpeed"].empty())
-		{
-			return finisherJson["KnockBackSpeed"][0];
-		}
-		return kDefaultKnockBackSpeed;
-	}
-
-	return kDefaultKnockBackSpeed;
+	return _pAttack ? _pAttack->knockBackSpeed : kDefaultKnockBackSpeed;
 }
-
-
 
 Player::ComboGuideInfo Player::GetComboGuideInfo() const
 {
-	ComboGuideInfo _info;
+	// TODO: コンボガイドUIは今は表示しない。表示するときは m_combo.GetCurrentNode() から
+	//       次に押せる入力(弱・強)を取り出して作る
+	return ComboGuideInfo();
+}
 
-	// 乱撃：浮かせ(1回目のQ)＋乱撃3回 ＝ 4段として数える
-	if (m_isFlurry)
-	{
-		_info.isActive = true;
-		_info.maxCnt = m_FlurryCntMax + 1;
-		_info.doneCnt = std::min(m_flurryCnt + 1, _info.maxCnt);
+void Player::ReloadComboAttacks()
+{
+	if (m_spComboData) m_spComboData->ReloadAttacks(m_comboJson);
+}
 
-		// 〆の攻撃は自動で出るので、乱撃を打ち切るまでの間だけQを出す
-		if (!m_isFinisher && m_flurryCnt < m_FlurryCntMax) _info.nextKey[0] = 3;   // Q
-		return _info;
-	}
+bool Player::ReloadComboData()
+{
+	// 新しいデータで読み込み、成功したときだけ差し替える(失敗しても今のコンボは壊れない)
+	auto _spNew = std::make_shared<ComboData>();
+	if (!_spNew->Load(m_comboJson)) return false;
 
-	// 通常攻撃・スキルのコンボ中だけ表示(乱撃・必殺は対象外)
-	if (!m_isAttack || m_isFlurry || m_isSpecialAttack) return _info;
-	if (m_attackType != Attack::light && m_attackType != Attack::heavy && m_attackType != Attack::skill) return _info;
+	m_spComboData = _spNew;
+	m_combo.SetData(m_spComboData);
 
-	const int _next = m_attackCnt + 1;   // 次の段
+	// データが入れ替わったので、攻撃中だった場合は打ち切る
+	if (m_isAttack) EndCombo();
 
-	if (m_attackType == Attack::skill)
-	{
-		const int _size = static_cast<int>(m_atkJson["Skill"]["Path"].size());
-
-		_info.isActive = true;
-		_info.maxCnt = _size;
-		_info.doneCnt = std::min(_next, _size);
-		if (_next < _size) _info.nextKey[0] = 2;   // E
-		return _info;
-	}
-
-	const char* _name = (m_attackType == Attack::light) ? "Light" : "Heavy";
-	const int _size1 = static_cast<int>(m_atkJson[_name]["Branch1"]["Path"].size());
-	const int _size2 = static_cast<int>(m_atkJson[_name]["Branch2"]["Path"].size());
-
-	if (m_comboBranch == ComboBranch::None)
-	{
-		// 分岐前：左・右どちらにも続けられるなら両方出す
-		_info.maxCnt = std::max(_size1, _size2);
-
-		int _slot = 0;
-		if (_next < _size1) _info.nextKey[_slot++] = 0;
-		if (_next < _size2) _info.nextKey[_slot++] = 1;
-	}
-	else
-	{
-		const bool _isBranch1 = (m_comboBranch == ComboBranch::Branch1);
-		const int _size = _isBranch1 ? _size1 : _size2;
-
-		_info.maxCnt = _size;
-		if (_next < _size) _info.nextKey[0] = _isBranch1 ? 0 : 1;
-	}
-
-	_info.isActive = true;
-	_info.doneCnt = std::min(_next, _info.maxCnt);
-	return _info;
+	return true;
 }
 
 void Player::AttackControl()
 {
 	if (m_isDefeated) return;
 
-	bool isLeft = GetAsyncKeyState(VK_LBUTTON) & 0x8000;
-	bool isRight = GetAsyncKeyState(VK_RBUTTON) & 0x8000;
-	bool isE = GetAsyncKeyState('E') & 0x8000;
-	bool isQ = GetAsyncKeyState('Q') & 0x8000;
+	// 論理入力へ変換する(キーボード。コントローラーは後で追加する)
+	// TODO: コントローラー X=弱 / Y=強 / 必殺ボタンは未定
+	bool _isDown[(int)ComboInput::Count] = {};
+	_isDown[(int)ComboInput::Weak] = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+	_isDown[(int)ComboInput::Strong] = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+	_isDown[(int)ComboInput::Special] = (GetAsyncKeyState('F') & 0x8000) != 0;
 
-	if (!(isLeft || isRight || isE || isQ))
-	{
-		m_isKey = false;
-		return;
-	}
+	// 押した瞬間だけ反応する。同じフレームに複数押されたら、最初の1つだけ扱う
+	bool _isHandled = false;
 
-	if (m_isKey) return;
-	m_isKey = true;
+	for (int _i = 0; _i < (int)ComboInput::Count; ++_i)
+	{
+		const bool _isPressed = _isDown[_i] && !m_isPrevAttackKey[_i];
+		m_isPrevAttackKey[_i] = _isDown[_i];
 
-	if (isLeft)
-	{
-		HandleComboInput(Attack::light, true);
-	}
-	else if (isRight)
-	{
-		HandleComboInput(Attack::heavy, false);
-	}
-	else if (isE)
-	{
-		HandleComboInput(Attack::skill, true);
-	}
-	else if (isQ)
-	{
-		HandleFlurryInput();
+		if (_isPressed && !_isHandled)
+		{
+			_isHandled = true;
+			HandleAttackInput((ComboInput)_i);
+		}
 	}
 }
 
@@ -821,61 +681,75 @@ void Player::UpdateAttack()
 	}
 }
 
-void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
+void Player::HandleAttackInput(ComboInput _input)
 {
-	// 攻撃の生成
-	m_attackCntMax = (int)_attackJson["Path"].size() - 1;   // 追加
+	// ---- コンボ中：先行入力として覚える ----
+	if (m_combo.IsActive())
+	{
+		m_combo.PushInput(_input);
+		return;
+	}
 
-	LoadAttackMove(_attackJson);
+	// ---- 新規にコンボを始める ----
+	if (m_isAttack || m_isSpecialAttack || m_isHitSmall) return;
+	if (m_attackCoolTime > 0) return;
+
+	const AttackData* _pAttack = m_combo.Start(_input);
+	if (!_pAttack) return;
+
+	m_moveEase.add = 0.01f;
+	m_moveEase.mul = 1.04f;
+
+	StartAttack(*_pAttack);
+}
+
+void Player::StartAttack(const AttackData& _data)
+{
+	LoadAttackMove(_data);
+
+	m_attackType = (int)_data.type;
 
 	m_spAttack = std::make_shared<Attack>();
 	m_spAttack->Init();
-	m_spAttack->SetType((Attack::AttackType)m_attackType);
+	m_spAttack->SetType(_data.type);
 	m_spAttack->SetPlayerPos(m_pos);
 	m_spAttack->SetMatrix(m_mWorld, m_angle);
-	m_spAttack->SetAttackCnt(m_attackCnt, m_attackCntMax, _attackJson["Damage"][m_attackCnt]);
-	m_spAttack->SetEnableCnt(_attackJson["EnableCnt"][m_attackCnt]);
-	m_spAttack->SetHitStartFrame(_attackJson["HitStartFrame"][m_attackCnt]);
-	m_spAttack->SetHitFrame(_attackJson["HitFrame"][m_attackCnt]);
+	m_spAttack->SetAttackCnt(0, 0, _data.damage);
+	m_spAttack->SetKnockdown(_data.isKnockdown);
+	m_spAttack->SetEnableCnt(_data.enableCnt);
+	m_spAttack->SetHitStartFrame(_data.hitStartFrame);
+	m_spAttack->SetHitFrame(_data.hitFrame);
 
-	// 1段で複数回ヒットさせる場合(HitCountが2以上)は、ヒット区間を等間隔に並べて設定する
-	int hitCount = 1;
-	if (_attackJson.contains("HitCount") && m_attackCnt < (int)_attackJson["HitCount"].size())
+	// 複数回ヒットする技は、ヒット区間を設定する
+	if (!_data.hitWindows.empty())
 	{
-		hitCount = _attackJson["HitCount"][m_attackCnt];
+		m_spAttack->SetHitWindows(_data.hitWindows);
 	}
 
-	if (hitCount >= 2)
+	m_spAttack->SetSEStartFrame(_data.seName, _data.seStartFrame, _data.seNum);
+	m_spAttack->SetAttackPath(_data.anim);
+	m_spAttack->SetBoxSize(_data.boxSize);
+
+	if (_data.isSlashEffect)
 	{
-		const float hitStart = _attackJson["HitStartFrame"][m_attackCnt];
-		const float hitFrame = _attackJson["HitFrame"][m_attackCnt];
-
-		float hitInterval = 0.0f;
-		if (_attackJson.contains("HitInterval") && m_attackCnt < (int)_attackJson["HitInterval"].size())
-		{
-			hitInterval = _attackJson["HitInterval"][m_attackCnt];
-		}
-
-		std::vector<Attack::HitWindow> windows;
-		for (int i = 0; i < hitCount; ++i)
-		{
-			Attack::HitWindow hw;
-			hw.startFrame = hitStart + hitInterval * i;
-			hw.hitFrame = hitFrame;
-			windows.push_back(hw);
-		}
-		m_spAttack->SetHitWindows(windows);
+		m_spAttack->SetSlashEffect(_data.slash);
 	}
 
-	m_spAttack->SetSEStartFrame(_attackJson["AttackSEName"][m_attackCnt], _attackJson["SEStartFrame"][m_attackCnt], _attackJson["AttackSENum"][m_attackCnt]);
-	m_spAttack->SetAttackPath(_attackJson["Path"][m_attackCnt]);
-	Math::Vector3 boxSize =
+	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
+	if (_data.isCamera)
 	{
-		_attackJson["BoxSize"]["X"][m_attackCnt],
-		_attackJson["BoxSize"]["Y"][m_attackCnt],
-		_attackJson["BoxSize"]["Z"][m_attackCnt]
-	};
-	m_spAttack->SetBoxSize(boxSize);
+		StartCameraFix(_data.camera);
+	}
+	else
+	{
+		ReleaseCameraFix();
+	}
+
+	// ヒット演出(ヒットストップ・ブラー・色収差・揺れ)
+	if (_data.isHitEffect)
+	{
+		m_spAttack->SetHitEffect(_data.hit);
+	}
 
 	if (!m_wpSword.expired())
 	{
@@ -888,16 +762,6 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 		m_spAttack->SetCamera(m_wpCamera.lock());
 	}
 
-	// キャンセル可能フレームを読み込む(未設定なら-1のまま)
-	if (_attackJson.contains("CancelableFrame"))
-	{
-		m_cancelableFrame = _attackJson["CancelableFrame"][m_attackCnt];
-	}
-	else
-	{
-		m_cancelableFrame = -1.0f;
-	}
-
 	// クールタイムをセットする
 	m_attackCoolTime = m_AttackCoolTimeMax;
 
@@ -907,24 +771,22 @@ void Player::UpdateAttackAnimation(const nlohmann::json _attackJson)
 	m_isAttack = true;
 	m_moveStartSpeed = 0.0f;
 
-	// アニメーション速度もJSONで管理する(未設定なら既定値)
+	m_animSpeed = _data.animSpeed;
+
+	// 攻撃アニメーションの再生(同じ技が続いても、毎回最初から)
+	PlayAnimation(_data.anim, false, _data.blendTime, _data.startFrame, 0, true);
+}
+
+void Player::EndCombo()
+{
+	m_combo.Reset();
+	ReleaseCameraFix();
+
+	m_isAttack = false;
+	m_isSpecialAttack = false;
+	m_attackMoves.clear();
 	m_animSpeed = kDefaultAnimSpeed;
-	if (_attackJson.contains("AnimSpeed") &&
-		m_attackCnt < (int)_attackJson["AnimSpeed"].size())
-	{
-		m_animSpeed = _attackJson["AnimSpeed"][m_attackCnt];
-	}
-
-	// ブレンドタイムはJSONで管理する(未設定なら既定値)
-	float blendTime = kDefaultBlendTime;
-	if (_attackJson.contains("BlendTime") &&
-		m_attackCnt < (int)_attackJson["BlendTime"].size())
-	{
-		blendTime = _attackJson["BlendTime"][m_attackCnt];
-	}
-
-	// 攻撃アニメーションの再生
-	PlayAnimation(_attackJson["Path"][m_attackCnt], false, blendTime, _attackJson["StartFrame"][m_attackCnt]);
+	PlayAnimation("Idle", true, 5);
 }
 
 void Player::UpdateRotateDir()
@@ -1028,270 +890,199 @@ void Player::CheckEnemyAhead()
 	}
 }
 
-const nlohmann::json& Player::GetComboJson() const
+void Player::LoadAttackMove(const AttackData& _data)
 {
-	switch (m_attackType)
+	// 技が変わるたびに作り直す
+	m_attackMoves.clear();
+
+	// 方向は技の開始時点の向きで固定する
+	Math::Vector3 _forward = m_mWorld.Forward();
+	_forward.y = 0.0f;
+	_forward.Normalize();
+
+	for (const MoveSegment& _seg : _data.moves)
 	{
-	case Attack::light:
-		return (m_comboBranch == ComboBranch::Branch2) ? m_atkJson["Light"]["Branch2"] : m_atkJson["Light"]["Branch1"];
-	case Attack::heavy:
-		return (m_comboBranch == ComboBranch::Branch2) ? m_atkJson["Heavy"]["Branch2"] : m_atkJson["Heavy"]["Branch1"];
-	case Attack::skill:
-		return m_atkJson["Skill"];
-	default:
-		return m_atkJson["Light"]["Branch1"];
+		ActiveMove _move;
+		_move.distance = _seg.distance;
+		_move.startFrame = _seg.startFrame;
+		_move.endFrame = _seg.endFrame;
+
+		if (_seg.ease == "InSine")         _move.ease = AttackMoveEase::InSine;
+		else if (_seg.ease == "OutSine")   _move.ease = AttackMoveEase::OutSine;
+		else if (_seg.ease == "InOutSine") _move.ease = AttackMoveEase::InOutSine;
+		else if (_seg.ease == "OutBounce") _move.ease = AttackMoveEase::OutBounce;
+		else                               _move.ease = AttackMoveEase::Linear;
+
+		// Angle(度)だけ、正面から左右へずらす
+		_move.dir = (_seg.angle == 0.0f)
+			? _forward
+			: Math::Vector3::TransformNormal(_forward, Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(_seg.angle)));
+
+		m_attackMoves.push_back(_move);
 	}
-}
-
-void Player::HandleComboInput(int type, bool pressedLeft)
-{
-	// ---- 新規攻撃の開始 ----
-	if (!m_isAttack && !m_isSpecialAttack && !m_isHitSmall && !m_isFlurry)
-	{
-		if (m_attackCoolTime > 0) return;
-		if (type == Attack::skill && !m_skillCool.IsReady()) return;
-
-		m_attackType = type;
-		m_comboBranch = ComboBranch::None;
-		m_attackCnt = 0;
-
-		m_moveEase.add = 0.01f;
-		m_moveEase.mul = 1.04f;
-
-		UpdateAttackAnimation(GetComboJson());
-
-		if (type == Attack::skill) m_isSkillWaitEnd = true;
-		return;
-	}
-
-	// ---- コンボ継続 ----
-	// スキル(E)・乱撃(Q)は、それぞれ専用の呼び出し元から来るので type と一致するはず。
-	// 光/重の場合、継続中はボタンの左右(pressedLeft)だけで判定し、typeは見ない。
-	if (type == Attack::skill && m_attackType != Attack::skill) return;
-	// (light/heavy同士の継続は、type比較をせず下へ進む)
-
-	if (!m_spAttack) return;
-	if (m_isAttackNext) return;
-
-	// 攻撃時間が一定になるまで次のコンボを受けつけない
-	if (!CanAcceptNextInput()) return;
-
-	if (m_comboBranch == ComboBranch::None)
-	{
-		m_comboBranch = (m_attackType == Attack::skill) ? ComboBranch::Branch1
-			: (pressedLeft ? ComboBranch::Branch1 : ComboBranch::Branch2);
-	}
-	else if (m_attackType != Attack::skill)
-	{
-		bool isCorrectKey =
-			(m_comboBranch == ComboBranch::Branch1 && pressedLeft) ||
-			(m_comboBranch == ComboBranch::Branch2 && !pressedLeft);
-
-		if (!isCorrectKey) return;
-	}
-
-	const nlohmann::json& comboJson = GetComboJson();
-	if (m_attackCnt + 1 >= (int)comboJson["Path"].size()) return;
-
-	++m_attackCnt;
-	m_isAttackNext = true;
-}
-
-void Player::HandleFlurryInput()
-{
-	// ---- 1回目のQ：浮かせ(HeavyAttackCombo11)を再生する ----
-	if (!m_isFlurry)
-	{
-		if (m_isAttack || m_isSpecialAttack || m_isHitSmall) return;
-		if (m_attackCoolTime > 0) return;
-		if (!m_flurryCool.IsReady()) return;
-
-		m_attackType = Attack::heavy;
-		m_comboBranch = ComboBranch::Branch2;
-		m_attackCnt = 0;
-		m_isFlurry = true;
-		m_isFinisher = false;
-		m_flurryCnt = 0;
-
-		m_moveEase.add = 0.01f;
-		m_moveEase.mul = 1.04f;
-
-		UpdateAttackAnimation(m_atkJson["Heavy"]["Branch2"]);   // index0 = HeavyAttackCombo11
-		m_spAttack->SetType(Attack::launch);
-
-		// 浮かせ攻撃から乱撃へ移るフレーム(Flurryノードで管理)。未設定なら-1(アニメ終了待ち)
-		const nlohmann::json& flurryJson = m_atkJson["Flurry"];
-		m_cancelableFrame = flurryJson.contains("LaunchTransitionFrame")
-			? (float)flurryJson["LaunchTransitionFrame"] : -1.0f;
-
-		m_isFlurryWaitEnd = true;
-		return;
-	}
-
-	// ---- 2回目以降のQ：乱撃(FlurryAttack)の再生を予約する ----
-	if (m_flurryCnt >= m_FlurryCntMax) return;
-	if (!m_spAttack) return;
-	if (m_isAttackNext) return;
-
-	// 攻撃時間が一定になるまで次のコンボを受けつけない
-	if (!CanAcceptNextInput()) return;
-
-	m_isAttackNext = true;
-}
-
-void Player::UpdateFlurryAnimation()
-{
-	const nlohmann::json& flurryJson = m_atkJson["Flurry"];
-
-	m_attackElapsedFrame = 0.0f;
-	m_attackMoveDistance = 0.0f;
-
-	// 乱撃から次の乱撃へ移るフレーム。未設定なら-1(アニメ終了待ち)
-	m_cancelableFrame = flurryJson.contains("TransitionFrame")
-		? (float)flurryJson["TransitionFrame"] : -1.0f;
-
-	m_spAttack = std::make_shared<Attack>();
-	m_spAttack->Init();
-	m_spAttack->SetType(Attack::flurry);
-	m_spAttack->SetPlayerPos(m_pos);
-	m_spAttack->SetMatrix(m_mWorld, m_angle);
-	m_spAttack->SetAttackCnt(m_flurryCnt, m_FlurryCntMax, flurryJson["Damage"]);
-	m_spAttack->SetEnableCnt(flurryJson["EnableCnt"]);
-	m_spAttack->SetSEStartFrame(flurryJson["AttackSEName"], flurryJson["SEStartFrame"], flurryJson["AttackSENum"]);
-	m_spAttack->SetAttackPath(flurryJson["Path"]);
-
-	// 複数ヒット区間を設定する(4区間)
-	std::vector<Attack::HitWindow> windows;
-	for (auto& w : flurryJson["HitWindows"])
-	{
-		Attack::HitWindow hw;
-		hw.startFrame = w["HitStartFrame"];
-		hw.hitFrame = w["HitFrame"];
-		hw.seFrame = w.contains("SEFrame") ? (float)w["SEFrame"] : -1.0f;
-		hw.seName = w.contains("SEName") ? w["SEName"].get<std::string>() : "";
-		windows.push_back(hw);
-	}
-	m_spAttack->SetHitWindows(windows);
-
-	// 斬撃エフェクト(任意)：JSONに"SlashEffect"があれば設定する
-	if (flurryJson.contains("SlashEffect"))
-	{
-		const nlohmann::json& slashJson = flurryJson["SlashEffect"];
-
-		Attack::SlashEffectParam _slash;
-		_slash.name = slashJson.value("Name", std::string(""));
-		_slash.countMin = slashJson.value("CountMin", 2);
-		_slash.countMax = slashJson.value("CountMax", 3);
-		_slash.radiusMin = slashJson.value("RadiusMin", 1.2f);
-		_slash.radiusMax = slashJson.value("RadiusMax", 2.4f);
-		_slash.heightMin = slashJson.value("HeightMin", 0.4f);
-		_slash.heightMax = slashJson.value("HeightMax", 2.0f);
-		m_spAttack->SetSlashEffect(_slash);
-	}
-
-	Math::Vector3 boxSize =
-	{
-		flurryJson["BoxSize"]["X"],
-		flurryJson["BoxSize"]["Y"],
-		flurryJson["BoxSize"]["Z"]
-	};
-	m_spAttack->SetBoxSize(boxSize);
-
-	if (!m_wpSword.expired())
-	{
-		m_spAttack->SetSword(m_wpSword.lock());
-		m_spAttack->SetSwordPos(m_wpSword.lock()->GetTipPos());
-	}
-
-	if (!m_wpCamera.expired())
-	{
-		m_spAttack->SetCamera(m_wpCamera.lock());
-	}
-
-	m_attackCoolTime = m_AttackCoolTimeMax;
-
-	m_isMove = true;
-	m_isAttack = true;
-	m_moveStartSpeed = 0.0f;
-
-	m_animSpeed = flurryJson.contains("AnimSpeed") ? (float)flurryJson["AnimSpeed"] : kDefaultAnimSpeed;
-
-	// 毎回アニメーションを最初から再生する
-	float blendTime = flurryJson.contains("BlendTime") ? (float)flurryJson["BlendTime"] : kDefaultBlendTime;
-	PlayAnimation(flurryJson["Path"], false, blendTime, 0, 0, true);
-}
-
-void Player::LoadAttackMove(const nlohmann::json& _attackJson)
-{
-	// 段が変わるたびに初期化する
-	m_attackElapsedFrame = 0.0f;
-	m_attackMovePrevEased = 0.0f;
-	m_attackMoveDistance = 0.0f;
-
-	// 移動設定が無い、または段数が足りない場合は移動しない
-	if (!_attackJson.contains("MoveDistance")) return;
-	if (m_attackCnt >= (int)_attackJson["MoveDistance"].size()) return;
-
-	m_attackMoveDistance = _attackJson["MoveDistance"][m_attackCnt];
-	m_attackMoveStartFrame = _attackJson["MoveStartFrame"][m_attackCnt];
-	m_attackMoveEndFrame = _attackJson["MoveEndFrame"][m_attackCnt];
-
-	const std::string easeName = _attackJson["MoveEase"][m_attackCnt];
-	if (easeName == "InSine")    m_attackMoveEase = AttackMoveEase::InSine;
-	else if (easeName == "OutSine")   m_attackMoveEase = AttackMoveEase::OutSine;
-	else if (easeName == "InOutSine") m_attackMoveEase = AttackMoveEase::InOutSine;
-	else if (easeName == "OutBounce") m_attackMoveEase = AttackMoveEase::OutBounce;
-	else                              m_attackMoveEase = AttackMoveEase::Linear;
-
-	// 方向はその段の開始時点の向きで固定する
-	m_attackMoveDir = m_mWorld.Forward();
-	m_attackMoveDir.y = 0.0f;
-	m_attackMoveDir.Normalize();
 }
 
 void Player::UpdateAttackMove()
 {
 	if (!m_isAttack) return;
 
-	m_attackElapsedFrame += Application::Instance().GetDeltaTime() * 60;
+	// 経過フレームはコンボ側が数えている
+	const float _elapsed = m_combo.GetElapsedFrame();
 
-	if (m_attackMoveDistance == 0.0f) return;
-
-	// 開始〜終了フレームの間の進行度(0〜1)
-	float progress;
-	if (m_attackMoveEndFrame <= m_attackMoveStartFrame)
+	for (ActiveMove& _move : m_attackMoves)
 	{
-		progress = (m_attackElapsedFrame >= m_attackMoveEndFrame) ? 1.0f : 0.0f;
+		// 開始〜終了フレームの間の進行度(0〜1)
+		float _progress;
+		if (_move.endFrame <= _move.startFrame)
+		{
+			_progress = (_elapsed >= _move.endFrame) ? 1.0f : 0.0f;
+		}
+		else
+		{
+			_progress = (_elapsed - _move.startFrame) / (_move.endFrame - _move.startFrame);
+		}
+		_progress = std::clamp(_progress, 0.0f, 1.0f);
+
+		float _eased = _progress;
+		switch (_move.ease)
+		{
+		case AttackMoveEase::InSine:    _eased = KdEase::InSine(_progress);    break;
+		case AttackMoveEase::OutSine:   _eased = KdEase::OutSine(_progress);   break;
+		case AttackMoveEase::InOutSine: _eased = KdEase::InOutSine(_progress); break;
+		case AttackMoveEase::OutBounce: _eased = KdEase::OutBounce(_progress); break;
+		default: break;
+		}
+
+		// 差分だけ動かす(壁に押し戻された位置から続きを動けるよう、絶対座標は上書きしない)
+		m_pos += _move.dir * _move.distance * (_eased - _move.prevEased);
+		_move.prevEased = _eased;
+	}
+}
+
+void Player::StartCameraFix(const CameraFixData& _data)
+{
+	// すでに固定中(戻っている途中も含む)なら、そのまま使う
+	if (m_isCameraFix) return;
+
+	auto _spCamera = m_wpCamera.lock();
+	if (!_spCamera) return;
+
+	// 開始: 今のカメラ位置と向き
+	CameraMovie::WorldPose _from;
+	_from.pos = _spCamera->GetPos();
+	_from.lookAt = _from.pos + _spCamera->GetMatrix().Backward() * 10.0f;
+	_from.degAng = _spCamera->GetDegAng();
+
+	m_cameraDegAng = _from.degAng;
+	m_cameraLookHeight = _data.lookHeight;
+	m_isCameraLookFixed = _data.isLookAt || _data.isKeepLook;
+
+	// 固定する位置(ワールド座標、またはプレイヤー基準の相対)
+	CameraMovie::WorldPose _to;
+	_to.degAng = _from.degAng;
+
+	switch (_data.space)
+	{
+	case CameraFixData::Space::Player:
+	{
+		Math::Vector3 _forward = m_mWorld.Forward();
+		_forward.y = 0.0f;
+		_forward.Normalize();
+
+		_to.pos = m_pos + m_mWorld.Right() * _data.pos.x + Math::Vector3::Up * _data.pos.y + _forward * _data.pos.z;
+		break;
+	}
+	case CameraFixData::Space::Camera:
+		// 今のカメラ位置から、指定した量だけ動かす
+		_to.pos = _from.pos + _data.pos;
+		break;
+	default:
+		_to.pos = _data.pos;
+		break;
+	}
+
+	if (_data.isLookAt)
+	{
+		_to.lookAt = _data.lookAt;
+	}
+	else if (_data.isKeepLook)
+	{
+		// 向きは変えず、位置だけ平行に動かす(Pitch があれば、その分だけ下を向く)
+		Math::Vector3 _dir = _from.lookAt - _from.pos;
+		const float _length = _dir.Length();
+		_dir.Normalize();
+
+		// 今の上下の角度から、Pitch(度)だけ下げる
+		const float _newPitch = asinf(std::clamp(_dir.y, -1.0f, 1.0f)) - DirectX::XMConvertToRadians(_data.pitch);
+
+		Math::Vector3 _horizontal(_dir.x, 0.0f, _dir.z);
+		if (_horizontal.LengthSquared() > 0.0f) _horizontal.Normalize();
+
+		_dir = _horizontal * cosf(_newPitch) + Math::Vector3::Up * sinf(_newPitch);
+
+		_to.lookAt = _to.pos + _dir * _length;
 	}
 	else
 	{
-		progress = (m_attackElapsedFrame - m_attackMoveStartFrame) /
-			(m_attackMoveEndFrame - m_attackMoveStartFrame);
-	}
-	progress = std::clamp(progress, 0.0f, 1.0f);
-
-	float eased = progress;
-	switch (m_attackMoveEase)
-	{
-	case AttackMoveEase::InSine:    eased = KdEase::InSine(progress);    break;
-	case AttackMoveEase::OutSine:   eased = KdEase::OutSine(progress);   break;
-	case AttackMoveEase::InOutSine: eased = KdEase::InOutSine(progress); break;
-	case AttackMoveEase::OutBounce: eased = KdEase::OutBounce(progress); break;
-	default: break;
+		_to.lookAt = m_pos + Math::Vector3(0.0f, _data.lookHeight, 0.0f);
 	}
 
-	// 差分だけ動かす(壁に押し戻された位置から続きを動けるよう、絶対座標は上書きしない)
-	m_pos += m_attackMoveDir * m_attackMoveDistance * (eased - m_attackMovePrevEased);
-	m_attackMovePrevEased = eased;
+	// 止まっている時間は、技が終わるまで(ReleaseCameraFix で戻りへ移る)
+	constexpr float kHoldForever = 1.0e9f;
+	m_cameraMovie.StartWorld(_from, _to, _data.goTime, kHoldForever, _data.backTime);
+
+	_spCamera->SetRotateByMouse(false);
+	_spCamera->SetMovieWorld(_from.pos, _from.lookAt, m_cameraDegAng);
+
+	m_isCameraFix = true;
 }
 
-void Player::StartFinisher()
+void Player::UpdateCameraFix()
 {
-	m_isFinisher = true;
-	m_attackCnt = 0;   // Finisherノードは1要素の配列なので、index 0を使う
+	if (!m_isCameraFix) return;
 
-	UpdateAttackAnimation(m_atkJson["Finisher"]);
-	m_spAttack->SetType(Attack::finish);   // 敵が〆の攻撃だと判別できるようにする
+	auto _spCamera = m_wpCamera.lock();
+	if (!_spCamera)
+	{
+		m_isCameraFix = false;
+		return;
+	}
+
+	if (m_cameraMovie.IsGoing())
+	{
+		// 行き・止まっている間: プレイヤーを見続ける
+		if (!m_isCameraLookFixed)
+		{
+			m_cameraMovie.SetTargetLookAt(m_pos + Math::Vector3(0.0f, m_cameraLookHeight, 0.0f));
+		}
+	}
+	else
+	{
+		// 戻っている間: 動いたプレイヤーの、通常のカメラ位置へ向かう
+		CameraMovie::WorldPose _return;
+		_spCamera->GetNormalPose(_return.pos, _return.lookAt);
+		_return.degAng = m_cameraDegAng;
+		m_cameraMovie.SetReturnPose(_return);
+	}
+
+	m_cameraMovie.UpdateWorld(Application::Instance().GetDeltaTime());
+
+	const CameraMovie::WorldPose& _pose = m_cameraMovie.GetWorldPose();
+	_spCamera->SetMovieWorld(_pose.pos, _pose.lookAt, m_cameraDegAng);
+
+	if (m_cameraMovie.IsFinished())
+	{
+		_spCamera->EndMovie();
+		_spCamera->SetRotateByMouse(true);
+		m_isCameraFix = false;
+	}
+}
+
+void Player::ReleaseCameraFix()
+{
+	if (!m_isCameraFix) return;
+
+	m_cameraMovie.BeginBack();
 }
 
 void Player::StartDefeat()
@@ -1302,16 +1093,12 @@ void Player::StartDefeat()
 
 	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
 	m_isAttack = false;
-	m_isAttackNext = false;
 	m_isSpecialAttack = false;
-	m_isFlurry = false;
-	m_isFinisher = false;
 	m_isHitSmall = false;
-	m_comboBranch = ComboBranch::None;
-	m_attackCnt = 0;
-	m_flurryCnt = 0;
+	m_combo.Reset();
+	ReleaseCameraFix();
 	m_spAttack = nullptr;
-	m_attackMoveDistance = 0.0f;   // 攻撃による移動も止める
+	m_attackMoves.clear();   // 攻撃による移動も止める
 
 	// 移動も止める
 	m_moveDir = Math::Vector3::Zero;
@@ -1332,22 +1119,4 @@ void Player::StartDefeat()
 
 	// 跪くまでのアニメーション
 	PlayAnimation("KnockDownStart", false, 3, 0, 0, true);
-}
-
-bool Player::CanAcceptNextInput() const
-{
-	float _enableCnt;
-
-	if (m_isFlurry && m_flurryCnt > 0)
-	{
-		// 乱撃2発目以降は Flurry ノード(単独の値)
-		_enableCnt = m_atkJson["Flurry"]["EnableCnt"];
-	}
-	else
-	{
-		// 通常コンボ・浮かせ攻撃は、現在の段の値(配列)
-		_enableCnt = GetComboJson()["EnableCnt"][m_attackCnt];
-	}
-
-	return m_attackElapsedFrame >= _enableCnt * kNextInputRatio;
 }

@@ -223,6 +223,9 @@
     <Filter Include="Src\Application\GameObject\Environment\TriggerBox">
       <UniqueIdentifier>{f3af3073-8274-4508-b28d-56c5a869a569}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Action\Combo">
+      <UniqueIdentifier>{3316038e-98f1-4961-9cd5-03bebc516c05}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -528,6 +531,12 @@
     <ClInclude Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.h">
       <Filter>Src\Application\GameObject\Environment\TriggerBox</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Action\Combo\ComboController.h">
+      <Filter>Src\Application\Action\Combo</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Action\Combo\ComboData.h">
+      <Filter>Src\Application\Action\Combo</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -793,6 +802,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.cpp">
       <Filter>Src\Application\GameObject\Environment\TriggerBox</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Combo\ComboController.cpp">
+      <Filter>Src\Application\Action\Combo</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Action\Combo\ComboData.cpp">
+      <Filter>Src\Application\Action\Combo</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

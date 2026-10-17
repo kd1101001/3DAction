@@ -4,8 +4,8 @@
 class TPSCamera : public CameraBase
 {
 public:
-	TPSCamera()							{}
-	~TPSCamera()			override	{}
+	TPSCamera() {}
+	~TPSCamera()			override {}
 
 	void Init()				override;
 	void Update()			override;
@@ -59,6 +59,10 @@ public:
 	// ムービー終了: 現在の角度のまま通常のTPSカメラへ戻す
 	void EndMovie();
 
+	// 通常のTPSカメラなら今どこにあるか(位置と注視点)を返す。ムービー中でも使える
+	// (ムービーを終えたあと、動いた対象の背後へ滑らかに戻るために使う)
+	void GetNormalPose(Math::Vector3& pos, Math::Vector3& lookAt);
+
 	// 通常時のカメラ姿勢(ムービーの終了位置に使う)
 	const Math::Vector3& GetDefaultLocalPos() const { return m_LocalPos; }
 	const Math::Vector3& GetDefaultDegAng()   const { return m_DefaultDegAng; }
@@ -76,7 +80,7 @@ private:
 	Math::Vector3 m_localOffset = {};
 
 	const Math::Vector3 m_rightUp = { 0.015f,0.015f,0.0f };
-	
+
 	bool  m_isShaking = false;
 	float m_shakeStrength = 1.0f;
 	float m_elapsedTime = 0.0f;

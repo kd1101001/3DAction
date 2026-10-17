@@ -36,7 +36,7 @@ void Attack::Update()
 	if (!m_isCustomRadius)
 	{
 		// 最後の攻撃の場合
-		if (m_attackCnt >= m_attackCntMax)
+		if (IsKnockdown())
 		{
 			m_radius = 2.5f;
 		}
@@ -355,7 +355,15 @@ void Attack::BoxCheck()
 	{
 		if (m_attackCnt != m_hitCntCache)
 		{
-			if (m_attackCnt >= m_attackCntMax)
+			if (m_isHitEffectSet)
+			{
+				// 技のデータで指定されたヒットストップ
+				if (m_hitEffect.hitStop > 0.0f)
+				{
+					Application::Instance().StartHitStop(m_hitEffect.hitStop);
+				}
+			}
+			else if (IsKnockdown())
 			{
 				Application::Instance().StartHitStop(0.15f);
 			}
@@ -371,7 +379,7 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
 	// 通常コンボ：m_attackCntで判定
 	// 乱撃：複数ヒット区間の、最後の区間にいるかどうかで判定
-	bool isLastStep = (m_attackCnt >= m_attackCntMax);
+	bool isLastStep = IsKnockdown();
 	bool isLastWindow = m_hitWindows.empty() ||
 		(m_lastWindowIndex == (int)m_hitWindows.size() - 1);
 
@@ -400,6 +408,31 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// 攻撃が当たったので、カメラを揺らす
 	// 最終段は大きく長め、通常段は控えめに
 	// ====================================================
+	if (m_isHitEffectSet)
+	{
+		// 技のデータで指定された演出
+		if (!m_wpCamera.expired() && m_hitEffect.shake > 0.0f)
+		{
+			m_wpCamera.lock()->TriggerShake(m_hitEffect.shake);
+		}
+		if (m_hitEffect.radialBlurDuration > 0.0f)
+		{
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(m_hitEffect.radialBlurDuration);
+		}
+		if (m_hitEffect.chromaticDuration > 0.0f)
+		{
+			if (m_hitEffect.chromaticStrength > 0.0f)
+			{
+				KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(m_hitEffect.chromaticDuration, m_hitEffect.chromaticStrength);
+			}
+			else
+			{
+				KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(m_hitEffect.chromaticDuration);
+			}
+		}
+		return;
+	}
+
 	if (!m_wpCamera.expired())
 	{
 		if (m_type == special || m_type == finish)

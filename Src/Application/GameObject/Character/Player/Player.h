@@ -3,6 +3,8 @@
 #include "../../../../Framework/GameObject/AnimationObject/AnimationObject.h"
 
 #include "../../../GameSystem/CoolTimer/CoolTimer.h"
+#include "../../../Action/Combo/ComboController.h"
+#include "../../Camera/CameraMovie/CameraMovie.h"
 
 class TPSCamera;
 class Attack;
@@ -11,8 +13,8 @@ class Sword;
 class Player : public AnimationObject
 {
 public:
-	Player(){}
-	~Player()							override{}
+	Player() {}
+	~Player()							override {}
 
 	void Init()							override;
 	void Update()						override;
@@ -49,7 +51,7 @@ public:
 	int GetAttackType()const;
 
 	// 攻撃の回数（コンボ数）
-	int GetAttackCnt()const { return m_attackCnt; }
+	int GetAttackCnt()const { return std::max(0, m_combo.GetStepCount() - 1); }
 
 	// 最後の攻撃か
 	bool GetLastCombo()const;
@@ -66,6 +68,15 @@ public:
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
+	// コンボデータ(技とつながり)のJSON。調整ウィンドウから直接編集する
+	nlohmann::json& WorkComboJson() { return m_comboJson; }
+
+	// m_comboJson の「技のパラメータ」だけをコンボデータへ反映する(コンボ中でも安全)
+	void ReloadComboAttacks();
+
+	// m_comboJson 全体(技とつながり)を読み直す。失敗したら今のデータを使い続ける
+	bool ReloadComboData();
+
 	// 現在の攻撃(段)のノックバック速度(敵がノックバックを始めるときに参照する)
 	float GetKnockBackSpeed() const;
 
@@ -75,8 +86,9 @@ public:
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
 
 	// クールタイム取得
-	float GetSkillCoolRatio()const { return m_skillCool.GetRatio(); }
-	float GetFlurryCoolRatio()const { return m_flurryCool.GetRatio(); }
+	// TODO: スキル(E)・乱撃(Q)のキーは廃止した。必殺技を実装するときに、必殺のクールタイムへ置き換える
+	float GetSkillCoolRatio()const { return 1.0f; }
+	float GetFlurryCoolRatio()const { return 1.0f; }
 
 	// コンボガイドUI用の情報
 	struct ComboGuideInfo
@@ -84,7 +96,7 @@ public:
 		bool isActive = false;     // ガイドを出すか
 		int  maxCnt = 0;         // コンボの段数(Pipの数)
 		int  doneCnt = 0;         // 入力済みの段数(Done にするPipの数)
-		int  nextKey[2] = { -1, -1 };  // 次に押せるキー。-1=なし 0=左クリック 1=右クリック 2=E
+		int  nextKey[2] = { -1, -1 };  // 次に押せるキー。-1=なし 0=弱 1=強 (旧: 2=E 3=Q は廃止)
 	};
 
 	ComboGuideInfo GetComboGuideInfo() const;
@@ -93,13 +105,19 @@ private:
 
 	void AttackControl();
 	void UpdateAttack();
-	void UpdateAttackAnimation(const nlohmann::json _attackJson);
+
+	// 入力(弱・強・必殺)を受けて、コンボを始める/先行入力を覚える
+	void HandleAttackInput(ComboInput _input);
+	// 技を1つ始める(Attackの生成とアニメーション再生)
+	void StartAttack(const AttackData& _data);
+	// コンボを終えてIdleへ戻る
+	void EndCombo();
 	void UpdateRotateDir();
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
 
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.7f;
-	
+
 	// 敵を押しているかどうか
 	bool m_isPushingEnemy = false;
 
@@ -170,8 +188,6 @@ private:
 
 	// 攻撃しているかどうか
 	bool m_isAttack = false;
-	// 次の攻撃をするかどうか
-	bool m_isAttackNext = false;
 
 	bool m_isSpecialAttack = false;
 
@@ -183,8 +199,8 @@ private:
 	nlohmann::json m_atkJson = {};
 	nlohmann::json m_json = {};
 
-	// キーフラグ
-	bool m_isKey = false;
+	// 攻撃ボタンが前のフレームで押されていたか(押した瞬間だけ反応させる)
+	bool m_isPrevAttackKey[(int)ComboInput::Count] = {};
 
 	// 重力
 	float m_gravity = 0.0f;
@@ -197,44 +213,38 @@ private:
 
 	bool m_isHitSmall = false;
 
-	// コンボの分岐(Branch1=左左左/右左左 側、Branch2=左右右/右右右 側)
-	enum class ComboBranch { None, Branch1, Branch2 };
-	ComboBranch m_comboBranch = ComboBranch::None;
-
-	// 攻撃の回数
-	int m_attackCnt = 0;
-	// 攻撃回数の最大値
-	int m_attackCntMax = 0;
-
-	// 乱撃関連
-	bool m_isFlurry = false;              // 浮かせ後、乱撃シーケンス中かどうか
-	int  m_flurryCnt = 0;                 // Qキーで乱撃アニメを再生した回数
-	static constexpr int m_FlurryCntMax = 3;   // 乱撃アニメの最大再生回数(浮かせ除く)
-
-	float m_cancelableFrame = -1.0f;   // 現在再生中の攻撃で、次へ切り替え可能になるフレーム
-
-	// 現在の攻撃タイプ・分岐に応じたJSONノードを取得する
-	const nlohmann::json& GetComboJson() const;
-
-	// 入力処理の分割(通常コンボ/乱撃)
-	void HandleComboInput(int type, bool pressedLeft);
-	void HandleFlurryInput();
-
-	// 乱撃(FlurryAttack)の再生
-	void UpdateFlurryAnimation();
+	// コンボのデータ(技とつながり)と、その進行
+	nlohmann::json                m_comboJson = {};
+	std::shared_ptr<ComboData>    m_spComboData = nullptr;
+	ComboController               m_combo;
 
 	// 攻撃ごとの移動(JSONで設定)
 	enum class AttackMoveEase { Linear, InSine, OutSine, InOutSine, OutBounce };
 
-	float          m_attackElapsedFrame = 0.0f;   // 現在の攻撃(段)が始まってからの経過フレーム
-	float          m_attackMoveDistance = 0.0f;   // 総移動量(0なら移動しない)
-	AttackMoveEase m_attackMoveEase = AttackMoveEase::Linear;
-	float          m_attackMoveStartFrame = 0.0f;
-	float          m_attackMoveEndFrame = 0.0f;
-	float          m_attackMovePrevEased = 0.0f;   // 前フレームまでのイージング値(差分移動用)
-	Math::Vector3  m_attackMoveDir = {};     // 移動方向(段の開始時に固定)
+	// 今の技の移動(区間ごと)。技が始まるたびに作り直す
+	struct ActiveMove
+	{
+		AttackMoveEase ease = AttackMoveEase::Linear;
+		float          distance = 0.0f;
+		float          startFrame = 0.0f;
+		float          endFrame = 0.0f;
+		float          prevEased = 0.0f;   // 前フレームまでのイージング値(差分移動用)
+		Math::Vector3  dir = {};           // 移動方向(技の開始時に固定)
+	};
+	std::vector<ActiveMove> m_attackMoves;
 
-	void LoadAttackMove(const nlohmann::json& _attackJson);   // 段の開始時に呼ぶ
+	// 技の間だけカメラを固定する(ComboData.json の "Camera")
+	void StartCameraFix(const CameraFixData& _data);
+	void UpdateCameraFix();
+	void ReleaseCameraFix();   // 技が終わったら、カメラを通常の位置へ戻し始める
+
+	CameraMovie    m_cameraMovie = {};
+	bool           m_isCameraFix = false;       // カメラを固定している(戻っている間も含む)
+	bool           m_isCameraLookFixed = false; // 注視点がワールド座標で指定されているか
+	float          m_cameraLookHeight = 1.0f;
+	Math::Vector3  m_cameraDegAng = {};         // 開始時のカメラ角度(ムービー中は変えない)
+
+	void LoadAttackMove(const AttackData& _data);   // 段の開始時に呼ぶ
 	void UpdateAttackMove();
 
 	// ブレンドタイムの既定値(JSONに設定が無い場合に使う)
@@ -245,26 +255,10 @@ private:
 	// JSONに設定が無い場合のノックバック速度
 	static constexpr float kDefaultKnockBackSpeed = 0.2f;
 
-	bool m_isFinisher = false;     // 〆の攻撃を再生中か
-	void StartFinisher();
-
 	void StartDefeat();
 
 	bool  m_isDefeated = false;   // HPが0になり、敗北の演出中
 	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
 	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
 	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
-
-	// スキル(E)・乱撃(Q)のクールタイム(秒)
-	CoolTimer m_skillCool;
-	CoolTimer m_flurryCool;
-	static constexpr float kSkillCoolTime = 8.0f;
-	static constexpr float kFlurryCoolTime = 15.0f;
-	// スキル・乱撃を使ったあと、攻撃が終わるのを待っているか
-	bool m_isSkillWaitEnd = false;
-	bool m_isFlurryWaitEnd = false;
-
-	bool CanAcceptNextInput() const;   // 次の攻撃入力を受け付けてよいか
-
-	static constexpr float kNextInputRatio = 0.4f;   // EnableCntのこの割合を過ぎたら受け付ける
 };
