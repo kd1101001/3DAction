@@ -92,6 +92,17 @@ void CameraMovie::UpdateWorld(float deltaTime)
 	}
 }
 
+void CameraMovie::BeginBack()
+{
+	if (!m_isPlaying) return;
+	if (m_wayType == WayType::eBack) return;
+
+	// 今いる場所から、from へ戻る
+	m_toWorld = m_nowWorld;
+	m_elapsed = 0.0f;
+	m_wayType = WayType::eBack;
+}
+
 void CameraMovie::Update(float deltaTime)
 {
 	if (!m_isPlaying) return;

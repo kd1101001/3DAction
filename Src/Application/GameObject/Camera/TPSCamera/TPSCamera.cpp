@@ -59,7 +59,7 @@ void TPSCamera::PostUpdate()
 	}
 
 	// カメラの回転
-	if(m_isMovie)
+	if (m_isMovie)
 	{
 		// ムービー中は指定された姿勢をそのまま使う
 		m_localOffset = Math::Vector3::Zero;
@@ -180,8 +180,8 @@ void TPSCamera::PreDraw()
 void TPSCamera::TriggerShake(const float strength)
 {
 	m_shakeStrength = strength;
-	m_elapsedTime	= 0.0f;
-	m_isShaking		= true;
+	m_elapsedTime = 0.0f;
+	m_isShaking = true;
 }
 
 void TPSCamera::EndMovie()
@@ -194,6 +194,21 @@ void TPSCamera::EndMovie()
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 }
 
+void TPSCamera::GetNormalPose(Math::Vector3& pos, Math::Vector3& lookAt)
+{
+	// PostUpdate の通常時と同じ計算(ローカル座標 → 回転 → ターゲット位置)
+	Math::Matrix _targetMat = Math::Matrix::Identity;
+	if (const std::shared_ptr<const KdGameObject> _spTarget = m_wpTarget.lock())
+	{
+		_targetMat = Math::Matrix::CreateTranslation(_spTarget->GetPos());
+	}
+
+	const Math::Matrix _world = Math::Matrix::CreateTranslation(m_LocalPos) * GetRotationMatrix() * _targetMat;
+
+	pos = _world.Translation();
+	lookAt = pos + _world.Backward() * 10.0f;
+}
+
 void TPSCamera::ScreenShake()
 {
 	if (!m_isShaking) return;
@@ -201,7 +216,7 @@ void TPSCamera::ScreenShake()
 	// duration: 揺れの持続時間
 	// frequency: 揺れの速さ（1秒あたりの振動回数の目安）
 	// amplitude: 揺れの最大振幅
-	float duration  = 0.8f;
+	float duration = 0.8f;
 	float frequency = 45.0f;
 	float amplitude = 6.0f;
 

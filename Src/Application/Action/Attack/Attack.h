@@ -27,6 +27,16 @@ public:
 		std::string seName = "";   // この区間で鳴らすSE(空なら、Attackに設定されたSE名を使う)
 	};
 
+	// 攻撃が当たったときの演出(技ごとに設定する。ComboData.json の "Hit")
+	struct HitEffectParam
+	{
+		float shake = 0.0f;					// カメラの揺れの強さ(0なら揺らさない)
+		float radialBlurDuration = 0.0f;	// ラジアルブラーの持続フレーム(0なら出さない)
+		float chromaticDuration = 0.0f;		// 色収差の持続フレーム(0なら出さない)
+		float chromaticStrength = 0.0f;		// 色収差の強さ(0なら既定の強さ)
+		float hitStop = 0.0f;				// ヒットストップの秒数(0なら止めない)
+	};
+
 	// 斬撃エフェクトの設定(乱撃の各ヒット区間の開始に合わせて、プレイヤーの周りに出す)
 	struct SlashEffectParam
 	{
@@ -98,6 +108,19 @@ public:
 		m_isHitStop = false;
 	}
 
+	// 吹き飛ばす攻撃(最終段)かを直接指定する(コンボデータ用)
+	// 指定しない場合は従来どおり m_attackCnt >= m_attackCntMax で判断する(ボスなど)
+	void SetKnockdown(bool _isKnockdown)
+	{
+		m_isKnockdown = _isKnockdown;
+		m_isKnockdownSet = true;
+	}
+
+	bool IsKnockdown() const
+	{
+		return m_isKnockdownSet ? m_isKnockdown : (m_attackCnt >= m_attackCntMax);
+	}
+
 	void SetBoxSize(const Math::Vector3& boxSize)
 	{
 		m_boxSize = boxSize;
@@ -133,6 +156,13 @@ public:
 	}
 
 	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
+
+	// ヒット演出を技のデータで指定する(呼ばなければ、従来どおり種類と最終段で決める。ボスなど)
+	void SetHitEffect(const HitEffectParam& param)
+	{
+		m_hitEffect = param;
+		m_isHitEffectSet = true;
+	}
 
 	void SetAttackPath(const std::string& path)
 	{
@@ -242,6 +272,12 @@ private:
 	int m_attackCnt = 0;
 	// 攻撃の回数（コンボ最大数）
 	int m_attackCntMax = 0;
+	// 吹き飛ばす攻撃か(SetKnockdownで指定されたときだけ使う)
+	bool m_isKnockdown = false;
+	bool m_isKnockdownSet = false;
+	// ヒット演出(SetHitEffectで指定されたときだけ使う)
+	HitEffectParam m_hitEffect;
+	bool m_isHitEffectSet = false;
 
 	// 攻撃有効時間
 	float m_enableCnt = 0;

@@ -33,6 +33,15 @@ public:
 	// from → to へ goTime 秒で直線移動 → holdTime 秒停止 → backTime 秒で from へ戻る
 	void StartWorld(const WorldPose& from, const WorldPose& to, float goTime, float holdTime, float backTime);
 	void UpdateWorld(float deltaTime);
+
+	// 今の姿勢から、すぐに「戻り」へ移る(止まっている間でも、行きの途中でもよい)
+	void BeginBack();
+
+	// 戻り先の姿勢を更新する(戻っている間に、動く対象へ追従させる用)
+	void SetReturnPose(const WorldPose& pose) { m_fromWorld = pose; }
+
+	// 行き先の注視点を更新する(止まっている間に、動く対象を見続ける用)
+	void SetTargetLookAt(const Math::Vector3& lookAt) { m_toWorld.lookAt = lookAt; }
 	const WorldPose& GetWorldPose() const { return m_nowWorld; }
 
 	// deltaTime: 秒
@@ -70,4 +79,4 @@ private:
 
 	bool m_isPlaying = false;
 	bool m_isFinished = false;
-};
+};

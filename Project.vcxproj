@@ -279,6 +279,8 @@
     <ClInclude Include="..\Library\tinygltf\stb_image_write.h" />
     <ClInclude Include="..\Library\tinygltf\tiny_gltf.h" />
     <ClInclude Include="Src\Application\Action\Attack\Attack.h" />
+    <ClInclude Include="Src\Application\Action\Combo\ComboController.h" />
+    <ClInclude Include="Src\Application\Action\Combo\ComboData.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h" />
@@ -375,6 +377,8 @@
     <ClCompile Include="..\Library\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\Library\imgui\imgui_widgets.cpp" />
     <ClCompile Include="Src\Application\Action\Attack\Attack.cpp" />
+    <ClCompile Include="Src\Application\Action\Combo\ComboController.cpp" />
+    <ClCompile Include="Src\Application\Action\Combo\ComboData.cpp" />
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\HeavyKnockBack\HeavyKnockBack.cpp" />
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.cpp" />
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.cpp" />
