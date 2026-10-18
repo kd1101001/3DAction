@@ -6,8 +6,6 @@
 
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
-#include "../Combo/ComboUI.h"
-
 #include "AssetManager.h"
 
 #include "../../../main.h"
@@ -52,9 +50,6 @@ void GameUI::Init()
 	}
 
 	m_wpBossNameTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("BossNameTex"));
-
-	m_spCombo = std::make_shared<ComboUI>();
-	m_spCombo->Init();
 
 	m_isCreateBossUI = false;
 }
@@ -106,11 +101,6 @@ void GameUI::Update()
 	{
 		m_spGameFont->SetKnockOutNum(m_knockOutNum);
 		m_spGameFont->Update();
-	}
-
-	if (m_spCombo)
-	{
-		m_spCombo->Update();
 	}
 
 	// レターボックスのアルファ値
@@ -194,11 +184,6 @@ void GameUI::DrawSprite()
 		{
 			m_spGameFont->DrawSprite();
 		}
-
-		if (m_spCombo)
-		{
-			m_spCombo->DrawSprite();
-		}
 	}
 
 	if (m_isBossMovie)
@@ -234,21 +219,6 @@ void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 	if (!enemyManager) return;
 
 	m_wpEnemyManager = enemyManager;
-}
-
-void GameUI::SetSkillCoolRatio(float ratio)
-{
-	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eSkill, ratio);
-}
-
-void GameUI::SetFlurryCoolRatio(float ratio)
-{
-	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eFlurry, ratio);
-}
-
-void GameUI::SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1)
-{
-	if (m_spCombo) m_spCombo->SetComboGuide(isActive, maxCnt, doneCnt, nextKey0, nextKey1);
 }
 
 void GameUI::SetHitDamageEffect(bool isHitDamage)

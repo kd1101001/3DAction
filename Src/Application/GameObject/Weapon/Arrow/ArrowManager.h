@@ -71,9 +71,9 @@ private:
 	// 矢を発射する初期位置
 	static constexpr Math::Vector3 kArrowInitPos[kInitPosNum]
 	{
-		{54,14,40},
-		{54,14,28},
-		{54,14,16}
+		{51,12,43},
+		{51,12,32},
+		{51,12,21}
 	};
 
 	// 発射グループ1つ分の管理情報

@@ -55,6 +55,7 @@ private:
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
+	std::weak_ptr<KdSoundInstance>	m_wpResultBGM = {};
 
 	CameraMovie m_cameraMovie = {};
 
@@ -68,4 +69,7 @@ private:
 	bool m_isMenu = false;			// メニュー状態か
 	bool m_isStarting = false;		// 開始ボタン押下後、左クリックが離されるのを待っているか
 	bool m_isSkipMenu = false;
+
+	// リザルト表示時にプレイヤーを止める処理を済ませたか
+	bool m_isResultStopped = false;
 };

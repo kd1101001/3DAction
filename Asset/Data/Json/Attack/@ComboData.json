@@ -575,7 +575,7 @@
 			"AnimSpeed": 1,
 			"EnableCnt": 35,
 			"InputStart": 14,
-			"CancelableFrame": 35,
+			"CancelableFrame": 15,
 			"WaitHitEnd": true,
 			"HitStartFrame": 30,
 			"HitFrame": 5,
@@ -615,9 +615,9 @@
 			"StartFrame": 0,
 			"BlendTime": 3,
 			"AnimSpeed": 1,
-			"EnableCnt": 30,
+			"EnableCnt": 45,
 			"InputStart": 12,
-			"CancelableFrame": 30,
+			"CancelableFrame": 20,
 			"WaitHitEnd": true,
 			"HitStartFrame": 20,
 			"HitFrame": 3,
@@ -712,7 +712,7 @@
 				"ChromaticAberration": {
 					"Duration": 20
 				},
-				"HitStop": 0.15
+				"HitStop": 0.02
 			},
 			"Move": {
 				"Distance": 10,
@@ -770,7 +770,7 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 65,
+			"EnableCnt": 70,
 			"InputStart": 34,
 			"CancelableFrame": 0,
 			"WaitHitEnd": true,

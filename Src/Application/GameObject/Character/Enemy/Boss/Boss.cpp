@@ -531,7 +531,7 @@ void Boss::AttackAction()
 				m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
 				m_spAttack->SetHitStartFrame(12);
 				m_spAttack->SetHitFrame(3.0f);
-				m_spAttack->SetAttackCnt(0, 0, 7);
+				m_spAttack->SetAttackCnt(0, 0, 4);
 				m_spAttack->SetEnableCnt(40);
 			}
 
@@ -555,8 +555,8 @@ void Boss::AttackAction()
 
 		if (m_upAnimator->GetTime() < 20)
 		{
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(40);
-			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(40);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(20);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(25);
 		}
 	}
 
@@ -568,16 +568,7 @@ void Boss::AttackAction()
 		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
 	}
 
-	if (m_spAttack)
-	{
-		m_spAttack->Update();
-		m_spAttack->PostUpdate();
-
-		if (m_spAttack->IsExpired())
-		{
-			m_spAttack = nullptr;
-		}
-	}
+	UpdateAttackHit();
 }
 
 void Boss::ForwardAttack()
@@ -693,8 +684,8 @@ void Boss::ForwardAttack()
 		// 速度を積み上げるのではなく、進行割合から絶対位置を直接計算する
 		m_pos = m_dashStartPos + dir * m_dashDistance * progress;
 
-		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(60);
-		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(60);
+		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(30);
+		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(45);
 	}
 	else
 	{
@@ -779,8 +770,8 @@ void Boss::RotationAttack()
 		}
 		if (m_upAnimator->GetTime() < 40)
 		{
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(50);
-			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(50);
+			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(35);
+			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(45);
 		}
 	}
 

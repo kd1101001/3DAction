@@ -144,10 +144,14 @@ void EnemyManager::DrawLitInstanced()
 	{
 		InstanceBatch& _batch = _pair.second;
 
+		const Math::Vector3 _rimColor = _batch.m_isBoss
+			? Math::Vector3(0.7f, 0.2f, 1.0f)	// ボス: 紫
+			: Math::Vector3(1.0f, 0.0f, 0.0f);	// 雑魚: 赤
+
 		// リムライトの有効化
 		KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
 		// リムライトの設定
-		KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(1.0f, 0.0f, 0.0f), 2.0f, 0.4f);
+		KdShaderManager::Instance().m_StandardShader.SetRimLight(_rimColor, 2.0f, 0.4f);
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
 			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
@@ -252,8 +256,6 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 {
 	constexpr int SquadSize = 7;
 	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
-
-	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
 	int indexInSquad = 0;
 
 	int remaining = data.spawnNum;
@@ -291,17 +293,6 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 			if (!m_wpPlayer.expired())
 			{
 				spEvilSpirit->SetTarget(m_wpPlayer.lock());
-			}
-
-			if (indexInSquad == 0)
-			{
-				spCurrentLeader = spEvilSpirit;
-				spEvilSpirit->SetIsLeader(true);
-			}
-			else
-			{
-				spEvilSpirit->SetIsLeader(false);
-				spEvilSpirit->SetLeader(spCurrentLeader);
 			}
 
 			indexInSquad = (indexInSquad + 1) % SquadSize;
@@ -402,6 +393,7 @@ void EnemyManager::BuildInstanceBatches()
 		_batch.m_spMeshData = _spMeshData;
 		_batch.m_models.push_back(_spModelWork);
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
+		_batch.m_isBoss = (_enemy == m_spBoss);
 	}
 }
 

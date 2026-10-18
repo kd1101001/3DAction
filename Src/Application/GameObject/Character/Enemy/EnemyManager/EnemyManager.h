@@ -132,6 +132,7 @@ private:
 		std::shared_ptr<KdModelData>				m_spMeshData;	// 描画に使うモデルデータ(LOD)
 		std::vector<std::shared_ptr<KdModelWork>>	m_models;		// ポーズを持つ、敵のモデルワーク
 		std::vector<Math::Matrix>					m_worlds;		// 敵のワールド行列
+		bool										m_isBoss;		// ボスのバッチか 
 	};
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
 

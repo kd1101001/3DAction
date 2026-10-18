@@ -171,7 +171,7 @@ void GameScene::Event()
 
 		if (m_spEnemyManager->IsBossKnockDwon() && m_spPlayer)
 		{
-			m_spPlayer->PlayIdle();
+			m_spPlayer->SetAttackLock(true);
 		}
 	}
 
@@ -190,12 +190,7 @@ void GameScene::Event()
 		if (m_spPlayer)
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
-			m_spGameUI->SetSkillCoolRatio(m_spPlayer->GetSkillCoolRatio());
-			m_spGameUI->SetFlurryCoolRatio(m_spPlayer->GetFlurryCoolRatio());
 			m_spGameUI->SetHitDamageEffect(m_spPlayer->IsHitFlg());
-
-			const auto _guide = m_spPlayer->GetComboGuideInfo();
-			m_spGameUI->SetComboGuide(_guide.isActive, _guide.maxCnt, _guide.doneCnt, _guide.nextKey[0], _guide.nextKey[1]);
 		}
 	}
 
@@ -249,6 +244,7 @@ void GameScene::EnterMenu()
 
 	KdAudioManager::Instance().StopAllSound();
 	m_wpTitleBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
+	if (auto bgm = m_wpTitleBGM.lock()) { bgm->SetVolume(0.3f); }
 
 	m_spTitleUI = std::make_shared<TitleUI>();
 	m_spTitleUI->Init();
@@ -319,6 +315,7 @@ void GameScene::PlayGameBGM()
 		titleBGM->Stop();
 	}
 	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
+	if (auto bgm = m_wpGameBGM.lock()) { bgm->SetVolume(0.3f); }
 }
 
 void GameScene::StartBossMovie()
@@ -352,13 +349,14 @@ void GameScene::StartBossMovie()
 
 	if (m_spPlayer)
 	{
-		m_spPlayer->PlayIdle();
+		m_spPlayer->StopForEvent();
 	}
 
 	if (!m_wpGameBGM.expired())
 	{
 		m_wpGameBGM.lock()->Stop();
-		KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.3f); }
 	}
 }
 

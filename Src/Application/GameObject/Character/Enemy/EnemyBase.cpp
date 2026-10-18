@@ -529,7 +529,7 @@ void EnemyBase::StartForcedKnockDown()
 	SetHitType(KdCollider::Type::TypeNone);
 
 	m_animSpeed = 1.0f;
-	PlayAnimation("KnockDown", false, 5);
+	PlayAnimation("KnockDown", true, 7);
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
@@ -691,11 +691,8 @@ void EnemyBase::UpdateMeshLod(float distSqFromPlayer)
 
 void EnemyBase::UpdateForcedKnockDown()
 {
-	// アニメーションが終わるまで再生し、終わったらその姿勢で止める
-	if (!m_upAnimator->IsAnimationEnd())
-	{
-		UpdateSkeleton();
-	}
+	// アニメーション
+	UpdateSkeleton();
 
 	// 空中にいたら落下させる(接地はPostUpdateで処理される)
 	const float dt = Application::Instance().GetDeltaTime() * 60;
