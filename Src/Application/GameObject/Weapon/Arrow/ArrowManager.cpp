@@ -63,6 +63,8 @@ void ArrowManager::PreUpdate()
 
 void ArrowManager::Update()
 {
+	if (!m_isPlay) return;
+
 	if (m_arrowVec.size() < kMaxArrowNum - 1)
 	{
 		m_shotTimer += Application::Instance().GetDeltaTime() * 60;
@@ -238,6 +240,11 @@ void ArrowManager::DrawLitMDInstanced()
 		m_spModel,
 		mWorldVec
 	);
+}
+
+void ArrowManager::SetPlayFlg(bool isPlay)
+{
+	m_isPlay = isPlay;
 }
 
 void ArrowManager::Clear()

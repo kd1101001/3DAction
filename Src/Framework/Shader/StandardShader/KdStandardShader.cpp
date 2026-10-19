@@ -566,7 +566,8 @@ void KdStandardShader::DrawModelInstanced(
 	const std::shared_ptr<KdModelData>& modelData,
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
-	const Math::Vector3& emissive)
+	const Math::Vector3& emissive,
+	const std::vector<float>* pDitherRates)
 {
 	const UINT instanceCount = (UINT)instanceWorlds.size();
 	if (instanceCount == 0) return;
@@ -599,7 +600,8 @@ void KdStandardShader::DrawModelInstanced(
 		// ----------------------------------------------------------------
 		for (UINT i = 0; i < instanceCount; ++i)
 		{
-			instanceDataBuffer[i].mWorld = nodeOffsetMatrix * instanceWorlds[i];
+			instanceDataBuffer[i].mWorld	 = nodeOffsetMatrix * instanceWorlds[i];
+			instanceDataBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
 		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
@@ -650,11 +652,12 @@ void KdStandardShader::DrawModelInstanced(
 	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
-	const Math::Vector3& emissive)
+	const Math::Vector3& emissive,
+	const std::vector<float>* pDitherRates)
 {
 	if (instanceModels.empty()) { return; }
 
-	DrawModelInstanced(instanceModels[0]->GetData(), instanceModels, instanceWorlds, colRate, emissive);
+	DrawModelInstanced(instanceModels[0]->GetData(), instanceModels, instanceWorlds, colRate, emissive, pDitherRates);
 }
 
 void KdStandardShader::DrawModelInstanced(
@@ -662,7 +665,8 @@ void KdStandardShader::DrawModelInstanced(
 	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
-	const Math::Vector3& emissive)
+	const Math::Vector3& emissive,
+	const std::vector<float>* pDitherRates)
 {
 	const UINT instanceCount = (UINT)instanceModels.size();
 	if (instanceCount == 0) { return; }
@@ -779,6 +783,7 @@ void KdStandardShader::DrawModelInstanced(
 
 			instanceDataBuffer[i].mWorld = workNodes[nodeIdx].m_worldTransform * instanceWorlds[i];
 			instanceDataBuffer[i].boneOffset = boneOffsets[i];
+			instanceDataBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
 		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
@@ -895,6 +900,7 @@ bool KdStandardShader::Init()
 			{ "WORLD",      3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 			// InstancedVertexData::boneOffset (64byte目)
 			{ "BONEOFFSET", 0, DXGI_FORMAT_R32_UINT,           1, 64, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+			{ "DITHERRATE", 0, DXGI_FORMAT_R32_FLOAT,		   1, 68, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 		};
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateInputLayout(
@@ -941,6 +947,7 @@ bool KdStandardShader::Init()
 			{ "WORLD",      1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 			{ "WORLD",      2, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 			{ "WORLD",      3, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
+			{ "DITHERRATE", 0, DXGI_FORMAT_R32_FLOAT,          1, 64, D3D11_INPUT_PER_INSTANCE_DATA, 1 },
 		};
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateInputLayout(

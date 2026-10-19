@@ -42,6 +42,8 @@ void Player::Init()
 
 void Player::Update()
 {
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
+
 	if (!m_spModel) return;
 	if (m_isTitle)
 	{
@@ -56,7 +58,7 @@ void Player::Update()
 		}
 
 		// ノックダウン以外はアイドル状態へ
-		if (m_upAnimator->GetAnimationName() != "KnockDownLoop")
+		if (!m_isDefeated)
 		{
 			PlayAnimation("Idle", true, 5);
 		}
@@ -80,17 +82,27 @@ void Player::Update()
 	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
 
+	if (m_hitEffectAlpha > 0.0f)
+	{
+		m_hitEffectAlpha -= _dt * 0.01f;
+	}
+
+	if (m_hitEffectAlpha <= 0.0f)
+	{
+		m_hitEffectAlpha = 0.0f;
+		m_spHitEffectTex = nullptr;
+	}
+
 	// 攻撃処理
 	UpdateAttack();
 
 	// コンボの進行(次の技へ移るか、終わるか)
 	if (m_combo.IsActive())
 	{
-		const float _deltaFrame = Application::Instance().GetDeltaTime() * 60;
 		const bool _isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
 
 		const ComboController::Result _result =
-			m_combo.Update(_deltaFrame, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
+			m_combo.Update(_dt, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
 
 		if (_result.type == ComboController::Result::Type::StartAttack)
 		{
@@ -363,6 +375,14 @@ void Player::DrawLit()
 	KdShaderManager::Instance().UndoRasterizerState();
 }
 
+void Player::DrawSprite()
+{
+	if (!m_spHitEffectTex) return;
+
+	Math::Color col = { 1,1,1,m_hitEffectAlpha };
+	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spHitEffectTex, 0, 0, nullptr, &col);
+}
+
 void Player::GenerateDepthMapFromLight()
 {
 	if (!m_spModel) return;
@@ -383,6 +403,12 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 	if (m_hp <= 0) return;
 
 	m_hp -= dmg;
+
+	m_hitEffectAlpha = 1.0f;
+	m_spHitEffectTex = std::make_shared<KdTexture>();
+	m_hp > 30 ?
+		m_spHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex1")) :
+		m_spHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex2"));
 
 	if (m_hp <= 0)
 	{
@@ -495,7 +521,7 @@ void Player::Control()
 				if (!m_isRunSE)
 				{
 					m_wpRunSE = KdAudioManager::Instance().Play("Asset/Sound/SE/Character/RunSE.wav", true);
-					if (auto se = m_wpRunSE.lock()) { se->SetVolume(0.15f); }
+					if (auto se = m_wpRunSE.lock()) { se->SetVolume(0.08f); }
 					m_isRunSE = true;
 				}
 			}

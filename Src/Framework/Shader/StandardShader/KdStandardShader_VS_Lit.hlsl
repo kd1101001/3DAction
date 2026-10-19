@@ -52,6 +52,9 @@ VSOutput main(
 
     // UV座標
 	Out.UV = uv * g_UVTiling + g_UVOffset;
+
+	// フェード
+	Out.DitherRate = 0.0f;
 	
     // 出力
 	return Out;

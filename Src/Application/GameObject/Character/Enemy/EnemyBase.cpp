@@ -44,6 +44,11 @@ void EnemyBase::PreUpdate()
 		}
 	}
 
+	if (!m_isAlive && IsFloatable())
+	{
+		m_ditherRate = std::clamp((m_deadFrame - kDitherStartFrame) / (kMaxDeadFrame - kDitherStartFrame), 0.0f, 1.0f);
+	}
+
 	if (m_deadFrame >= kMaxDeadFrame && IsRemoveOnDead())
 	{
 		m_isExpired = true;

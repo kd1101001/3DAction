@@ -53,6 +53,7 @@ struct VSOutput
 	float3 wN	 : TEXCOORD3;	// ワールド法線
 	float3 wT	 : TEXCOORD4;	// ワールド接線
 	float3 wB	 : TEXCOORD5;	// ワールド従法線
+	float DitherRate : TEXCOORD6;	// アルファディザ割合
 };
 
 struct VSOutputNoLighting
@@ -71,4 +72,5 @@ struct VSOutputGenShadow
 
 	float2 UV	 : TEXCOORD1;	// UV座標
 	float4 Color : TEXCOORD2;	// 色
+	float DitherRate : TEXCOORD3; // アルファディザ割合
 };

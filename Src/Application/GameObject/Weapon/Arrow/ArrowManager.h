@@ -33,6 +33,8 @@ public:
 		m_wpPlayer = player;
 	}
 
+	void SetPlayFlg(bool isPlay);
+
 	void Clear();
 
 private:
@@ -102,4 +104,7 @@ private:
 
 	void WriteArrowBuffer();
 	void DispatchDeltaTime();
+
+	// 矢を飛ばすか
+	bool m_isPlay = false;
 };

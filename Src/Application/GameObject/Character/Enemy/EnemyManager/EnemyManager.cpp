@@ -129,6 +129,7 @@ void EnemyManager::PreDraw()
 {
 	// 情報をクリア
 	m_swordWorlds.clear();
+	m_swordDitherRates.clear();
 	m_batches.clear();
 
 	// 敵、刀のデータを集める
@@ -145,7 +146,7 @@ void EnemyManager::DrawLitInstanced()
 		InstanceBatch& _batch = _pair.second;
 
 		const Math::Vector3 _rimColor = _batch.m_isBoss
-			? Math::Vector3(0.7f, 0.2f, 1.0f)	// ボス: 紫
+			? Math::Vector3(0.0f, 0.0f, 0.0f)	// ボス: 
 			: Math::Vector3(1.0f, 0.0f, 0.0f);	// 雑魚: 赤
 
 		// リムライトの有効化
@@ -154,7 +155,8 @@ void EnemyManager::DrawLitInstanced()
 		KdShaderManager::Instance().m_StandardShader.SetRimLight(_rimColor, 2.0f, 0.4f);
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
+			kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates);
 	}
 
 	// リムライトを無効化
@@ -170,7 +172,8 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 		InstanceBatch& _batch = _pair.second;
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
+			kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates);
 	}
 }
 
@@ -183,7 +186,7 @@ void EnemyManager::DrawLitMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
 }
 
 void EnemyManager::GenerateDepthMapFromLightMDInstanced()
@@ -195,7 +198,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -370,6 +373,9 @@ void EnemyManager::BuildInstanceBatches()
 
 	for (auto& _enemy : m_enemyList)
 	{
+		// 透明になりきった敵は描かない(アルファ0でも深度は書き込まれ、後ろの物が隠れるため)
+		if (_enemy->GetDitherRate() >= 1.0f) continue;
+
 		auto _spModelWork = _enemy->GetModelWork();
 		if (!_spModelWork) continue;
 
@@ -394,6 +400,7 @@ void EnemyManager::BuildInstanceBatches()
 		_batch.m_models.push_back(_spModelWork);
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
 		_batch.m_isBoss = (_enemy == m_spBoss);
+		_batch.m_ditherRates.push_back(_enemy->GetDitherRate());
 	}
 }
 
@@ -405,6 +412,10 @@ void EnemyManager::BuildSwordWorlds()
 
 	for (auto& _enemy : m_enemyList)
 	{
+		// 透明になりきった敵の刀は描かない(本体と同じ)
+		const float _ditherRate = _enemy->GetDitherRate();
+		if (_ditherRate >= 1.0f) continue;
+
 		// 遠い敵の刀は描かない(体が低ポリになる距離)
 		if (_enemy->GetMeshLod() > kSwordMaxLod) continue;
 
@@ -417,5 +428,6 @@ void EnemyManager::BuildSwordWorlds()
 		if (!_culler.IsModelVisible(m_spEnemySwordData, _mWorld, kSwordCullMargin)) continue;
 
 		m_swordWorlds.push_back(_mWorld);
+		m_swordDitherRates.push_back(_ditherRate);
 	}
 }

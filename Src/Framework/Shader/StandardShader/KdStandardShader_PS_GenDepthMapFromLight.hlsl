@@ -23,5 +23,12 @@ float4 main(VSOutputGenShadow  In) : SV_TARGET
 		discard;
 	}
 
+	// アルファディザ（Interleaved Gradient Noise）
+	const float _threshold = frac(52.9829189f * frac(dot(In.Pos.xy, float2(0.06711056f, 0.00583715f))));
+	if (In.DitherRate > _threshold)
+	{
+		discard;
+	}
+
 	return float4(In.pPos.z / In.pPos.w, 0.0f, 0.0f, 1.0f);
 }

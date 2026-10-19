@@ -39,7 +39,7 @@ void UIButton::Update()
 		if (!m_isHoverSound)
 		{
 			m_wpButtonSE = KdAudioManager::Instance().Play("Asset/Sound/SE/UI/Button/@ButtonHover.wav");
-			if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.3); }
+			if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12); }
 			m_isHoverSound = true;
 		}
 	}
@@ -60,7 +60,7 @@ void UIButton::Update()
 			{
 				m_isProcess = true;
 				m_wpButtonSE = KdAudioManager::Instance().Play("Asset/Sound/SE/UI/Button/@ButtonDecide.wav");
-				if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.3); }
+				if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12); }
 			}
 		}
 		m_isKey = true;

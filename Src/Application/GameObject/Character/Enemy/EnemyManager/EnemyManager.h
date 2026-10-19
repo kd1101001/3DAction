@@ -132,7 +132,8 @@ private:
 		std::shared_ptr<KdModelData>				m_spMeshData;	// 描画に使うモデルデータ(LOD)
 		std::vector<std::shared_ptr<KdModelWork>>	m_models;		// ポーズを持つ、敵のモデルワーク
 		std::vector<Math::Matrix>					m_worlds;		// 敵のワールド行列
-		bool										m_isBoss;		// ボスのバッチか 
+		bool										m_isBoss;		// ボスのバッチか
+		std::vector<float>							m_ditherRates;	// アルファディザ割合のベクター配列
 	};
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
 
@@ -146,6 +147,7 @@ private:
 	bool m_isBossSpawn = false;
 
 	std::shared_ptr<KdModelData> m_spEnemySwordData = nullptr;	// 雑魚の刀のモデル(全員共通)
+	std::vector<float> m_swordDitherRates;	// 刀ごとのアルファディザ割合(m_swordWorldsと同じ並び)
 
 	void BuildSwordWorlds();
 	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)

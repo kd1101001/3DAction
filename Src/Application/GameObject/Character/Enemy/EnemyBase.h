@@ -65,6 +65,9 @@ public:
 	// 死亡演出が終わったか(消さない敵でも、クリア判定に使える)
 	bool IsDeadFinished() const { return m_deadFrame >= kMaxDeadFrame; }
 
+	// 倒れてから消えるまでのアルファディザ割合(0〜1)
+	float GetDitherRate() const { return m_ditherRate; }
+
 private:
 
 	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
@@ -215,4 +218,8 @@ protected:
 
 	// 死亡演出が終わったら、リストから消すか(消したくない敵はfalseを返す)
 	virtual bool IsRemoveOnDead() const { return true; }
+
+	float m_ditherRate = 0.0f;
+	// 倒れてから、消え始めるフレーム
+	static constexpr float kDitherStartFrame = 90.0f;
 };

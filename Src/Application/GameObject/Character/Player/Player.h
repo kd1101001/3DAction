@@ -20,6 +20,7 @@ public:
 	void Update()						override;
 	void PostUpdate()					override;
 	void DrawLit()						override;
+	void DrawSprite()					override;
 	void GenerateDepthMapFromLight()	override;
 	void DrawDebug()					override;
 	void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
@@ -123,6 +124,8 @@ private:
 	void CheckEnemyAhead();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
+	std::shared_ptr<KdTexture> m_spHitEffectTex = nullptr;
+	float m_hitEffectAlpha = 1.0f;
 
 	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};
 

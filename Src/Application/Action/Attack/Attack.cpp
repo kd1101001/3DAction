@@ -113,7 +113,7 @@ void Attack::Update()
 				if (!seName.empty())
 				{
 					m_wpAttackSE = KdAudioManager::Instance().Play(seName);
-					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.15f); }
+					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
 				}
 				++m_nextWindowSEIndex;
 			}
@@ -135,7 +135,7 @@ void Attack::Update()
 				if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
 				{
 					m_wpAttackSE = KdAudioManager::Instance().Play(m_attackSEName);
-					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.15f); }
+					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
 					m_isAttackSE = true;
 					--m_attackSENum;
 					m_attackSEFrame = 12;

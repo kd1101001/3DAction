@@ -239,18 +239,21 @@ public:
 		const std::shared_ptr<KdModelData>& modelData,
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
-		const Math::Vector3& emissive = Math::Vector3::Zero);
+		const Math::Vector3& emissive = Math::Vector3::Zero,
+		const std::vector<float>* pDitherRates = nullptr);
 
 	// 同一モデルを複数体まとめて描画する
 	//
 	// ・instanceModels  … 描画するモデルデータ
 	// ・instanceWorlds  … 敵1体ごとのワールド行列(何体出すか＝この配列のサイズ)
 	// ・colRate / emissive … 通常のDrawModelと同じ、色補正パラメータ
+	// ・pDitherRates　…　
 	void DrawModelInstanced(
 		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
-		const Math::Vector3& emissive = Math::Vector3::Zero);
+		const Math::Vector3& emissive = Math::Vector3::Zero,
+		const std::vector<float>* pDitherRates = nullptr);
 
 	// 同一モデルを複数体まとめて描画する(描画に使うモデルデータを指定する版)
 	//
@@ -262,7 +265,8 @@ public:
 		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
-		const Math::Vector3& emissive = Math::Vector3::Zero);
+		const Math::Vector3& emissive = Math::Vector3::Zero,
+		const std::vector<float>* pDitherRates = nullptr);
 
 	//================================================
 	// 初期化・解放
