@@ -45,6 +45,11 @@ public:
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
 
+	std::vector<std::weak_ptr<MapObject>> FindMapObjects(const std::vector<std::string>& nameVec) const;
+
+	// moveRotY が設定されている(イベントの対象の)マップオブジェクトを集める
+	std::vector<std::weak_ptr<MapObject>> FindEventMapObjects() const;
+
 private:
 
 	//===========================================================
@@ -56,6 +61,8 @@ private:
 		std::string   objectName;
 		Math::Matrix  worldMatrix;
 		UINT          collisionType;
+		float         moveRotY = 0.0f;	// イベントオブジェクトの回転角度Y
+		int           eventId = 0;
 	};
 
 	void LoadGltf(const std::string& path);

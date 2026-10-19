@@ -67,8 +67,6 @@ public:
 
 	int GetHP()const { return m_hp; }
 
-	bool IsHitFlg() { return m_isHitSmall; }
-
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
@@ -124,7 +122,7 @@ private:
 	void CheckEnemyAhead();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
-	std::shared_ptr<KdTexture> m_spHitEffectTex = nullptr;
+	std::weak_ptr<KdTexture> m_wpHitEffectTex = {};
 	float m_hitEffectAlpha = 1.0f;
 
 	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};

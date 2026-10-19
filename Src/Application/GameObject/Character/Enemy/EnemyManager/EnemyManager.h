@@ -29,6 +29,7 @@ struct WaveSpawnData
 	Math::Vector3	pos			= Math::Vector3::Zero;
 	int				spawnNum	= 0;
 	int				hp			= 0;
+	float			angY		= 0;
 };
 
 class EnemyManager : public KdGameObject

@@ -109,6 +109,7 @@ void MapEditor::GuiProcess()
 		if (!m_isKeyFlg)
 		{
 			m_isExpired = !m_isExpired;
+			Application::Instance().SetCursorVisible(!m_isExpired);
 		}
 		m_isKeyFlg = true;
 	}
@@ -427,6 +428,22 @@ void MapEditor::GuiProcess()
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			changed					|= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			float moveRotY = spObj->GetMoveRotY();
+			if (ImGui::DragFloat(U8("イベント回転Y(0なら対象外)"), &moveRotY, 1.0f))
+			{
+				spObj->SetMoveRotY(moveRotY);
+			}
+			anyActivated			|= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			int eventId = spObj->GetEventId();
+			if (ImGui::DragInt(U8("イベント番号(0始まり)"), &eventId, 0.1f, 0, 99))
+			{
+				spObj->SetEventId(eventId);
+			}
 			anyActivated			|= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
@@ -788,6 +805,12 @@ void MapEditor::SaveJson(const std::string& path)
 
 		objJson["collisionType"] = spObj->GetHitType();
 
+		if (spObj->IsEventObject())
+		{
+			objJson["moveRotY"] = spObj->GetMoveRotY();
+			objJson["eventId"] = spObj->GetEventId();
+		}
+
 		objArray.push_back(objJson);
 	}
 
@@ -898,6 +921,9 @@ void MapEditor::LoadJson(const std::string& path)
 		spObj->SetWorldMatrix(mat);
 
 		spObj->SetHitType(objJson.value("collisionType", (UINT)(KdCollider::TypeGround | KdCollider::TypeEditorPick)));
+
+		spObj->SetMoveRotY(objJson.value("moveRotY", 0.0f));
+		spObj->SetEventId(objJson.value("eventId", 0));
 
 		m_mapObjects.push_back(spObj);
 
@@ -1090,7 +1116,7 @@ void MapEditor::CopySelectedObjects()
 		state.objectName	= obj->GetObjectName();
 		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetHitType();
-
+		state.moveRotY = obj->GetMoveRotY();
 		m_clipboard.push_back(state);
 	}
 
@@ -1124,7 +1150,7 @@ void MapEditor::PasteClipboard()
 		spObj->SetWorldMatrix(mat);
 
 		spObj->SetHitType(state.collisionType);
-
+		spObj->SetMoveRotY(state.moveRotY);
 		m_mapObjects.push_back(spObj);
 		newIndices.push_back((int)m_mapObjects.size() - 1);
 
@@ -1190,6 +1216,8 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 		state.objectName	= obj->GetObjectName();
 		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetHitType();
+		state.moveRotY		= obj->GetMoveRotY();
+		state.eventId		= obj->GetEventId();
 		snapshot.push_back(state);
 	}
 
@@ -1213,7 +1241,8 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 		spObj->SetObjectName(state.objectName);
 		spObj->SetWorldMatrix(state.worldMatrix);
 		spObj->SetHitType(state.collisionType);
-
+		spObj->SetMoveRotY(state.moveRotY);
+		spObj->SetEventId(state.eventId);
 		m_mapObjects.push_back(spObj);
 	}
 
@@ -1578,4 +1607,38 @@ void MapEditor::RebuildBumpCache()
 			m_bumpMapObjects.push_back(spObj);
 		}
 	}
+}
+
+std::vector<std::weak_ptr<MapObject>> MapEditor::FindMapObjects(const std::vector<std::string>& nameVec) const
+{
+	std::vector<std::weak_ptr<MapObject>> _mapObjects;
+
+	for (const auto& _str : nameVec)
+	{
+		for (const auto& _spObj : m_mapObjects)
+		{
+			if (_str == _spObj->GetObjectName())
+			{
+				_mapObjects.push_back(_spObj);
+				break;
+			}
+		}
+	}
+
+	return _mapObjects;
+}
+
+std::vector<std::weak_ptr<MapObject>> MapEditor::FindEventMapObjects() const
+{
+	std::vector<std::weak_ptr<MapObject>> _mapObjects;
+
+	for (const auto& _spObj : m_mapObjects)
+	{
+		if (_spObj->IsEventObject())
+		{
+			_mapObjects.push_back(_spObj);
+		}
+	}
+
+	return _mapObjects;
 }

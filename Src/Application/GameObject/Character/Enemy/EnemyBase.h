@@ -41,6 +41,12 @@ public:
 		m_wpTarget = _target;
 	}
 
+	void SetRotY(float rotY)
+	{
+		m_angle = rotY;
+		m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+	}
+
 	void SetWeapon(const std::shared_ptr<Sword>& spWeapon) { m_wpWeapon = spWeapon; }
 	std::shared_ptr<Sword> GetWeapon() const { return m_wpWeapon.lock(); }
 

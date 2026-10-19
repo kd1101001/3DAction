@@ -221,7 +221,7 @@ const Math::Vector3& EnemyManager::GetBossPos() const
 
 float EnemyManager::GetBossDegAngY() const
 {
-	return m_spBoss ? m_spBoss->GetDegAngY() + 30 : 0;
+	return m_spBoss ? m_spBoss->GetDegAngY() : 0;
 }
 
 int EnemyManager::GetBossHP() const
@@ -250,6 +250,8 @@ WaveSpawnData EnemyManager::SpawnData(EnemyType type)
 	data.spawnNum	= m_json["Enemy"]["SpawnNum"][m_waveCnt];
 	// HPの設定
 	data.hp			= m_json["Enemy"]["HP"];
+	// Y軸の回転角度
+	data.angY		= m_json["Enemy"]["AngY"][m_waveCnt];
 
 	// データを取得
 	return data;
@@ -291,6 +293,7 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 			spEvilSpirit->SetJsonData(m_attackJson, m_json);
 			spEvilSpirit->Init();
 			spEvilSpirit->SetPos(pos);
+			spEvilSpirit->SetRotY(data.angY);
 			spEvilSpirit->SetHitPoint(data.hp);
 
 			if (!m_wpPlayer.expired())
@@ -332,13 +335,14 @@ void EnemyManager::SpawnBoss()
 
 	Math::Vector3 pos =
 	{
-		m_json["Boss"]["Pos"]["X"],
-		m_json["Boss"]["Pos"]["Y"],
-		m_json["Boss"]["Pos"]["Z"]
+		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
 	};
 
 	m_spBoss->SetPos(pos);
 	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
+	m_spBoss->SetRotY(m_json["Boss"]["AngY"]);
 
 	if (!m_wpPlayer.expired())
 	{

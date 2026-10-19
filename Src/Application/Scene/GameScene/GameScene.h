@@ -13,6 +13,7 @@ class ArrowManager;
 class UIButtonManager;
 class Sword;
 class TriggerBox;
+class MapObject;
 
 class GameScene : public BaseScene
 {
@@ -42,6 +43,15 @@ private:
 	void StartBossMovie();
 	void UpdateBossMovie();
 
+	void StartMapEventMovie();
+	void UpdateMapEventMovie();
+	bool MoveMapEventObjects();
+
+	void UpdateMapEvent();
+	bool IsMapEventTrigger() const;
+
+	bool m_isMapEvent = false;	// マップイベントが始まったか
+
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
 	std::shared_ptr<TitleUI>		m_spTitleUI = nullptr;
@@ -56,6 +66,8 @@ private:
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpResultBGM = {};
+
+	std::vector<std::weak_ptr<MapObject>> m_wpMapObjects = {};
 
 	CameraMovie m_cameraMovie = {};
 
@@ -72,4 +84,9 @@ private:
 
 	// リザルト表示時にプレイヤーを止める処理を済ませたか
 	bool m_isResultStopped = false;
+
+	int  m_mapEventStep = 0;		// 次に起こすイベントの番号
+	bool m_isMapEventMovie = false;	// イベントのムービー中か
+	bool m_isMapEventRotating = false;	// 扉が回っている最中か
+	bool m_isMapEventRotated = false;	// 今回の回転が終わったか
 };

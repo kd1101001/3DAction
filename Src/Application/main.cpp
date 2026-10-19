@@ -40,6 +40,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_  HINSTANCE, _In_ LPSTR , _In_ int)
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// マウスを表示するか？
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void Application::SetCursorVisible(bool isVisible)
+{
+	m_isShowCursor = isVisible;
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // アプリケーション更新開始
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void Application::KdBeginUpdate()
@@ -147,6 +155,9 @@ void Application::PostDraw()
 void Application::DrawSprite()
 {
 	SceneManager::Instance().DrawSprite();
+
+	// カーソルは全UIの上に描く
+	DrawCursor();
 }
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -264,6 +275,11 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	// 例えばカーソルを消したい場合
 	//ShowCursor(false);
+	// カウンタが負になるまで減らす
+	while (ShowCursor(FALSE) >= 0) {}
+	SetCursorVisible(true);
+	m_wpCursorTex.push_back(KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("CursorHoverTex")));
+	m_wpCursorTex.push_back(KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("CursorClickTex")));
 
 	return true;
 }
@@ -409,4 +425,59 @@ void Application::Release()
 
 	// ウィンドウ削除
 	m_window.Release();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// 自作カーソルの描画
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void Application::DrawCursor()
+{
+	// エディタ中はWindowsのカーソルを使う
+	if (m_isEditorMode)
+	{
+		// カウンタが負になるまで減らす
+		while (ShowCursor(FALSE) >= 0) {}
+	}
+	else
+	{
+		// カウンタが正になるまで増やす
+		while (ShowCursor(TRUE) < 0) {}
+
+		return;
+	}
+
+	// マウス表示フラグ
+	if (!m_isShowCursor) return;
+
+	std::shared_ptr<KdTexture> _spTex =
+		GetAsyncKeyState(VK_LBUTTON) & 0x8000 ?
+			m_wpCursorTex[1].lock() :
+			m_wpCursorTex[0].lock();
+
+	if (!_spTex) return;
+
+	// マウス座標(クライアント座標)を取得
+	POINT _mousePos = {};
+	GetCursorPos(&_mousePos);
+	ScreenToClient(m_window.GetWndHandle(), &_mousePos);
+
+	RECT _clientRect = {};
+	GetClientRect(m_window.GetWndHandle(), &_clientRect);
+
+	// 2D座標(画面中心が原点・上が+Y)に変換
+	const float _x = _mousePos.x - (_clientRect.right - _clientRect.left) * 0.5f;
+	const float _y = (_clientRect.bottom - _clientRect.top) * 0.5f - _mousePos.y;
+
+	// 切っ先(画像の左上から3,3)がマウス位置に来るよう、画像の中心をずらす
+	const float _hotSpot = 3.0f;
+	const float _halfW = _spTex->GetWidth() * 0.5f;
+	const float _halfH = _spTex->GetHeight() * 0.5f;
+
+	auto& _sprite = KdShaderManager::Instance().m_spriteShader;
+	_sprite.Begin();
+	_sprite.SetMatrix(Math::Matrix::Identity);	// UIで設定した行列が残らないように戻す
+	_sprite.DrawTex(_spTex.get(),
+		static_cast<int>(_x + _halfW - _hotSpot),
+		static_cast<int>(_y - _halfH + _hotSpot));
+	_sprite.End();
 }

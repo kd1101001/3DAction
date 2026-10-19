@@ -38,7 +38,7 @@ void BaseUI::DrawTex()
 		m_pos.x, m_pos.y,		// 座標
 		m_size.x, m_size.y,		// サイズ
 		nullptr,				// 切り取り範囲
-		nullptr,				// 色
+		&kWhiteColor,			// 色
 		m_pivot					// 中心
 	);
 }
@@ -54,7 +54,7 @@ void BaseUI::DrawTex(const Math::Rectangle& rect)
 		m_pos.x, m_pos.y,		// 座標
 		m_size.x, m_size.y,		// サイズ
 		&rect,					// 切り取り範囲
-		nullptr,				// 色
+		&kWhiteColor,			// 色
 		m_pivot					// 中心
 	);
 }

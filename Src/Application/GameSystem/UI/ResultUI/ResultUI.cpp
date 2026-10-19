@@ -8,6 +8,9 @@
 
 void ResultUI::Init()
 {
+	// マウスを非表示
+	Application::Instance().SetCursorVisible(true);
+
 	m_spBackTex = std::make_shared<KdTexture>();
 	m_spBackTex->Load(ASSET_MGR.GetFilePath("TransitionTex"));
 

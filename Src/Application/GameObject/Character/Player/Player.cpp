@@ -90,7 +90,6 @@ void Player::Update()
 	if (m_hitEffectAlpha <= 0.0f)
 	{
 		m_hitEffectAlpha = 0.0f;
-		m_spHitEffectTex = nullptr;
 	}
 
 	// 攻撃処理
@@ -377,10 +376,11 @@ void Player::DrawLit()
 
 void Player::DrawSprite()
 {
-	if (!m_spHitEffectTex) return;
-
-	Math::Color col = { 1,1,1,m_hitEffectAlpha };
-	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spHitEffectTex, 0, 0, nullptr, &col);
+	if (auto _spTex = m_wpHitEffectTex.lock())
+	{
+		const Math::Color col = { 1,1,1,m_hitEffectAlpha };
+		KdShaderManager::Instance().m_spriteShader.DrawTex(_spTex, 0, 0, nullptr, &col);
+	}
 }
 
 void Player::GenerateDepthMapFromLight()
@@ -405,10 +405,9 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 	m_hp -= dmg;
 
 	m_hitEffectAlpha = 1.0f;
-	m_spHitEffectTex = std::make_shared<KdTexture>();
 	m_hp > 30 ?
-		m_spHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex1")) :
-		m_spHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex2"));
+		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex1")) :
+		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex2"));
 
 	if (m_hp <= 0)
 	{
