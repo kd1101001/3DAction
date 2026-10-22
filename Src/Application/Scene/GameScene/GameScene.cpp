@@ -47,12 +47,28 @@ namespace
 	constexpr float kMovieTime = 2.0f;
 
 	// ボス登場演出
-	constexpr float kBossCamDist = 1.5f;		// ボスからカメラまでの水平距離
-	constexpr float kBossCamHeight = 2.0f;		// カメラの高さ
-	constexpr float kBossLookY = 2.3f;		// 注視点の高さ
+	constexpr float kBossCamDist = 0.9f;		// ボスからカメラまでの水平距離
+	constexpr float kBossCamHeight = 2.2f;		// カメラの高さ(注視点より低くして、下から見る)
+	constexpr float kBossLookY = 2.3f;		// 注視点(顔)の高さ
+	constexpr float kBossFaceSide = 0.25f;		// 注視点を、ボスから見て右にずらす距離(右ほほ)
+	constexpr float kBossCamYaw = 0.0f;		// 正面からの角度のずらし(度)
 	constexpr float kBossGoTime = 2.0f;		// 行き(秒)
 	constexpr float kBossHoldTime = 2.0f;		// 止まる時間(秒)
 	constexpr float kBossBackTime = 1.5f;		// 帰り(秒)
+}
+
+namespace
+{
+	// マップイベントの回転にかけるフレーム数
+	constexpr float kMapEventFrame = 120.0f;
+
+	// マップイベントの演出
+	constexpr float kMapEventCamDist = 3.0f;	// 対象からカメラまでの水平距離
+	constexpr float kMapEventCamHeight = 2.0f;	// カメラの高さ
+	constexpr float kMapEventLookY = 1.0f;	// 注視点の高さ
+	constexpr float kMapEventGoTime = 1.5f;	// 行き(秒)
+	constexpr float kMapEventHoldTime = 2.5f;	// 止まる時間(秒) ※回転(120フレーム=2秒)より長くする
+	constexpr float kMapEventBackTime = 1.5f;	// 帰り(秒)
 }
 
 void GameScene::Event()
@@ -77,7 +93,7 @@ void GameScene::Event()
 	if (m_spGameUI)
 	{
 		// 何かしらのムービーが再生されているか？
-		bool _isPlayMovie = m_isMovie || m_isBossMovie;
+		bool _isPlayMovie = m_isMovie || m_isBossMovie || m_isMapEventMovie;
 		m_spGameUI->SetMovie(_isPlayMovie);
 	}
 
@@ -94,6 +110,13 @@ void GameScene::Event()
 		UpdateBossMovie();
 		m_spGameUI->SetBossMovie(m_isBossMovie, m_cameraMovie.IsGoing());
 		m_spGameUI->SetMovieHold(m_cameraMovie.IsHolding());
+		return;
+	}
+
+	// マップイベントの演出
+	if (m_isMapEventMovie)
+	{
+		UpdateMapEventMovie();
 		return;
 	}
 
@@ -133,6 +156,9 @@ void GameScene::Event()
 		}
 	}
 
+	// マップオブジェクトのイベント処理
+	UpdateMapEvent();
+
 	if (m_spResultUI)
 	{
 		if (m_spResultUI->IsClear())
@@ -171,7 +197,7 @@ void GameScene::Event()
 
 		if (m_spEnemyManager->IsBossKnockDwon() && m_spPlayer)
 		{
-			m_spPlayer->PlayIdle();
+			m_spPlayer->SetAttackLock(true);
 		}
 	}
 
@@ -190,12 +216,6 @@ void GameScene::Event()
 		if (m_spPlayer)
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
-			m_spGameUI->SetSkillCoolRatio(m_spPlayer->GetSkillCoolRatio());
-			m_spGameUI->SetFlurryCoolRatio(m_spPlayer->GetFlurryCoolRatio());
-			m_spGameUI->SetHitDamageEffect(m_spPlayer->IsHitFlg());
-
-			const auto _guide = m_spPlayer->GetComboGuideInfo();
-			m_spGameUI->SetComboGuide(_guide.isActive, _guide.maxCnt, _guide.doneCnt, _guide.nextKey[0], _guide.nextKey[1]);
 		}
 	}
 
@@ -249,6 +269,7 @@ void GameScene::EnterMenu()
 
 	KdAudioManager::Instance().StopAllSound();
 	m_wpTitleBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Title/@TitleBGM.wav", true);
+	if (auto bgm = m_wpTitleBGM.lock()) { bgm->SetVolume(0.1f); }
 
 	m_spTitleUI = std::make_shared<TitleUI>();
 	m_spTitleUI->Init();
@@ -279,6 +300,9 @@ void GameScene::StartGame()
 
 void GameScene::StartMovie()
 {
+	// マウスを非表示
+	Application::Instance().SetCursorVisible(false);
+
 	m_isMenu = false;
 	m_isStarting = false;
 	m_isMovie = true;
@@ -309,6 +333,12 @@ void GameScene::UpdateMovie()
 	if (m_cameraMovie.IsFinished())
 	{
 		StartGame();
+
+		// 矢を出す
+		//if (m_spArrowManager)
+		//{
+		//	m_spArrowManager->SetPlayFlg(true);
+		//}
 	}
 }
 
@@ -319,6 +349,7 @@ void GameScene::PlayGameBGM()
 		titleBGM->Stop();
 	}
 	m_wpGameBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Game/@GameBGM.wav", true);
+	if (auto bgm = m_wpGameBGM.lock()) { bgm->SetVolume(0.1f); }
 }
 
 void GameScene::StartBossMovie()
@@ -339,26 +370,32 @@ void GameScene::StartBossMovie()
 	// ボス側: ボスの正面から見る位置
 	Math::Vector3 _bossPos = m_spEnemyManager->GetBossPos();
 
-	// ボスの向き(Y角)から、水平の正面ベクトルを作る
-	const float _yaw = DirectX::XMConvertToRadians(m_spEnemyManager->GetBossDegAngY());
+	// ボスの向き(Y角)から、水平の正面ベクトルと右ベクトルを作る
+	const float _yaw = DirectX::XMConvertToRadians(m_spEnemyManager->GetBossDegAngY() + kBossCamYaw);
 	const Math::Vector3 _bossFront(sinf(_yaw), 0.0f, cosf(_yaw));
+	const Math::Vector3 _bossRight(-_bossFront.z, 0.0f, _bossFront.x);	// ボスから見て右
+
+	// 右ほほの位置を、画面の中心にする
+	const Math::Vector3 _facePos = _bossPos + _bossRight * kBossFaceSide + Math::Vector3(0.0f, kBossLookY, 0.0f);
 
 	CameraMovie::WorldPose _to;
-	_to.pos = _bossPos + _bossFront * kBossCamDist + Math::Vector3(1, kBossCamHeight, 0);
-	_to.lookAt = _bossPos + Math::Vector3(0.25f, kBossLookY, 0);
+	_to.pos = _facePos + _bossFront * kBossCamDist;
+	_to.pos.y = _bossPos.y + kBossCamHeight;	// 顔より低い位置から、見上げる
+	_to.lookAt = _facePos;
 
 	m_cameraMovie.StartWorld(_from, _to, kBossGoTime, kBossHoldTime, kBossBackTime);
 	m_spTPSCamera->SetMovieWorld(_from.pos, _from.lookAt, _from.degAng);
 
 	if (m_spPlayer)
 	{
-		m_spPlayer->PlayIdle();
+		m_spPlayer->StopForEvent();
 	}
 
 	if (!m_wpGameBGM.expired())
 	{
 		m_wpGameBGM.lock()->Stop();
-		KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.1f); }
 	}
 }
 
@@ -378,6 +415,134 @@ void GameScene::UpdateBossMovie()
 	}
 }
 
+void GameScene::StartMapEventMovie()
+{
+	// 今回のイベント番号のオブジェクトの中心を求める
+	Math::Vector3 _center = Math::Vector3::Zero;
+	int _targetNum = 0;
+
+	for (auto& _wpMap : m_wpMapObjects)
+	{
+		auto _spMap = _wpMap.lock();
+		if (!_spMap) continue;
+		if (_spMap->GetEventId() != m_mapEventStep) continue;
+
+		_center += _spMap->GetMatrix().Translation();
+		++_targetNum;
+	}
+
+	// 対象がなければ、ムービーなしで次の番号へ
+	if (_targetNum == 0)
+	{
+		++m_mapEventStep;
+		return;
+	}
+	_center /= static_cast<float>(_targetNum);
+
+	m_isMapEventMovie = true;
+	m_isMapEventRotating = false;
+	m_isMapEventRotated = false;
+
+	// 演出中はプレイヤー操作とマウスカメラを止める
+	m_spPlayer->SetIsTitle(true);
+	m_spPlayer->StopForEvent();
+	m_spTPSCamera->SetRotateByMouse(false);
+
+	// 開始: 今のカメラ位置と向き
+	CameraMovie::WorldPose _from;
+	_from.pos = m_spTPSCamera->GetPos();
+	_from.lookAt = _from.pos + m_spTPSCamera->GetMatrix().Backward() * 10.0f;
+	_from.degAng = m_spTPSCamera->GetDegAng();
+
+	// 対象側: プレイヤーのいる側から見る(対象 → プレイヤーの水平方向)
+	Math::Vector3 _dir = m_spPlayer->GetPos() - _center;
+	_dir.y = 0.0f;
+	if (_dir.LengthSquared() < 0.0001f)
+	{
+		_dir = Math::Vector3(0.0f, 0.0f, -1.0f);
+	}
+	_dir.Normalize();
+
+	CameraMovie::WorldPose _to;
+	_to.pos = _center + _dir * kMapEventCamDist + Math::Vector3(0.0f, kMapEventCamHeight, 0.0f);
+	_to.lookAt = _center + Math::Vector3(0.0f, kMapEventLookY, 0.0f);
+
+	m_cameraMovie.StartWorld(_from, _to, kMapEventGoTime, kMapEventHoldTime, kMapEventBackTime);
+	m_spTPSCamera->SetMovieWorld(_from.pos, _from.lookAt, _from.degAng);
+}
+
+void GameScene::UpdateMapEventMovie()
+{
+	m_cameraMovie.UpdateWorld(Application::Instance().GetDeltaTime());
+
+	const CameraMovie::WorldPose& _pose = m_cameraMovie.GetWorldPose();
+	m_spTPSCamera->SetMovieWorld(_pose.pos, _pose.lookAt, _pose.degAng);
+
+	// カメラが止まったら扉を回し始める(回り終わるまで続ける)
+	if (!m_isMapEventRotated && (m_isMapEventRotating || m_cameraMovie.IsHolding()))
+	{
+		m_isMapEventRotating = true;
+
+		if (MoveMapEventObjects())
+		{
+			m_isMapEventRotating = false;
+			m_isMapEventRotated = true;
+		}
+	}
+
+	// 回転が終わり、カメラも戻ったら、プレイヤーに操作を返す
+	if (m_isMapEventRotated && m_cameraMovie.IsFinished())
+	{
+		m_isMapEventMovie = false;
+		m_spTPSCamera->EndMovie();
+		m_spTPSCamera->SetRotateByMouse(true);
+		m_spPlayer->SetIsTitle(false);
+
+		++m_mapEventStep;	// 次のイベントへ
+	}
+}
+
+bool GameScene::MoveMapEventObjects()
+{
+	bool _isFinished = true;
+
+	for (auto& _wpMap : m_wpMapObjects)
+	{
+		auto _spMap = _wpMap.lock();
+		if (!_spMap) continue;
+		if (_spMap->GetEventId() != m_mapEventStep) continue;
+
+		if (!_spMap->IsEvent(_spMap->GetMoveRotY(), kMapEventFrame))
+		{
+			_isFinished = false;
+		}
+	}
+
+	return _isFinished;
+}
+
+void GameScene::UpdateMapEvent()
+{
+	// 条件を満たしたら、ムービーを始める
+	if (!IsMapEventTrigger()) return;
+
+	StartMapEventMovie();
+}
+
+bool GameScene::IsMapEventTrigger() const
+{
+	if (!m_spEnemyManager) return false;
+
+	// イベント番号ごとの条件を書く(今は仮：ウェーブが進むたびに次の番号)
+	switch (m_mapEventStep)
+	{
+	case 0:  return m_spEnemyManager->GetWave() >= 1;	// 1回目のイベント
+	case 1:  return m_spEnemyManager->GetWave() >= 2;	// 2回目のイベント
+	default: return false;								// 以降はなし
+	}
+
+}
+
 void GameScene::Enter()
 {
 	m_isFindBoss = false;
@@ -387,6 +552,22 @@ void GameScene::Enter()
 	m_isBossMovie = false;
 	m_isMovie = false;
 
+	// マップイベントの準備：前回の途中状態を元に戻して、対象を集め直す
+	m_isMapEvent = false;
+	m_isMapEventMovie    = false;
+	m_isMapEventRotating = false;
+	m_isMapEventRotated  = false;
+	m_wpMapObjects = MapEditor::Instance().FindEventMapObjects();
+	m_mapEventStep = 0;
+
+	for (auto& _wpMap : m_wpMapObjects)
+	{
+		if (auto _spMap = _wpMap.lock())
+		{
+			_spMap->ResetEvent();
+		}
+	}
+
 	const bool isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
 
@@ -394,6 +575,11 @@ void GameScene::Enter()
 	{
 		m_spTPSCamera->Init();
 		m_spTPSCamera->SetRotateByMouse(false);
+	}
+
+	if (m_spArrowManager)
+	{
+		m_spArrowManager->SetPlayFlg(false);
 	}
 
 	// =================================================

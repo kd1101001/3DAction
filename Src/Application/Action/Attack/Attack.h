@@ -232,6 +232,7 @@ private:
 
 	std::weak_ptr<Sword> m_wpSword;
 	std::weak_ptr<TPSCamera> m_wpCamera;
+	std::weak_ptr<KdSoundInstance> m_wpAttackSE = {};
 
 	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
 	std::weak_ptr<KdEffekseerObject> m_wpHeavyAttackGroundEffect;

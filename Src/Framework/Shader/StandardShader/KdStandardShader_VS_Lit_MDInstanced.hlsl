@@ -9,6 +9,7 @@ struct VSInput
 	float3 normal : NORMAL;		// 法線
 	float3 tangent : TANGENT;	// 接線
 	row_major float4x4 instWorld : WORLD;
+	float instDitherRate : DITHERRATE;
 };
 
 VSOutput main(VSInput In)
@@ -37,6 +38,9 @@ VSOutput main(VSInput In)
 
 	// UVタイリング・オフセットはcb0_Obj(バッチ全体で共通の値)をそのまま使用
 	Out.UV = In.uv * g_UVTiling + g_UVOffset;
+
+	// アルファディザ
+	Out.DitherRate = In.instDitherRate;
 
 	return Out;
 }

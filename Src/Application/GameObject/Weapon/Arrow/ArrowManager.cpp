@@ -63,24 +63,26 @@ void ArrowManager::PreUpdate()
 
 void ArrowManager::Update()
 {
-	if (m_arrowVec.size() < kMaxArrowNum - 1)
+	if (m_isPlay)
 	{
-		m_shotTimer += Application::Instance().GetDeltaTime() * 60;
+		if (m_arrowVec.size() < kMaxArrowNum - 1)
+		{
+			m_shotTimer += Application::Instance().GetDeltaTime() * 60;
+		}
+
+		if (m_shotTimer >= kShotInterval)
+		{
+			m_shotTimer = 0.0f;
+			ShotArrowGroup();
+		}
+
+		for (auto& arrow : m_arrowVec)
+		{
+			arrow->Update();
+		}
+
+		UpdateColorSpheres();
 	}
-
-	if (m_shotTimer >= kShotInterval)
-	{
-		m_shotTimer = 0.0f;
-		ShotArrowGroup();
-	}
-
-	for (auto& arrow : m_arrowVec)
-	{
-		arrow->Update();
-	}
-
-	UpdateColorSpheres();
-
 	ColorShapeManager::Instance().Update();
 
 	//WriteArrowBuffer();
@@ -238,6 +240,11 @@ void ArrowManager::DrawLitMDInstanced()
 		m_spModel,
 		mWorldVec
 	);
+}
+
+void ArrowManager::SetPlayFlg(bool isPlay)
+{
+	m_isPlay = isPlay;
 }
 
 void ArrowManager::Clear()

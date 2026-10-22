@@ -40,8 +40,11 @@ struct InstancedVertexData
 	//     敵1のboneOffsetは300になる
 	unsigned int	boneOffset = 0;
 
+	// このインスタンスのアルファディザ割合
+	float			ditherRate = 0.0f;
+
 	// 16byteアライメント調整用(HLSL側のレジスタ境界に合わせるため)
-	unsigned int	_pad[3] = { 0, 0, 0 };
+	unsigned int	_pad[2] = { 0, 0 };
 };
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
@@ -50,6 +53,8 @@ struct InstancedVertexData
 struct InstancedVertexDataStatic
 {
 	Math::Matrix	mWorld;
+	float			ditherRate	= 0.0f;	// アルファディザの割合(0=不透明、1=消える)
+	float			_pad[3]		= {};
 };
 
 //==========================================================

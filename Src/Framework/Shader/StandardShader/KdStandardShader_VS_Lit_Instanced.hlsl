@@ -54,6 +54,7 @@ struct VSInput
 	// ---- ここから per-instance (C++側のInstancedVertexDataに対応) ----
 	row_major float4x4 instWorld : WORLD; // このインスタンス・このメッシュノードの最終ワールド行列
 	uint instBoneOfs : BONEOFFSET; // g_InstancedBones内での、このインスタンスのボーン開始位置
+	float instDitherRate : DITHERRATE;
 };
 
 VSOutput main(VSInput In)
@@ -115,6 +116,7 @@ VSOutput main(VSInput In)
 
 	// UVタイリング・オフセットはcb0_Obj(バッチ全体で共通の値)をそのまま使用
 	Out.UV = In.uv * g_UVTiling + g_UVOffset;
+	Out.DitherRate = In.instDitherRate;
 
 	return Out;
 }

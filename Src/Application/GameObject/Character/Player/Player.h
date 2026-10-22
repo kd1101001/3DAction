@@ -20,6 +20,7 @@ public:
 	void Update()						override;
 	void PostUpdate()					override;
 	void DrawLit()						override;
+	void DrawSprite()					override;
 	void GenerateDepthMapFromLight()	override;
 	void DrawDebug()					override;
 	void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
@@ -40,7 +41,10 @@ public:
 
 	void SetIsTitle(bool isTitle) { m_isTitle = isTitle; }
 
-	void PlayIdle();
+	// ムービーなどで、攻撃・走りを完全に止めて待機に戻す
+	void StopForEvent();
+	// 攻撃の入力だけを止める(走りなどの移動はできる)。出ている技は最後まで出る
+	void SetAttackLock(bool isLock) { m_isAttackLock = isLock; }
 
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
@@ -63,8 +67,6 @@ public:
 
 	int GetHP()const { return m_hp; }
 
-	bool IsHitFlg() { return m_isHitSmall; }
-
 	// デバッグウィンドウから直接編集できるよう、参照を返す
 	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
@@ -84,22 +86,6 @@ public:
 	bool IsDefeated() const { return m_isDefeated; }
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
-
-	// クールタイム取得
-	// TODO: スキル(E)・乱撃(Q)のキーは廃止した。必殺技を実装するときに、必殺のクールタイムへ置き換える
-	float GetSkillCoolRatio()const { return 1.0f; }
-	float GetFlurryCoolRatio()const { return 1.0f; }
-
-	// コンボガイドUI用の情報
-	struct ComboGuideInfo
-	{
-		bool isActive = false;     // ガイドを出すか
-		int  maxCnt = 0;         // コンボの段数(Pipの数)
-		int  doneCnt = 0;         // 入力済みの段数(Done にするPipの数)
-		int  nextKey[2] = { -1, -1 };  // 次に押せるキー。-1=なし 0=弱 1=強 (旧: 2=E 3=Q は廃止)
-	};
-
-	ComboGuideInfo GetComboGuideInfo() const;
 
 private:
 
@@ -136,6 +122,8 @@ private:
 	void CheckEnemyAhead();
 
 	std::shared_ptr<Attack> m_spAttack = nullptr;
+	std::weak_ptr<KdTexture> m_wpHitEffectTex = {};
+	float m_hitEffectAlpha = 1.0f;
 
 	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};
 
@@ -261,4 +249,7 @@ private:
 	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
 	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
 	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
+
+	// 攻撃の入力を受け付けないか
+	bool m_isAttackLock = false;
 };

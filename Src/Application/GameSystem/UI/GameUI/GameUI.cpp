@@ -6,8 +6,6 @@
 
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
-#include "../Combo/ComboUI.h"
-
 #include "AssetManager.h"
 
 #include "../../../main.h"
@@ -51,12 +49,13 @@ void GameUI::Init()
 			m_wpLetterBox[1] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("LetterBoxBottomTex"));
 	}
 
+	// ゲージ下
 	m_wpBossNameTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("BossNameTex"));
-
-	m_spCombo = std::make_shared<ComboUI>();
-	m_spCombo->Init();
+	// ムービー用のボスの名前
+	m_wpBossMovieNameTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("BossMovieNameTex"));
 
 	m_isCreateBossUI = false;
+	m_isBossName = false;
 }
 
 void GameUI::PreUpdate()
@@ -86,17 +85,6 @@ void GameUI::Update()
 		ui->Update();
 	}
 
-	if (m_spHitDamageTex)
-	{
-		m_hitDamageAlpha -= 0.01f * dt;
-		m_hitDamageAlpha = std::clamp(m_hitDamageAlpha, 0.0f, 1.0f);
-
-		if (m_hitDamageAlpha <= 0.0f)
-		{
-			m_spHitDamageTex = nullptr;
-		}
-	}
-
 	if (!m_wpEnemyManager.expired())
 	{
 		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
@@ -106,11 +94,6 @@ void GameUI::Update()
 	{
 		m_spGameFont->SetKnockOutNum(m_knockOutNum);
 		m_spGameFont->Update();
-	}
-
-	if (m_spCombo)
-	{
-		m_spCombo->Update();
 	}
 
 	// レターボックスのアルファ値
@@ -123,10 +106,10 @@ void GameUI::Update()
 		m_letterAlpha = std::clamp(m_letterAlpha, 0.0f, 1.0f);
 
 		m_isHold?
-			m_bossNameAlpha += 0.1f * dt :
-			m_bossNameAlpha -= 0.05f * dt;
+			m_bossMovieNameAlpha += 0.1f * dt :
+			m_bossMovieNameAlpha -= 0.05f * dt;
 
-		m_bossNameAlpha = std::clamp(m_bossNameAlpha, 0.0f, 1.0f);
+		m_bossMovieNameAlpha = std::clamp(m_bossMovieNameAlpha, 0.0f, 1.0f);
 	}
 
 	// プレイヤーHP
@@ -177,12 +160,6 @@ void GameUI::Update()
 
 void GameUI::DrawSprite()
 {
-	if (m_spHitDamageTex)
-	{
-		Math::Color col = { 1,1,1,m_hitDamageAlpha };
-		KdShaderManager::Instance().m_spriteShader.DrawTex(m_spHitDamageTex, 0, 0, nullptr, &col);
-	}
-
 	if (!m_isPlayMovie)
 	{
 		for (auto& ui : m_uiList)
@@ -194,10 +171,14 @@ void GameUI::DrawSprite()
 		{
 			m_spGameFont->DrawSprite();
 		}
+	}
 
-		if (m_spCombo)
+	// ゲージ下のボスの名前
+	if (m_isBossName)
+	{
+		if (auto _spTex = m_wpBossNameTex.lock())
 		{
-			m_spCombo->DrawSprite();
+			KdShaderManager::Instance().m_spriteShader.DrawTex(_spTex, 0, 300);
 		}
 	}
 
@@ -221,8 +202,8 @@ void GameUI::DrawSprite()
 
 	if (m_isHold)
 	{
-		Math::Color col = { 1,1,1,m_bossNameAlpha };
-		if (auto _bossNameTex = m_wpBossNameTex.lock())
+		Math::Color col = { 1,1,1,m_bossMovieNameAlpha };
+		if (auto _bossNameTex = m_wpBossMovieNameTex.lock())
 		{
 			KdShaderManager::Instance().m_spriteShader.DrawTex(_bossNameTex, 350, 0, nullptr, &col);
 		}
@@ -234,32 +215,6 @@ void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 	if (!enemyManager) return;
 
 	m_wpEnemyManager = enemyManager;
-}
-
-void GameUI::SetSkillCoolRatio(float ratio)
-{
-	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eSkill, ratio);
-}
-
-void GameUI::SetFlurryCoolRatio(float ratio)
-{
-	if (m_spCombo) m_spCombo->SetCoolRatio(ComboUI::UIGroup::eFlurry, ratio);
-}
-
-void GameUI::SetComboGuide(bool isActive, int maxCnt, int doneCnt, int nextKey0, int nextKey1)
-{
-	if (m_spCombo) m_spCombo->SetComboGuide(isActive, maxCnt, doneCnt, nextKey0, nextKey1);
-}
-
-void GameUI::SetHitDamageEffect(bool isHitDamage)
-{
-	// 画像の生成
-	if(!m_spHitDamageTex && isHitDamage)
-	{
-		m_hitDamageAlpha = 1.0f;
-		m_spHitDamageTex = std::make_shared<KdTexture>();
-		m_spHitDamageTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageVignetteTex"));
-	}
 }
 
 void GameUI::Release()
@@ -297,4 +252,5 @@ void GameUI::CreateBossHP()
 	m_uiList.push_back(m_spBossHP);
 
 	m_isCreateBossUI = true;
+	m_isBossName = true;
 }

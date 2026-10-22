@@ -42,9 +42,27 @@ void Player::Init()
 
 void Player::Update()
 {
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
+
 	if (!m_spModel) return;
 	if (m_isTitle)
 	{
+		// アニメーション速度をデフォルト値へ
+		m_animSpeed = kDefaultAnimSpeed;
+
+		// 走るSEを消す
+		if (auto se = m_wpRunSE.lock())
+		{
+			se->Stop();
+			m_isRunSE = false;
+		}
+
+		// ノックダウン以外はアイドル状態へ
+		if (!m_isDefeated)
+		{
+			PlayAnimation("Idle", true, 5);
+		}
+
 		m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 		m_spModel->CalcNodeMatrices();
 
@@ -64,17 +82,26 @@ void Player::Update()
 	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
 
+	if (m_hitEffectAlpha > 0.0f)
+	{
+		m_hitEffectAlpha -= _dt * 0.01f;
+	}
+
+	if (m_hitEffectAlpha <= 0.0f)
+	{
+		m_hitEffectAlpha = 0.0f;
+	}
+
 	// 攻撃処理
 	UpdateAttack();
 
 	// コンボの進行(次の技へ移るか、終わるか)
 	if (m_combo.IsActive())
 	{
-		const float _deltaFrame = Application::Instance().GetDeltaTime() * 60;
 		const bool _isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
 
 		const ComboController::Result _result =
-			m_combo.Update(_deltaFrame, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
+			m_combo.Update(_dt, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
 
 		if (_result.type == ComboController::Result::Type::StartAttack)
 		{
@@ -347,6 +374,15 @@ void Player::DrawLit()
 	KdShaderManager::Instance().UndoRasterizerState();
 }
 
+void Player::DrawSprite()
+{
+	if (auto _spTex = m_wpHitEffectTex.lock())
+	{
+		const Math::Color col = { 1,1,1,m_hitEffectAlpha };
+		KdShaderManager::Instance().m_spriteShader.DrawTex(_spTex, 0, 0, nullptr, &col);
+	}
+}
+
 void Player::GenerateDepthMapFromLight()
 {
 	if (!m_spModel) return;
@@ -368,7 +404,12 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 
 	m_hp -= dmg;
 
-	if (m_hp < 0)
+	m_hitEffectAlpha = 1.0f;
+	m_hp > 30 ?
+		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex1")) :
+		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex2"));
+
+	if (m_hp <= 0)
 	{
 		m_hp = 0;
 		StartDefeat();
@@ -377,7 +418,7 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 
 	if (!m_isAttack && !m_isHitSmall)
 	{
-		PlayAnimation("Hit", false, 1, 0, 0, true);
+		PlayAnimation("Hit", false, 1);
 		m_isHitSmall = true;
 		m_isMove = false;
 	}
@@ -460,7 +501,7 @@ void Player::Control()
 			PlayAnimation("Run", true, 3);
 
 			m_animSpeed = 1.3f;
-			m_moveEase.add = 0.01f;
+			m_moveEase.add = 0.02f;
 			m_moveEase.mul = 1.05f;
 
 			// 移動方向と現在の向きの差
@@ -479,6 +520,7 @@ void Player::Control()
 				if (!m_isRunSE)
 				{
 					m_wpRunSE = KdAudioManager::Instance().Play("Asset/Sound/SE/Character/RunSE.wav", true);
+					if (auto se = m_wpRunSE.lock()) { se->SetVolume(0.08f); }
 					m_isRunSE = true;
 				}
 			}
@@ -527,15 +569,34 @@ void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
 	m_isTitle = isTitle;
 }
 
-void Player::PlayIdle()
+void Player::StopForEvent()
 {
-	PlayAnimation("Idle", true, 5);
+	// コンボ・攻撃判定・攻撃移動を打ち切る
+	m_combo.Reset();
+	m_spAttack = nullptr;
+	m_attackMoves.clear();
+	m_isAttack = false;
+	m_isSpecialAttack = false;
+	m_isHitSmall = false;
+
+	// 技のカメラ固定は戻さずに手放す(この後ムービーがカメラを引き継ぐ)
+	m_isCameraFix = false;
+
+	// 移動を止める
+	m_moveDir = Math::Vector3::Zero;
+	m_moveStartSpeed = 0.0f;
 	m_isMove = false;
 	m_isMoveKey = false;
 
-	if (auto runSE = m_wpRunSE.lock())
+	// ボタンを押したままムービーが明けても、攻撃が出ないようにする
+	for (bool& _isKey : m_isPrevAttackKey) { _isKey = true; }
+
+	m_animSpeed = kDefaultAnimSpeed;
+	PlayAnimation("Idle", true, 5);
+
+	if (auto _spRunSE = m_wpRunSE.lock())
 	{
-		runSE->Stop();
+		_spRunSE->Stop();
 		m_isRunSE = false;
 	}
 }
@@ -565,13 +626,6 @@ float Player::GetKnockBackSpeed() const
 	return _pAttack ? _pAttack->knockBackSpeed : kDefaultKnockBackSpeed;
 }
 
-Player::ComboGuideInfo Player::GetComboGuideInfo() const
-{
-	// TODO: コンボガイドUIは今は表示しない。表示するときは m_combo.GetCurrentNode() から
-	//       次に押せる入力(弱・強)を取り出して作る
-	return ComboGuideInfo();
-}
-
 void Player::ReloadComboAttacks()
 {
 	if (m_spComboData) m_spComboData->ReloadAttacks(m_comboJson);
@@ -594,6 +648,7 @@ bool Player::ReloadComboData()
 
 void Player::AttackControl()
 {
+	if (m_isAttackLock) return;
 	if (m_isDefeated) return;
 
 	// 論理入力へ変換する(キーボード。コントローラーは後で追加する)

@@ -31,6 +31,7 @@ struct VSInput
 	// ---- per-instance ----
 	row_major float4x4 instWorld : WORLD;
 	uint instBoneOfs : BONEOFFSET;
+	float instDitherRate : DITHERRATE;
 };
 
 VSOutputGenShadow main(VSInput In)
@@ -68,6 +69,8 @@ VSOutputGenShadow main(VSInput In)
 
 	Out.UV = In.uv;
 	Out.Color = In.color;
+
+	Out.DitherRate = In.instDitherRate;
 
 	return Out;
 }

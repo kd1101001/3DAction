@@ -37,4 +37,15 @@ private:
 	ResultType m_resultType = ResultType::eVictory;
 
 	static constexpr Math::Color kDefeatColor = { 0.85f, 0.1f, 0.1f, 1.0f };
+
+	// 勝敗のアニメーション
+	static constexpr int   kAnimFrameNum = 16;		// 画像の枚数(00～15)
+	static constexpr float kAnimFps = 15.0f;	// 1秒に進める枚数
+	static constexpr int   kAnimLoopStart = 11;		// 往復する範囲の下限(上限は最後の画像)
+
+	std::vector<std::shared_ptr<KdTexture>> m_spAnimTexList = {};
+	float m_animFrame = 0.0f;
+
+	// 今のアニメーションで表示する画像の番号
+	int GetAnimIndex() const;
 };

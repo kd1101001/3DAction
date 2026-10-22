@@ -26,6 +26,10 @@ public:
 	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }
 
 	bool	IsEditorMode()		const	{ return m_isEditorMode; }
+
+	// isVisible : true でカーソル表示、false で非表示
+	void SetCursorVisible(bool isVisible);
+	
 private:
 
 	void KdBeginUpdate();
@@ -47,6 +51,9 @@ private:
 	// アプリケーション解放
 	void Release();
 
+	// カーソル画像の描画
+	void DrawCursor();
+
 	// ゲームウィンドウクラス
 	KdWindow		m_window;
 
@@ -55,6 +62,13 @@ private:
 
 	// ヒットストップコントローラー
 	HitStopController m_hitStopController;
+
+	// マウスの画像
+	std::vector<std::weak_ptr<KdTexture>> m_wpCursorTex	= {};
+	// マウスの座標
+	Math::Vector2				m_cursorPos		= {};
+	// マウス表示
+	bool						m_isShowCursor	= false;
 
 	// ゲーム終了フラグ trueで終了する
 	bool		m_endFlag = false;

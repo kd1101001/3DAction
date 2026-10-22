@@ -112,7 +112,8 @@ void Attack::Update()
 			{
 				if (!seName.empty())
 				{
-					KdAudioManager::Instance().Play(seName);
+					m_wpAttackSE = KdAudioManager::Instance().Play(seName);
+					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
 				}
 				++m_nextWindowSEIndex;
 			}
@@ -133,7 +134,8 @@ void Attack::Update()
 			{
 				if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
 				{
-					KdAudioManager::Instance().Play(m_attackSEName);
+					m_wpAttackSE = KdAudioManager::Instance().Play(m_attackSEName);
+					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
 					m_isAttackSE = true;
 					--m_attackSENum;
 					m_attackSEFrame = 12;
@@ -365,7 +367,7 @@ void Attack::BoxCheck()
 			}
 			else if (IsKnockdown())
 			{
-				Application::Instance().StartHitStop(0.15f);
+				Application::Instance().StartHitStop(0.01f);
 			}
 
 			m_hitCntCache = m_attackCnt;
@@ -433,29 +435,29 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 		return;
 	}
 
-	if (!m_wpCamera.expired())
-	{
-		if (m_type == special || m_type == finish)
-		{
-			m_wpCamera.lock()->TriggerShake(10.0f);
-			Application::Instance().StartHitStop(0.1f);
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(90);
-			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(90, 0.15f);
-			return;
-		}
-		if (isLastCombo)
-		{
-			m_wpCamera.lock()->TriggerShake(1.5f);
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(10);
-			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(20);
-		}
-		else
-		{
-			m_wpCamera.lock()->TriggerShake(0.6f);
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(5);
-			KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(10);
-		}
-	}
+	//if (!m_wpCamera.expired())
+	//{
+	//	if (m_type == special || m_type == finish)
+	//	{
+	//		m_wpCamera.lock()->TriggerShake(10.0f);
+	//		Application::Instance().StartHitStop(0.1f);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(90);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(90, 0.15f);
+	//		return;
+	//	}
+	//	if (isLastCombo)
+	//	{
+	//		m_wpCamera.lock()->TriggerShake(1.5f);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(10);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(20);
+	//	}
+	//	else
+	//	{
+	//		m_wpCamera.lock()->TriggerShake(0.6f);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(5);
+	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(10);
+	//	}
+	//}
 
 	//SpriteEffectManager::Instance().Play("SlashArc", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
 	//SpriteEffectManager::Instance().Play("ShockRing", m_playerPos, Math::Vector3(0.0f, 0.0f, 0.0f));

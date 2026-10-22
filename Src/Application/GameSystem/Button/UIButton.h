@@ -31,6 +31,9 @@ private:
 	// 画像ポインタ変数
 	std::shared_ptr<KdTexture>	m_spTex = nullptr;
 
+	// サウンドのデータを保持
+	std::weak_ptr<KdSoundInstance> m_wpButtonSE = {};
+
 	// ボタンの名前
 	std::string m_buttonName = "";
 

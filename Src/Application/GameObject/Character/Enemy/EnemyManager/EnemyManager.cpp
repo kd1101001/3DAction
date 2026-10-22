@@ -129,6 +129,7 @@ void EnemyManager::PreDraw()
 {
 	// 情報をクリア
 	m_swordWorlds.clear();
+	m_swordDitherRates.clear();
 	m_batches.clear();
 
 	// 敵、刀のデータを集める
@@ -144,13 +145,18 @@ void EnemyManager::DrawLitInstanced()
 	{
 		InstanceBatch& _batch = _pair.second;
 
+		const Math::Vector3 _rimColor = _batch.m_isBoss
+			? Math::Vector3(0.0f, 0.0f, 0.0f)	// ボス: 
+			: Math::Vector3(1.0f, 0.0f, 0.0f);	// 雑魚: 赤
+
 		// リムライトの有効化
 		KdShaderManager::Instance().m_StandardShader.SetRimLightEnable(true);
 		// リムライトの設定
-		KdShaderManager::Instance().m_StandardShader.SetRimLight(Math::Vector3(1.0f, 0.0f, 0.0f), 2.0f, 0.4f);
+		KdShaderManager::Instance().m_StandardShader.SetRimLight(_rimColor, 2.0f, 0.4f);
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
+			kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates);
 	}
 
 	// リムライトを無効化
@@ -166,7 +172,8 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 		InstanceBatch& _batch = _pair.second;
 
 		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
-			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds);
+			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
+			kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates);
 	}
 }
 
@@ -179,7 +186,7 @@ void EnemyManager::DrawLitMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
 }
 
 void EnemyManager::GenerateDepthMapFromLightMDInstanced()
@@ -191,7 +198,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds);
+	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -214,7 +221,7 @@ const Math::Vector3& EnemyManager::GetBossPos() const
 
 float EnemyManager::GetBossDegAngY() const
 {
-	return m_spBoss ? m_spBoss->GetDegAngY() + 30 : 0;
+	return m_spBoss ? m_spBoss->GetDegAngY() : 0;
 }
 
 int EnemyManager::GetBossHP() const
@@ -243,6 +250,8 @@ WaveSpawnData EnemyManager::SpawnData(EnemyType type)
 	data.spawnNum	= m_json["Enemy"]["SpawnNum"][m_waveCnt];
 	// HPの設定
 	data.hp			= m_json["Enemy"]["HP"];
+	// Y軸の回転角度
+	data.angY		= m_json["Enemy"]["AngY"][m_waveCnt];
 
 	// データを取得
 	return data;
@@ -252,8 +261,6 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 {
 	constexpr int SquadSize = 7;
 	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
-
-	std::shared_ptr<EvilSpirit> spCurrentLeader = nullptr;
 	int indexInSquad = 0;
 
 	int remaining = data.spawnNum;
@@ -286,22 +293,12 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 			spEvilSpirit->SetJsonData(m_attackJson, m_json);
 			spEvilSpirit->Init();
 			spEvilSpirit->SetPos(pos);
+			spEvilSpirit->SetRotY(data.angY);
 			spEvilSpirit->SetHitPoint(data.hp);
 
 			if (!m_wpPlayer.expired())
 			{
 				spEvilSpirit->SetTarget(m_wpPlayer.lock());
-			}
-
-			if (indexInSquad == 0)
-			{
-				spCurrentLeader = spEvilSpirit;
-				spEvilSpirit->SetIsLeader(true);
-			}
-			else
-			{
-				spEvilSpirit->SetIsLeader(false);
-				spEvilSpirit->SetLeader(spCurrentLeader);
 			}
 
 			indexInSquad = (indexInSquad + 1) % SquadSize;
@@ -338,13 +335,14 @@ void EnemyManager::SpawnBoss()
 
 	Math::Vector3 pos =
 	{
-		m_json["Boss"]["Pos"]["X"],
-		m_json["Boss"]["Pos"]["Y"],
-		m_json["Boss"]["Pos"]["Z"]
+		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
+		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
 	};
 
 	m_spBoss->SetPos(pos);
 	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
+	m_spBoss->SetRotY(m_json["Boss"]["AngY"]);
 
 	if (!m_wpPlayer.expired())
 	{
@@ -379,6 +377,9 @@ void EnemyManager::BuildInstanceBatches()
 
 	for (auto& _enemy : m_enemyList)
 	{
+		// 透明になりきった敵は描かない(アルファ0でも深度は書き込まれ、後ろの物が隠れるため)
+		if (_enemy->GetDitherRate() >= 1.0f) continue;
+
 		auto _spModelWork = _enemy->GetModelWork();
 		if (!_spModelWork) continue;
 
@@ -402,6 +403,8 @@ void EnemyManager::BuildInstanceBatches()
 		_batch.m_spMeshData = _spMeshData;
 		_batch.m_models.push_back(_spModelWork);
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
+		_batch.m_isBoss = (_enemy == m_spBoss);
+		_batch.m_ditherRates.push_back(_enemy->GetDitherRate());
 	}
 }
 
@@ -413,6 +416,10 @@ void EnemyManager::BuildSwordWorlds()
 
 	for (auto& _enemy : m_enemyList)
 	{
+		// 透明になりきった敵の刀は描かない(本体と同じ)
+		const float _ditherRate = _enemy->GetDitherRate();
+		if (_ditherRate >= 1.0f) continue;
+
 		// 遠い敵の刀は描かない(体が低ポリになる距離)
 		if (_enemy->GetMeshLod() > kSwordMaxLod) continue;
 
@@ -425,5 +432,6 @@ void EnemyManager::BuildSwordWorlds()
 		if (!_culler.IsModelVisible(m_spEnemySwordData, _mWorld, kSwordCullMargin)) continue;
 
 		m_swordWorlds.push_back(_mWorld);
+		m_swordDitherRates.push_back(_ditherRate);
 	}
 }

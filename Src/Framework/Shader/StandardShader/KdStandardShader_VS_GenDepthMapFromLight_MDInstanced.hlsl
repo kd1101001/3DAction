@@ -12,6 +12,7 @@ struct VSInput
 	float3 normal : NORMAL;
 	float3 tangent : TANGENT;
 	row_major float4x4 instWorld : WORLD;
+	float instDitherRate : DITHERRATE;
 };
 
 VSOutputGenShadow main(VSInput In)
@@ -33,6 +34,9 @@ VSOutputGenShadow main(VSInput In)
 
 	Out.UV = In.uv;
 	Out.Color = In.color;
+
+	// アルファディザの割合
+	Out.DitherRate = In.instDitherRate;
 
 	return Out;
 }

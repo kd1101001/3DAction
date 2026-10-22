@@ -41,6 +41,12 @@ public:
 		m_wpTarget = _target;
 	}
 
+	void SetRotY(float rotY)
+	{
+		m_angle = rotY;
+		m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+	}
+
 	void SetWeapon(const std::shared_ptr<Sword>& spWeapon) { m_wpWeapon = spWeapon; }
 	std::shared_ptr<Sword> GetWeapon() const { return m_wpWeapon.lock(); }
 
@@ -64,6 +70,9 @@ public:
 
 	// 死亡演出が終わったか(消さない敵でも、クリア判定に使える)
 	bool IsDeadFinished() const { return m_deadFrame >= kMaxDeadFrame; }
+
+	// 倒れてから消えるまでのアルファディザ割合(0〜1)
+	float GetDitherRate() const { return m_ditherRate; }
 
 private:
 
@@ -215,4 +224,8 @@ protected:
 
 	// 死亡演出が終わったら、リストから消すか(消したくない敵はfalseを返す)
 	virtual bool IsRemoveOnDead() const { return true; }
+
+	float m_ditherRate = 0.0f;
+	// 倒れてから、消え始めるフレーム
+	static constexpr float kDitherStartFrame = 90.0f;
 };

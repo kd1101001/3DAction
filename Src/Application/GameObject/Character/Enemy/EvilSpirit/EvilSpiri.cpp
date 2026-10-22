@@ -24,6 +24,9 @@ void EvilSpirit::Init()
 
 void EvilSpirit::Update()
 {
+	// デルタタイム
+	const float dt = Application::Instance().GetDeltaTime() * 60;
+
 	// ノックダウンは追跡より優先する
 	if (m_isForcedKnockDown)
 	{
@@ -36,19 +39,37 @@ void EvilSpirit::Update()
 	{
 		// リーダー自身、またはNear(近距離)の敵は通常通り個別にAI・索敵を行う。
 		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
-		if (!m_isLeader && m_lodTier != LodTier::Near && !m_wpLeader.expired())
+		if (m_lodTier != LodTier::Near && !m_isAttack)
 		{
-			//FollowLeader();
 			// アニメーションの再生
 			PlayAnimation("Idle", true, 5);
+			m_attackFrame -= (dt * 0.2f);
 		}
 		else
 		{
 			ChaseTarget();
 		}
+
+		m_attackFrame = std::clamp(m_attackFrame, 0.0f, kAttackFrame);
 	}
 
+	if (m_upAnimator->GetAnimationName() == "Attack")
+	{
+		if (m_upAnimator->IsAnimationEnd())
+		{
+			m_attackFrame = 0;
+			m_isAttack = false;
+		}
+	}
+
+	UpdateAttackHit();
+
 	EnemyBase::Update();
+
+	if (GetAsyncKeyState('Y') & 0x8000)
+	{
+		OnHit(m_dir, false, 0, 20);
+	}
 
 	// ====================================================
 	// 行列
@@ -63,6 +84,7 @@ void EvilSpirit::Update()
 
 void EvilSpirit::ChaseTarget()
 {
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
 	if (auto player = m_wpTarget.lock())
 	{
 		if(player->IsDefeated())
@@ -129,7 +151,7 @@ void EvilSpirit::ChaseTarget()
 			isShouldMove = true;
 		}
 
-		if (isShouldMove)
+		if (isShouldMove && !m_isAttack)
 		{
 			m_isMove = true;
 
@@ -144,8 +166,8 @@ void EvilSpirit::ChaseTarget()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
 			{
-				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+				m_moveStartSpeed += 0.01f * _dt;
+				m_moveStartSpeed *= std::pow(1.05f, _dt);
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -167,7 +189,16 @@ void EvilSpirit::ChaseTarget()
 			m_searchRangeCnt = 0;
 
 			// アニメーションの再生
-			PlayAnimation("Idle", true, 5);
+			if (m_attackFrame >= kAttackFrame)
+			{
+				PlayAnimation("Attack", false, 15);
+				CreateAttackBox();
+				m_isAttack = true;
+			}
+			else
+			{
+				PlayAnimation("Idle", true, 5);
+			}
 		}
 
 		if (m_searchRangeCnt > 30)
@@ -182,67 +213,63 @@ void EvilSpirit::ChaseTarget()
 		float approachScale = 1.0f;
 		if (Dist < m_SlowDownDistance)
 		{
+			m_attackFrame += _dt;
 			float t = (Dist - m_StopDistance) / (m_SlowDownDistance - m_StopDistance);
 			approachScale = std::max(0.0f, std::min(1.0f, t));
 		}
 
-		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * (Application::Instance().GetDeltaTime() * 60);
+		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * _dt;
 	}
 }
 
-// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// リーダーの周囲の決められた位置(フォーメーションオフセット)へ向かうだけの簡易AI
-// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-void EvilSpirit::FollowLeader()
+void EvilSpirit::CreateAttackBox()
 {
-	if (m_isHitAttack) return;
-
-	auto leader = m_wpLeader.lock();
-	if (!leader)
+	if (m_upAnimator->GetTime() >= 10)
 	{
-		// リーダーが消滅していたら通常AIにフォールバック
-		ChaseTarget();
-		return;
-	}
-
-	m_isMove = false;
-
-	// リーダーの向きを基準にオフセットを回転させ、追従目標地点を算出する
-	Math::Vector3 targetPos = leader->GetPos() + m_formationOffset;
-
-	Math::Vector3 toTarget = targetPos - m_pos;
-	toTarget.y = 0.0f;
-	float dist = toTarget.Length();
-
-	// 目標にかなり近づいたら完全停止(オーバーシュートで押し合いになるのを防ぐ)
-	const float ArriveDist = 1.8f;
-
-	if (dist > ArriveDist)
-	{
-		m_isMove = true;
-
-		toTarget.Normalize();
-		m_dir = toTarget;
-		UpdateRotate();
-
-		if (m_searchRangeCnt <= 0)
+		if (m_upAnimator->GetTime() < 11)
 		{
-			PlayAnimation("Run", true, 3);
+			auto spPlayer = m_wpTarget.lock();
+
+			if (!m_spAttack)
+			{
+				static constexpr float kAttackWidth = 1.0f;
+				static constexpr float kAttackDepth = 1.2f;
+
+				Math::Vector3 atkPos = m_pos;
+				atkPos += m_mWorld.Forward() * 0.25f;
+
+				Math::Vector3 _boxSize =
+				{
+					kAttackWidth * 0.5f, 1.0f, kAttackDepth * 0.5f
+				};
+
+				Math::Matrix mAttackWorld =
+					m_rotYMat * Math::Matrix::CreateTranslation(atkPos);
+
+				m_spAttack = std::make_shared<Attack>();
+				m_spAttack->Init();
+				m_spAttack->SetMatrix(mAttackWorld, m_angle);
+				m_spAttack->SetBoxSize(_boxSize);
+				m_spAttack->SetTarget(spPlayer);
+				m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
+				m_spAttack->SetHitStartFrame(12);
+				m_spAttack->SetHitFrame(10.0f);
+				m_spAttack->SetAttackCnt(0, 0, 2);
+				m_spAttack->SetEnableCnt(45);
+			}
 		}
-		m_animSpeed = 1.0f;
-		m_searchRangeCnt++;
-
-		// 目標に近いほど速度を落とす(0.5m手前から減速し始める)
-		const float kSlowDownDist = 2.0f;
-		float speedScale = std::min(1.0f, dist / kSlowDownDist);
-
-		m_pos += m_dir * m_MoveSpeed * speedScale * (Application::Instance().GetDeltaTime() * 60);
 	}
-	else
+}
+
+void EvilSpirit::UpdateAttackHit()
+{
+	if (!m_spAttack) return;
+
+	m_spAttack->Update();
+	m_spAttack->PostUpdate();
+
+	if (m_spAttack->IsExpired())
 	{
-		m_animSpeed = 1.0f;
-		m_dir = {};
-		m_searchRangeCnt = 0;
-		PlayAnimation("Idle", true, 5);
+		m_spAttack = nullptr;
 	}
 }
