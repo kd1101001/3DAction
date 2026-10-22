@@ -56,6 +56,19 @@ namespace
 	}
 }
 
+namespace
+{
+	// float を小数点以下 decimalPlaces 桁の double に丸める
+	// (float のまま JSON に入れると 1.2999999523… のように出るため)
+	double ToJsonNumber(float value, int decimalPlaces = 3)
+	{
+		const double _scale = std::pow(10.0, decimalPlaces);
+		const double _result = std::round(static_cast<double>(value) * _scale) / _scale;
+
+		return _result + 0.0;	// -0 を 0 にする
+	}
+}
+
 MapEditor::MapEditor()
 {}
 MapEditor::~MapEditor()
@@ -799,15 +812,15 @@ void MapEditor::SaveJson(const std::string& path)
 		objJson["name"]		= spObj->GetObjectName();
 		objJson["asset"]	= spObj->GetFileName();
 
-		objJson["pos"]		= { t[0], t[1], t[2] };
-		objJson["rot"]		= { r[0], r[1], r[2] }; // 度数法(degree)
-		objJson["scale"]	= { s[0], s[1], s[2] };
+		objJson["pos"]	 = { ToJsonNumber(t[0]), ToJsonNumber(t[1]), ToJsonNumber(t[2]) };
+		objJson["rot"]	 = { ToJsonNumber(r[0]), ToJsonNumber(r[1]), ToJsonNumber(r[2]) };
+		objJson["scale"] = { ToJsonNumber(s[0]), ToJsonNumber(s[1]), ToJsonNumber(s[2]) };
 
 		objJson["collisionType"] = spObj->GetHitType();
 
 		if (spObj->IsEventObject())
 		{
-			objJson["moveRotY"] = spObj->GetMoveRotY();
+			objJson["moveRotY"] = ToJsonNumber(spObj->GetMoveRotY());
 			objJson["eventId"] = spObj->GetEventId();
 		}
 

@@ -18,6 +18,20 @@ void ResultUI::Init()
 	m_alpha = 0.0f;
 	m_isClear = false;
 	m_clearFrame = 0;
+
+	// 勝敗のアニメーション画像を読み込む(00～15)
+	m_animFrame = 0.0f;
+	m_spAnimTexList.clear();
+
+	const char* _prefix = (m_resultType == ResultType::eVictory) ? "VictoryAnim" : "DefeatAnim";
+
+	for (int i = 0; i < kAnimFrameNum; ++i)
+	{
+		char _key[64];
+		sprintf_s(_key, "%s%02dTex", _prefix, i);
+
+		m_spAnimTexList.push_back(KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(_key)));
+	}
 }
 
 void ResultUI::PreUpdate()
@@ -46,6 +60,18 @@ void ResultUI::Update()
 		{
 			m_alpha = kMaxAlpha;
 			m_clearFrame += Application::Instance().GetDeltaTime() * 60;
+
+			// 画像が出ている間、アニメーションを進める
+			m_animFrame += Application::Instance().GetDeltaTime() * kAnimFps;
+
+			// 往復の1周分を超えたら、同じ並びの位置に戻す(数値が増え続けないように)
+			const int _span = kAnimFrameNum - 1 - kAnimLoopStart;	// 往復の幅(15 - 11 = 4)
+			const float _period = static_cast<float>(_span * 2);	// 往復の1周(8コマ)
+
+			if (m_animFrame >= (kAnimFrameNum - 1) + _period)
+			{
+				m_animFrame -= _period;
+			}
 		}
 		else
 		{
@@ -77,13 +103,30 @@ void ResultUI::DrawSprite()
 
 	if (m_alpha == kMaxAlpha)
 	{
-		if (m_resultType == ResultType::eVictory)
+		// 勝敗のアニメーション
+		const int _index = GetAnimIndex();
+		if (_index < static_cast<int>(m_spAnimTexList.size()) && m_spAnimTexList[_index])
 		{
-			KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kYellowColor, 2.0f, "勝利");
-		}
-		else
-		{
-			KdShaderManager::Instance().m_spriteShader.DrawFont(Math::Vector2::Zero, &kDefeatColor, 2.0f, "敗北");
+			KdShaderManager::Instance().m_spriteShader.DrawTex(m_spAnimTexList[_index].get(), 0, 120);
 		}
 	}
+}
+
+int ResultUI::GetAnimIndex() const
+{
+	const int _step = static_cast<int>(m_animFrame);
+
+	// 最初は 0 → 15 まで順番に進む
+	if (_step < kAnimFrameNum)
+	{
+		return _step;
+	}
+
+	// その後は、15 と 11 の間を往復する
+	const int _span = kAnimFrameNum - 1 - kAnimLoopStart;
+	const int _k = (_step - (kAnimFrameNum - 1)) % (_span * 2);
+
+	return (_k <= _span)
+		? (kAnimFrameNum - 1 - _k)		// 15 → 11 へ戻る
+		: (kAnimLoopStart + (_k - _span));	// 11 → 15 へ進む
 }
