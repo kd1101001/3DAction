@@ -417,7 +417,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		Math::Vector3 sparkPos = m_pos + Math::Vector3(0.0f, 0.1f, 0.0f);
 
 		// 向き＝プレイヤー側へ、少し上向き
-		SpriteEffectManager::Instance().Play("Spark", sparkPos, Math::Vector3(0.0f, 0.2f, 0.0f));
+		SpriteEffectManager::Instance().Play("Spark", sparkPos, _hitDir);
 	}
 
 
@@ -534,7 +534,7 @@ void EnemyBase::StartForcedKnockDown()
 	SetHitType(KdCollider::Type::TypeNone);
 
 	m_animSpeed = 1.0f;
-	PlayAnimation("KnockDown", true, 7);
+	PlayAnimation("KnockDown", true, 20);
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)

@@ -106,7 +106,7 @@ public:
 		// 平行光
 		Math::Vector3		DirLight_Dir = { 1, -1, 1 };			// 光の方向
 		float				_blank1 = 0.0f;
-		Math::Vector3		DirLight_Color = { 1.0f, 1.0f, 1.0f };	// 光の色
+		Math::Vector3		DirLight_Color = { 1.25f, 1.0f, 0.8f };	// 光の色
 		float				_blank2 = 0.0f;
 
 		Math::Matrix		DirLight_mVP;					// ビュー行列と正射影行列の合成行列

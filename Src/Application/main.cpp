@@ -238,8 +238,8 @@ bool Application::Init(int w, int h)
 	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1,-1,1 }, { 1.7,1.5,1.5 });
 	KdShaderManager::Instance().WorkAmbientController().SetDistanceFog
 	(
-		Math::Vector3(0.25f, 0.2f, 0.21f),
-		0.015f
+		Math::Vector3(0.72f, 0.65f, 0.75f),
+		0.01f
 	);
 	KdShaderManager::Instance().WorkAmbientController().SetFogEnable(true, false);
 
