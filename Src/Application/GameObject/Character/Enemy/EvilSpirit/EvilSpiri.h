@@ -19,8 +19,6 @@ public:
 		m_spModel = _spModel;
 	}
 
-	void SetFormationOffset(const Math::Vector3& offset) { m_formationOffset = offset; }
-
 	void ChaseTarget();
 
 private:
@@ -33,12 +31,9 @@ private:
 	// 減速を開始する距離(この距離を切ったら徐々に速度を落とす)
 	static constexpr float m_SlowDownDistance = 1.5f;
 
-	Math::Vector3 m_formationOffset = {};
-
 	// 攻撃するまでのフレーム
 	float m_attackFrame = 0;
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 	static constexpr float kAttackFrame = 60;
-	bool m_isAttack = false;
 
 };
