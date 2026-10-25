@@ -46,6 +46,9 @@ VSOutputGenShadow main(
 
 	Out.Color = color;
 
+	// 通常描画(1体ずつ)はディザなし
+	Out.DitherRate = 0.0f;
+
 	// 出力
 	return Out;
 }

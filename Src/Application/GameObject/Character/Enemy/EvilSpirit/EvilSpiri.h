@@ -20,6 +20,7 @@ public:
 	}
 
 	void ChaseTarget();
+	void CancelAttack() override;
 
 private:
 
@@ -35,5 +36,8 @@ private:
 	float m_attackFrame = 0;
 	std::shared_ptr<Attack> m_spAttack = nullptr;
 	static constexpr float kAttackFrame = 60;
+
+	static constexpr float kRetryMinRate = 0.5f;  // 戻した後の最小(上限に対する割合)
+	static constexpr float kRetryMaxRate = 0.9f;  // 戻した後の最大
 
 };

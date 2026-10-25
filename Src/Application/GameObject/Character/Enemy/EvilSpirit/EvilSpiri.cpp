@@ -4,6 +4,8 @@
 
 #include "../../Player/Player.h"
 
+#include "../EnemyManager/EnemyManager.h"
+
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 #include "../../../../main.h"
@@ -59,6 +61,11 @@ void EvilSpirit::Update()
 		{
 			m_attackFrame = 0;
 			m_isAttack = false;
+
+			if (m_pEnemyManager)
+			{
+				m_pEnemyManager->AttackTokenRelease(this);
+			}
 		}
 	}
 
@@ -191,9 +198,18 @@ void EvilSpirit::ChaseTarget()
 			// アニメーションの再生
 			if (m_attackFrame >= kAttackFrame)
 			{
-				PlayAnimation("Attack", false, 15);
-				CreateAttackBox();
-				m_isAttack = true;
+				if (m_pEnemyManager && m_pEnemyManager->TryAcquireAttackToken(this))
+				{
+					PlayAnimation("Attack", false, 15);
+					CreateAttackBox();
+					m_isAttack = true;
+				}
+				else
+				{
+					// 取れなかった敵は、ばらばらのタイミングで再挑戦させる
+					m_attackFrame = kAttackFrame * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
+					PlayAnimation("Idle", true, 5);
+				}
 			}
 			else
 			{
@@ -220,6 +236,12 @@ void EvilSpirit::ChaseTarget()
 
 		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * _dt;
 	}
+}
+
+void EvilSpirit::CancelAttack()
+{
+	m_attackFrame = 0;
+	m_spAttack = nullptr;
 }
 
 void EvilSpirit::CreateAttackBox()

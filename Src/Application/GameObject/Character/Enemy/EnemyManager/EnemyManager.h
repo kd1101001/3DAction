@@ -104,6 +104,16 @@ public:
 
 	bool IsBossKnockDwon() { return m_isAllKnockDown; }
 
+	// ---------------------------------
+	// 
+	// 攻撃権の管理
+	// 
+	// ---------------------------------
+	// 攻撃権を持っているか
+	bool HasAttackToken(EnemyBase* enemy);
+	bool TryAcquireAttackToken(EnemyBase* enemy);
+	void AttackTokenRelease(EnemyBase* enemy);
+
 private:
 
 	WaveSpawnData SpawnData(EnemyType type);
@@ -121,7 +131,6 @@ private:
 	std::shared_ptr<KdModelWork> m_spModel = nullptr;
 	std::shared_ptr<Boss> m_spBoss = nullptr;
 
-	nlohmann::json m_attackJson;
 	nlohmann::json m_json;
 
 	// キル数
@@ -154,4 +163,13 @@ private:
 	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)
 
 	bool m_isAllKnockDown = false;	// ボス撃破による全員ノックダウンを実行済みか
+
+	// -----------------
+	// 敵の攻撃権の管理
+	// -----------------
+	// 権利保持をリストで管理
+	std::vector<EnemyBase*> m_pAttackerVec = {};
+
+	// 攻撃者の上限を設定
+	static constexpr int kAttackTokenMax = 3;
 };

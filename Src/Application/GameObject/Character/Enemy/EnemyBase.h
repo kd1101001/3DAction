@@ -5,6 +5,7 @@
 class KnockBackBase;
 class Player;
 class Sword;
+class EnemyManager;
 
 class EnemyBase : public AnimationObject
 {
@@ -20,9 +21,8 @@ public:
 	virtual void SetPos(const Math::Vector3& _pos)override { m_pos = _pos; }
 	virtual void Clear() {}
 
-	void SetJsonData(const nlohmann::json& attackJson, const nlohmann::json& enemyJson)
+	void SetJsonData(const nlohmann::json& enemyJson)
 	{
-		m_attackJson = attackJson;
 		m_json = enemyJson;
 	}
 
@@ -74,6 +74,8 @@ public:
 	// 倒れてから消えるまでのアルファディザ割合(0〜1)
 	float GetDitherRate() const { return m_ditherRate; }
 
+	void SetEnemyManager(EnemyManager* pEnemyManager);
+
 private:
 
 	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
@@ -119,9 +121,6 @@ protected:
 
 	// 方向ベクトル
 	Math::Vector3 m_dir = {};
-
-	// 攻撃の Json ファイル変数
-	nlohmann::json m_attackJson = {};
 
 	// 重力
 	float m_gravity = 0.0f;
@@ -228,4 +227,7 @@ protected:
 	float m_ditherRate = 0.0f;
 	// 倒れてから、消え始めるフレーム
 	static constexpr float kDitherStartFrame = 90.0f;
+
+	// 敵管理のポインタ変数
+	EnemyManager* m_pEnemyManager = nullptr;
 };

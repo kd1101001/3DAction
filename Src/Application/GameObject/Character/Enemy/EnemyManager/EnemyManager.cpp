@@ -38,7 +38,6 @@ void EnemyManager::Init()
 	m_isAllKnockDown = false;
 	m_spBoss = nullptr;	// 前回のボス(HP0)を見て、すぐ発動するのを防ぐ
 
-	ASSET_MGR.LoadJson("AttackAnimation", m_attackJson);
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 
 	// LODごとのモデルデータを読み込む(添字0が近距離)
@@ -55,6 +54,8 @@ void EnemyManager::Init()
 	m_knockOutNum = 0;
 
 	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath("Wakizashi"));
+
+	m_pAttackerVec.clear();
 }
 
 void EnemyManager::PreUpdate()
@@ -92,6 +93,28 @@ void EnemyManager::PreUpdate()
 			if (_enemy != m_spBoss && !_enemy->IsAlive()) continue;
 
 			_enemy->StartForcedKnockDown();
+		}
+	}
+
+	// 攻撃者が生存してなければベクターから削除
+	auto _enemy = m_pAttackerVec.begin();
+
+	while (_enemy != m_pAttackerVec.end())
+	{
+		if ((*_enemy) == nullptr)
+		{
+			_enemy = m_pAttackerVec.erase(_enemy);
+			continue;
+		}
+
+		if (!(*_enemy)->IsAlive())
+		{
+			// 生存していなければ攻撃権を削除
+			_enemy = m_pAttackerVec.erase(_enemy);
+		}
+		else
+		{
+			++_enemy;
 		}
 	}
 
@@ -231,6 +254,51 @@ int EnemyManager::GetBossHP() const
 	return m_spBoss->GetHP();
 }
 
+bool EnemyManager::HasAttackToken(EnemyBase* enemy)
+{
+	// ヌルポインタ、ボスはfalseを返す
+	if (!enemy || enemy == m_spBoss.get()) return false;
+
+	// 攻撃権を所持しているか確認する
+	for (auto _enemy : m_pAttackerVec)
+	{
+		if (_enemy == enemy)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool EnemyManager::TryAcquireAttackToken(EnemyBase* enemy)
+{
+	// ヌルポインタ、ボスはfalseを返す
+	if (!enemy || enemy == m_spBoss.get()) return false;
+
+	// すでに権利を持っていれば追加処理をしない
+	if (HasAttackToken(enemy)) return true;
+
+	// 攻撃者が上限値より小さいなら追加
+	if (m_pAttackerVec.size() < kAttackTokenMax)
+	{
+		m_pAttackerVec.push_back(enemy);
+		return true;
+	}
+	else
+	{
+		return false;
+	}
+}
+
+void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
+{
+	if (!enemy) return;
+
+	// 指定した攻撃者を削除
+	std::erase(m_pAttackerVec, enemy);
+}
+
 WaveSpawnData EnemyManager::SpawnData(EnemyType type)
 {
 	// ウェーブカウントの下限・上限の設定
@@ -259,9 +327,7 @@ WaveSpawnData EnemyManager::SpawnData(EnemyType type)
 
 void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 {
-	constexpr int SquadSize = 7;
 	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
-	int indexInSquad = 0;
 
 	int remaining = data.spawnNum;
 	int ring = 0;
@@ -290,7 +356,7 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 
 			auto spEvilSpirit = std::make_shared<EvilSpirit>();
 			spEvilSpirit->SetModel(m_spModel);
-			spEvilSpirit->SetJsonData(m_attackJson, m_json);
+			spEvilSpirit->SetJsonData(m_json);
 			spEvilSpirit->Init();
 			spEvilSpirit->SetPos(pos);
 			spEvilSpirit->SetRotY(data.angY);
@@ -301,7 +367,8 @@ void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
 				spEvilSpirit->SetTarget(m_wpPlayer.lock());
 			}
 
-			indexInSquad = (indexInSquad + 1) % SquadSize;
+			// this(EnemyManager)ポインタを渡す
+			spEvilSpirit->SetEnemyManager(this);
 
 			m_enemyList.push_back(spEvilSpirit);
 			SceneManager::Instance().AddObject(spEvilSpirit);
@@ -330,7 +397,7 @@ void EnemyManager::SpawnBoss()
 
 	m_spBoss = std::make_shared<Boss>();
 	m_spBoss->SetModel(m_spModel);
-	m_spBoss->SetJsonData(m_attackJson, m_json);
+	m_spBoss->SetJsonData(m_json);
 	m_spBoss->Init();
 
 	Math::Vector3 pos =

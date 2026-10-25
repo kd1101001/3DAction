@@ -26,8 +26,6 @@ void Player::Init()
 	//PlayAnimation("Run", true, 0, 0);
 
 	ASSET_MGR.LoadJson("PlayerData", m_json);
-	// 必殺技の演出(カメラ)がまだ旧データを参照しているため、残しておく
-	ASSET_MGR.LoadJson("AttackAnimation", m_atkJson);
 	// コンボ(技とつながり)
 	ASSET_MGR.LoadJson("ComboData", m_comboJson);
 	ReloadComboData();
