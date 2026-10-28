@@ -1,23 +1,14 @@
 ﻿#pragma once
 
-// ============================================================================
-// EnemyManager (骨子)
+// ---------------------------------------------
+// 
+// 敵の管理クラス
 //
-// ★注意: 敵クラス本体(Enemy)はまだプロジェクトに存在しない前提のため、
-// 　　　　ここでは「敵オブジェクトがKdModelWorkとワールド行列を提供してくれる」
-// 　　　　という最低限のインターフェースだけを仮定して書いています。
-// 　　　　実際の敵クラスの中身(AI・攻撃・当たり判定など)は含めていません。
-// 　　　　Enemyクラスができたら、下記の「仮のインターフェース」部分を
-// 　　　　実際のEnemyクラスの型・メンバに置き換えてください。
-// ============================================================================
-
-// ----------------------------------------------------------------------------
-// ★仮のインターフェース: 敵クラスに最低限期待する形
-//
-// 実際のEnemyクラスがこのメンバを持っていれば、下のEnemyManagerはそのまま使えます。
-//   ・KdModelWork& GetModelWork()  … 描画・アニメーション用のモデルワーク
-//   ・const Math::Matrix& GetMatrix() … KdGameObjectが標準で持っているワールド行列(そのまま使える)
-// ----------------------------------------------------------------------------
+// ★このクラスで扱うこと
+// ・敵、ボスの生成
+// ・インスタンシング描画
+// 
+// ---------------------------------------------
 
 class EnemyBase;
 class Player;
@@ -36,10 +27,13 @@ class EnemyManager : public KdGameObject
 {
 public:
 
-	enum class EnemyType
+	enum DrawType
 	{
-		eEnemy,
-		eBoss
+		eLod1 = 0,
+		eLod2,
+		eLod3,
+		eBoss,
+		eDrawTypeCount
 	};
 
 	enum waveType
@@ -50,16 +44,8 @@ public:
 		waveClear
 	};
 
-	// カリングの種類
-	enum class CullMode
-	{
-		None,		// カリングしない
-		Camera,		// カメラの視錐台
-		Shadow		// 影の範囲
-	};
-
-	EnemyManager() {}
-	~EnemyManager() {}
+	EnemyManager() = default;
+	~EnemyManager() = default;
 
 	void Init()			override;
 	void PreUpdate()	override;
@@ -78,7 +64,7 @@ public:
 	void AddEnemy(const std::shared_ptr<EnemyBase>& enemy) { m_enemyList.push_back(enemy); }
 
 	// プレイヤーのポインタを取得する
-	void SetPlayer(const std::shared_ptr<Player>& _wpPlayer) { m_wpPlayer = _wpPlayer; }
+	void SetPlayer(const std::shared_ptr<Player>& spPlayer) { m_wpPlayer = spPlayer; }
 
 	// -----------------------------------
 	// 
@@ -92,7 +78,7 @@ public:
 	int GetWave()const { return m_waveCnt; }
 
 	// ノックアウトした数
-	const int GetKnockOutNum() const { return m_knockOutNum; }
+	int GetKnockOutNum() const { return m_knockOutNum; }
 
 	bool IsBossFindPlayer()const;
 
@@ -102,14 +88,24 @@ public:
 
 	int GetBossHP()const;
 
-	bool IsBossKnockDwon() { return m_isAllKnockDown; }
+	bool IsBossKnockDown() const { return m_isAllKnockDown; }
+
+	// ---------------------------------
+	// 
+	// 攻撃権の管理
+	// 
+	// ---------------------------------
+	// 攻撃権を持っているか
+	bool HasAttackToken(EnemyBase* enemy);
+	bool TryAcquireAttackToken(EnemyBase* enemy);
+	void AttackTokenRelease(EnemyBase* enemy);
 
 private:
 
-	WaveSpawnData SpawnData(EnemyType type);
+	WaveSpawnData CreateWaveSpawnData();
 	void SpawnEnemy(const WaveSpawnData& data);
 	void SpawnBoss();
-	int m_waveCnt = 0;
+	waveType m_waveCnt = wave1;
 
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
 	std::vector<std::shared_ptr<EnemyBase>> m_enemyList = {};
@@ -117,11 +113,9 @@ private:
 	// プレイヤーのポインタ取得用変数
 	std::weak_ptr<Player> m_wpPlayer = {};
 
-	std::shared_ptr<Sword>		m_spSword = nullptr;
-	std::shared_ptr<KdModelWork> m_spModel = nullptr;
-	std::shared_ptr<Boss> m_spBoss = nullptr;
+	std::shared_ptr<Sword>			m_spSword = nullptr;
+	std::shared_ptr<Boss>			m_spBoss  = nullptr;
 
-	nlohmann::json m_attackJson;
 	nlohmann::json m_json;
 
 	// キル数
@@ -130,11 +124,13 @@ private:
 	// 同じモデルデータで描くインスタンスのまとまり
 	struct InstanceBatch
 	{
-		std::shared_ptr<KdModelData>				m_spMeshData;	// 描画に使うモデルデータ(LOD)
-		std::vector<std::shared_ptr<KdModelWork>>	m_models;		// ポーズを持つ、敵のモデルワーク
-		std::vector<Math::Matrix>					m_worlds;		// 敵のワールド行列
-		bool										m_isBoss;		// ボスのバッチか
-		std::vector<float>							m_ditherRates;	// アルファディザ割合のベクター配列
+		std::shared_ptr<KdModelData>				m_spMeshData	= nullptr;	// 描画に使うモデルデータ(LOD)
+		std::vector<std::shared_ptr<KdModelWork>>	m_models		= {};		// ポーズを持つ、敵のモデルワーク
+		std::vector<Math::Matrix>					m_worlds		= {};		// 敵のワールド行列
+		bool										m_isBoss		= false;	// ボスのバッチか
+		std::vector<float>							m_ditherRates	= {};		// アルファディザ割合のベクター配列
+		UINT										m_batchIndex	= 0;		// バッチ番号
+		void										Clear();
 	};
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
 
@@ -154,4 +150,15 @@ private:
 	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)
 
 	bool m_isAllKnockDown = false;	// ボス撃破による全員ノックダウンを実行済みか
+
+	int m_frameCount = 0;
+
+	// -----------------
+	// 敵の攻撃権の管理
+	// -----------------
+	// 権利保持をリストで管理
+	std::vector<EnemyBase*> m_pAttackerVec = {};
+
+	// 攻撃者の上限を設定
+	static constexpr int kAttackTokenMax = 3;
 };

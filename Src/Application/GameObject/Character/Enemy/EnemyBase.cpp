@@ -13,6 +13,8 @@
 
 #include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "EnemyManager/EnemyManager.h"
+
 #include "AssetManager.h"
 
 #include "../../../main.h"
@@ -513,6 +515,11 @@ void EnemyBase::StartForcedKnockDown()
 
 	m_isForcedKnockDown = true;
 
+	if (m_pEnemyManager)
+	{
+		m_pEnemyManager->AttackTokenRelease(this);
+	}
+
 	// ノックバック・浮遊・被弾状態を破棄
 	if (m_spKnockBack)
 	{
@@ -535,6 +542,13 @@ void EnemyBase::StartForcedKnockDown()
 
 	m_animSpeed = 1.0f;
 	PlayAnimation("KnockDown", true, 20);
+}
+
+void EnemyBase::SetEnemyManager(EnemyManager* pEnemyManager)
+{
+	if (!pEnemyManager) return;
+
+	m_pEnemyManager = pEnemyManager;
 }
 
 void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack)
@@ -626,6 +640,17 @@ void EnemyBase::StartFloat()
 		m_spKnockBack = nullptr;
 	}
 
+	if (m_pEnemyManager)
+	{
+		m_pEnemyManager->AttackTokenRelease(this);
+	}
+
+	if (m_isAttack)
+	{
+		CancelAttack();
+		m_isAttack = false;
+	}
+
 	if (!m_isFloating)
 	{
 		m_floatBaseY = m_pos.y;   // 浮かされる前の高さを覚える
@@ -659,6 +684,11 @@ void EnemyBase::Die()
 	m_isDeathPending = false;
 	Clear();
 	SetHitType(KdCollider::Type::TypeNone);
+
+	if (m_pEnemyManager)
+	{
+		m_pEnemyManager->AttackTokenRelease(this);
+	}
 
 	Math::Vector3 pos = m_pos;
 	pos.y += 0.1f;

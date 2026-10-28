@@ -13,6 +13,9 @@ public:
 	// シャドウマップの解像度
 	static constexpr int kShadowMapSize = 4096;
 
+	// インスタンシングのバッチ上限数
+	static constexpr int kMaxInstancedBatch = 8;
+
 	// 定数バッファ(オブジェクト単位更新)
 	struct cbObject
 	{
@@ -235,21 +238,8 @@ public:
 	// ・instanceModels  … 描画するモデルデータ
 	// ・instanceWorlds  … 敵1体ごとのワールド行列(何体出すか＝この配列のサイズ)
 	// ・colRate / emissive … 通常のDrawModelと同じ、色補正パラメータ
-	void DrawModelInstanced(
+	void DrawStaticModelInstanced(
 		const std::shared_ptr<KdModelData>& modelData,
-		const std::vector<Math::Matrix>& instanceWorlds,
-		const Math::Color& colRate = kWhiteColor,
-		const Math::Vector3& emissive = Math::Vector3::Zero,
-		const std::vector<float>* pDitherRates = nullptr);
-
-	// 同一モデルを複数体まとめて描画する
-	//
-	// ・instanceModels  … 描画するモデルデータ
-	// ・instanceWorlds  … 敵1体ごとのワールド行列(何体出すか＝この配列のサイズ)
-	// ・colRate / emissive … 通常のDrawModelと同じ、色補正パラメータ
-	// ・pDitherRates　…　
-	void DrawModelInstanced(
-		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
@@ -260,10 +250,11 @@ public:
 	// ・spMeshData      … メッシュ・マテリアル・逆バインド行列に使うモデルデータ(LOD用)
 	// ・instanceModels  … 敵ごとのモデルワーク(ポーズだけをここから取る)
 	//                      ※ノードの数と並びが、spMeshDataと同じである必要がある
-	void DrawModelInstanced(
+	void DrawSkinModelInstanced(
 		const std::shared_ptr<KdModelData>& spMeshData,
 		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 		const std::vector<Math::Matrix>& instanceWorlds,
+		UINT batchIndex,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
 		const std::vector<float>* pDitherRates = nullptr);
@@ -365,17 +356,32 @@ private:
 	// 静的インスタンス毎のデータを転送するための頂点バッファ
 	KdBuffer			m_instanceVertexBufferStatic;
 
-	// 全インスタンス分のボーン行列を転送するための構造化バッファ
-	//        (これも毎フレーム内容を書き換えて使い回す)
-	KdBuffer			m_instancedBonesBuffer;
-
 	// 静的バッファの要素数
 	UINT				m_instanceVertexBufferStaticCapacity = 0;
 
 	// 上記の動的バッファが現在何要素分の大きさで作られているか
 	//        (次フレームで必要な要素数がこれ以下なら、バッファを作り直さずWriteDataだけで済ませる)
 	UINT				m_instanceVertexBufferCapacity = 0;
-	UINT				m_instancedBonesBufferCapacity = 0;
 
 	bool		m_dirtyCBObj = false;						// 定数バッファのオブジェクトに変更があったかどうか
+
+	
+	// インスタンシング描画でのデータバッファ
+	std::vector<InstancedVertexData>		m_instanceDataBuffer;			// 動的
+	std::vector<InstancedVertexDataStatic>	m_instanceDataStaticBuffer;		// 静的
+
+	struct BoneData
+	{
+		std::vector<Math::Matrix>				m_allBoneMatrices;					// インスタンシング描画での行列配列
+		std::vector<UINT>						m_boneOffsets;						// 各インスタンスのボーン開始位置(要素数単位)
+		KdBuffer								m_instancedBonesBuffer;				// 全インスタンス分のボーン行列を転送するための構造化バッファ
+		UINT									m_instancedBonesBufferCapacity = 0;	// ボーンの容量
+	};
+	std::array<BoneData, kMaxInstancedBatch> m_boneDatas;
+
+	// ボーン計算と転送の関数
+	void UpdateInstancedBones(
+		const std::shared_ptr<KdModelData>& data,
+		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+		UINT batchIndex);
 };

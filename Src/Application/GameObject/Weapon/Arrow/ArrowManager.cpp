@@ -235,7 +235,7 @@ void ArrowManager::DrawLitMDInstanced()
 		mWorldVec.push_back(arrow->GetMatrix());
 	}
 
-	KdShaderManager::Instance().m_StandardShader.DrawModelInstanced
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced
 	(
 		m_spModel,
 		mWorldVec

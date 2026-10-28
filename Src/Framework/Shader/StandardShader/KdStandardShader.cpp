@@ -562,15 +562,15 @@ void KdStandardShader::DrawVertices(const std::vector<KdPolygon::Vertex>& vertic
 //      (静的モデルなのでボーン行列の転送は不要)
 //   2. DrawSubsetInstanced()で1回のDrawコールにまとめて描画
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-void KdStandardShader::DrawModelInstanced(
+void KdStandardShader::DrawStaticModelInstanced(
 	const std::shared_ptr<KdModelData>& modelData,
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
 	const std::vector<float>* pDitherRates)
 {
-	const UINT instanceCount = (UINT)instanceWorlds.size();
-	if (instanceCount == 0) return;
+	const UINT _instanceCount = (UINT)instanceWorlds.size();
+	if (_instanceCount == 0) return;
 	if (!modelData) return;
 
 	// オブジェクト単位の情報転送
@@ -583,7 +583,7 @@ void KdStandardShader::DrawModelInstanced(
 	// メッシュノードごとに描画
 	// 
 	// ==================================================================
-	std::vector<InstancedVertexDataStatic> instanceDataBuffer(instanceCount);
+	m_instanceDataStaticBuffer.resize(_instanceCount);
 
 	for (auto& nodeIdx : modelData->GetDrawMeshNodeIndices())
 	{
@@ -598,24 +598,24 @@ void KdStandardShader::DrawModelInstanced(
 		// このノードのワールド行列は各インスタンスの行列から取得
 		// 
 		// ----------------------------------------------------------------
-		for (UINT i = 0; i < instanceCount; ++i)
+		for (UINT i = 0; i < _instanceCount; ++i)
 		{
-			instanceDataBuffer[i].mWorld	 = nodeOffsetMatrix * instanceWorlds[i];
-			instanceDataBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
+			m_instanceDataStaticBuffer[i].mWorld	 = nodeOffsetMatrix * instanceWorlds[i];
+			m_instanceDataStaticBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
 		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
-		UINT neededBytes = sizeof(InstancedVertexDataStatic) * instanceCount;
-		if (instanceCount > m_instanceVertexBufferStaticCapacity)
+		UINT neededBytes = sizeof(InstancedVertexDataStatic) * _instanceCount;
+		if (_instanceCount > m_instanceVertexBufferStaticCapacity)
 		{
-			m_instanceVertexBufferStaticCapacity = instanceCount;
+			m_instanceVertexBufferStaticCapacity = _instanceCount;
 
-			D3D11_SUBRESOURCE_DATA srd = { instanceDataBuffer.data(), 0, 0 };
+			D3D11_SUBRESOURCE_DATA srd = { m_instanceDataStaticBuffer.data(), 0, 0 };
 			m_instanceVertexBufferStatic.Create(D3D11_BIND_VERTEX_BUFFER, sizeof(InstancedVertexDataStatic) * m_instanceVertexBufferStaticCapacity, D3D11_USAGE_DYNAMIC, &srd);
 		}
 		else
 		{
-			m_instanceVertexBufferStatic.WriteData(instanceDataBuffer.data(), neededBytes);
+			m_instanceVertexBufferStatic.WriteData(m_instanceDataStaticBuffer.data(), neededBytes);
 		}
 
 		pMesh->SetToDeviceInstanced(m_instanceVertexBufferStatic.GetAddress(), sizeof(InstancedVertexDataStatic));
@@ -628,46 +628,24 @@ void KdStandardShader::DrawModelInstanced(
 			WriteMaterial(material, colRate, emissive);
 
 			// N体まとめて1回のDrawコール
-			pMesh->DrawSubsetInstanced(subi, instanceCount);
+			pMesh->DrawSubsetInstanced(subi, _instanceCount);
 		}
 	}
 
 	if (m_dirtyCBObj) { ResetCBObject(); }
 }
 
-// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-// 同一モデルを複数体まとめて描画する(本体)
-// ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-// 引数の意味(再掲):
-//   instanceWorlds            … 敵1体ごとのワールド行列 (サイズ＝出したい敵の数)
-//
-// 処理の流れ:
-//   1. 全インスタンス分のボーン行列を1本のStructuredBufferに連結して転送
-//   2. モデルの描画ノードごとに、
-//      「そのノードのモデル内オフセット行列 × 各インスタンスのワールド行列」
-//      を計算してInstancedVertexDataを敵の数だけ作り、頂点バッファへ転送
-//   3. DrawSubsetInstanced()で1回のDrawコールにまとめて描画
-// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-void KdStandardShader::DrawModelInstanced(
-	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
-	const std::vector<Math::Matrix>& instanceWorlds,
-	const Math::Color& colRate,
-	const Math::Vector3& emissive,
-	const std::vector<float>* pDitherRates)
-{
-	if (instanceModels.empty()) { return; }
-
-	DrawModelInstanced(instanceModels[0]->GetData(), instanceModels, instanceWorlds, colRate, emissive, pDitherRates);
-}
-
-void KdStandardShader::DrawModelInstanced(
+void KdStandardShader::DrawSkinModelInstanced(
 	const std::shared_ptr<KdModelData>& spMeshData,
 	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 	const std::vector<Math::Matrix>& instanceWorlds,
+	UINT batchIndex,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
 	const std::vector<float>* pDitherRates)
 {
+	assert(batchIndex < kMaxInstancedBatch);
+
 	const UINT instanceCount = (UINT)instanceModels.size();
 	if (instanceCount == 0) { return; }
 
@@ -678,11 +656,6 @@ void KdStandardShader::DrawModelInstanced(
 		return;
 	}
 
-	// ----------------------------------------------------------------
-	// バッチ内の全員が「同じモデルデータ」を共有している前提。
-	// (異なるモデルを混在させたい場合は、呼び出し側でモデルごとに
-	//  DrawModelInstanced()を分けて呼ぶ必要がある＝EnemyManager側でのグループ分け)
-	// ----------------------------------------------------------------
 	const std::shared_ptr<KdModelData>& data = spMeshData;
 	if (!data) { return; }
 
@@ -698,70 +671,24 @@ void KdStandardShader::DrawModelInstanced(
 	if (m_dirtyCBObj) { m_cb0_Obj.Write(); }
 
 	auto& dataNodes = data->GetOriginalNodes();
-
-	// このモデルのボーン数(cb3_Boneの300本固定と違い、実際に必要な本数だけ使う)
-	const UINT boneCountPerInstance = (UINT)data->GetBoneNodeIndices().size();
+	BoneData& _boneData = m_boneDatas[batchIndex];
 
 	// ==================================================================
 	// ① 各インスタンスのボーン行列を計算し、1本の配列に連結する
 	// ==================================================================
-	std::vector<Math::Matrix> allBoneMatrices;
-	std::vector<UINT> boneOffsets(instanceCount, 0);
+	UpdateInstancedBones(data, instanceModels, batchIndex);
 
-	if (data->IsSkinMesh() && boneCountPerInstance > 0)
+	// スキンメッシュの場合はバインド
+	if (data->IsSkinMesh())
 	{
-		allBoneMatrices.resize((size_t)instanceCount * boneCountPerInstance, Math::Matrix::Identity);
-
-		for (UINT i = 0; i < instanceCount; ++i)
-		{
-			std::shared_ptr<KdModelWork> spWork = instanceModels[i];
-
-			// 汚れている(ノードが動いた)場合だけ再計算 … DrawModel(KdModelWork&,...)と同じ
-			if (spWork->NeedCalcNodeMatrices())
-			{
-				spWork->CalcNodeMatrices();
-			}
-
-			// このインスタンスのボーン行列が allBoneMatrices の何番目から始まるか
-			boneOffsets[i] = i * boneCountPerInstance;
-
-			auto& workNodes = spWork->GetNodes();
-
-			// ----- ここが254行目の元コードと完全に同じ計算式 -----
-			// m_cb3_Bone.Work().mBones[dataNode.m_boneIndex] = dataNode.m_boneInverseWorldMatrix * workNode.m_worldTransform;
-			// との違いは、書き込み先が「1体分のcbuffer配列」ではなく
-			// 「このインスタンス用にオフセットされたallBoneMatrices」になっている点だけ。
-			for (auto&& nodeIdx : data->GetBoneNodeIndices())
-			{
-				auto& dataNode = dataNodes[nodeIdx];
-				auto& workNode = workNodes[nodeIdx];
-
-				allBoneMatrices[boneOffsets[i] + dataNode.m_boneIndex] =
-					dataNode.m_boneInverseWorldMatrix * workNode.m_worldTransform;
-			}
-		}
-
-		// StructuredBufferへ転送(容量が足りていればWriteDataだけで済ませ、作り直しを避ける)
-		if (allBoneMatrices.size() > m_instancedBonesBufferCapacity)
-		{
-			m_instancedBonesBufferCapacity = (UINT)allBoneMatrices.size();
-
-			D3D11_SUBRESOURCE_DATA srd = { allBoneMatrices.data(), 0, 0 };
-			m_instancedBonesBuffer.CreateStructured(sizeof(Math::Matrix), m_instancedBonesBufferCapacity, D3D11_USAGE_DYNAMIC, &srd);
-		}
-		else
-		{
-			m_instancedBonesBuffer.WriteData(allBoneMatrices.data(), sizeof(Math::Matrix) * (UINT)allBoneMatrices.size());
-		}
-
 		// VS_Lit_Instanced.hlsl の StructuredBuffer<BoneMatrix> g_InstancedBones : register(t0) へバインド
-		KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, m_instancedBonesBuffer.GetSRVAddress());
+		KdDirect3D::Instance().WorkDevContext()->VSSetShaderResources(0, 1, _boneData.m_instancedBonesBuffer.GetSRVAddress());
 	}
 
 	// ==================================================================
 	// ② メッシュノードごとに描画
 	// ==================================================================
-	std::vector<InstancedVertexData> instanceDataBuffer(instanceCount);
+	m_instanceDataBuffer.resize(instanceCount);
 
 	for (auto& nodeIdx : data->GetDrawMeshNodeIndices())
 	{
@@ -771,19 +698,16 @@ void KdStandardShader::DrawModelInstanced(
 		// ----------------------------------------------------------------
 		// ★重要：このノードのワールド行列は「各インスタンス自身のworkNodes」から取る。
 		//
-		// 以前の版では「ノードのオフセットはモデル内で固定」という前提を置いていましたが、
-		// KdModelWorkベースに変えたことで、各敵が持つworkNodes[nodeIdx].m_worldTransformを
-		// そのまま使えるようになりました。これは既存の
 		//   DrawMesh(mesh, workNodes[nodeIdx].m_worldTransform * mWorld, ...)
 		// と全く同じ考え方で、ノードが親ボーンの影響で動くケースにも正しく対応できます。
 		// ----------------------------------------------------------------
 		for (UINT i = 0; i < instanceCount; ++i)
 		{
-			auto& workNodes = instanceModels[i]->GetNodes();
+			auto& _workNodes = instanceModels[i]->GetNodes();
 
-			instanceDataBuffer[i].mWorld = workNodes[nodeIdx].m_worldTransform * instanceWorlds[i];
-			instanceDataBuffer[i].boneOffset = boneOffsets[i];
-			instanceDataBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
+			m_instanceDataBuffer[i].mWorld		= _workNodes[nodeIdx].m_worldTransform * instanceWorlds[i];
+			m_instanceDataBuffer[i].boneOffset	= _boneData.m_boneOffsets[i];
+			m_instanceDataBuffer[i].ditherRate	= pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
 		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
@@ -792,12 +716,12 @@ void KdStandardShader::DrawModelInstanced(
 		{
 			m_instanceVertexBufferCapacity = instanceCount;
 
-			D3D11_SUBRESOURCE_DATA srd = { instanceDataBuffer.data(), 0, 0 };
+			D3D11_SUBRESOURCE_DATA srd = { m_instanceDataBuffer.data(), 0, 0 };
 			m_instanceVertexBuffer.Create(D3D11_BIND_VERTEX_BUFFER, sizeof(InstancedVertexData) * m_instanceVertexBufferCapacity, D3D11_USAGE_DYNAMIC, &srd);
 		}
 		else
 		{
-			m_instanceVertexBuffer.WriteData(instanceDataBuffer.data(), neededBytes);
+			m_instanceVertexBuffer.WriteData(m_instanceDataBuffer.data(), neededBytes);
 		}
 
 		pMesh->SetToDeviceInstanced(m_instanceVertexBuffer.GetAddress(), sizeof(InstancedVertexData));
@@ -1057,14 +981,6 @@ bool KdStandardShader::Init()
 	m_cb2_Material.Create();
 	m_cb3_Bone.Create();
 
-	//std::shared_ptr<KdTexture> ds = std::make_shared<KdTexture>();
-	//ds->CreateDepthStencil(1024, 1024);
-	//D3D11_VIEWPORT vp = {
-	//	0.0f, 0.0f,
-	//	static_cast<float>(ds->GetWidth()),
-	//	static_cast<float>(ds->GetHeight()),
-	//	0.0f, 1.0f };
-
 	m_depthMapFromLightRTPack.CreateRenderTarget(kShadowMapSize, kShadowMapSize, true, DXGI_FORMAT_R32_FLOAT);
 	m_depthMapFromLightRTPack.ClearTexture(kRedColor);
 
@@ -1114,7 +1030,11 @@ void KdStandardShader::Release()
 
 	m_instanceVertexBufferStatic.Release();
 	m_instanceVertexBuffer.Release();
-	m_instancedBonesBuffer.Release();
+
+	for (auto& _boneData : m_boneDatas)
+	{
+		_boneData.m_instancedBonesBuffer.Release();
+	}
 
 	m_depthMapFromLightRTPack.m_RTTexture = nullptr;
 	m_depthMapFromLightRTPack.m_ZBuffer = nullptr;
@@ -1202,4 +1122,64 @@ void KdStandardShader::ResetCBObject()
 	m_cb0_Obj.Write();
 
 	m_dirtyCBObj = false;
+}
+
+void KdStandardShader::UpdateInstancedBones(
+	const std::shared_ptr<KdModelData>& data,
+	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+	UINT batchIndex)
+{
+	BoneData&		_boneData		= m_boneDatas[batchIndex];
+	const UINT		_instanceCount	= (UINT)instanceModels.size();
+	const auto&		_dataNodes		= data->GetOriginalNodes();
+
+	_boneData.m_boneOffsets.resize(_instanceCount, 0);
+	// このモデルのボーン数(cb3_Boneの300本固定と違い、実際に必要な本数だけ使う)
+	const UINT _boneCountPerInstance = (UINT)data->GetBoneNodeIndices().size();
+
+	if (data->IsSkinMesh() && _boneCountPerInstance > 0)
+	{
+		_boneData.m_allBoneMatrices.resize((size_t)_instanceCount * _boneCountPerInstance, Math::Matrix::Identity);
+
+		for (UINT i = 0; i < _instanceCount; ++i)
+		{
+			const auto& spWork = instanceModels[i];
+
+			// 汚れている(ノードが動いた)場合だけ再計算 … DrawModel(KdModelWork&,...)と同じ
+			if (spWork->NeedCalcNodeMatrices())
+			{
+				spWork->CalcNodeMatrices();
+			}
+
+			// このインスタンスのボーン行列が allBoneMatrices の何番目から始まるか
+			_boneData.m_boneOffsets[i] = i * _boneCountPerInstance;
+
+			auto& workNodes = spWork->GetNodes();
+
+			// m_cb3_Bone.Work().mBones[dataNode.m_boneIndex] = dataNode.m_boneInverseWorldMatrix * workNode.m_worldTransform;
+			// との違いは、書き込み先が「1体分のcbuffer配列」ではなく
+			// 「このインスタンス用にオフセットされたallBoneMatrices」になっている点だけ。
+			for (auto&& nodeIdx : data->GetBoneNodeIndices())
+			{
+				auto& dataNode = _dataNodes[nodeIdx];
+				auto& workNode = workNodes[nodeIdx];
+
+				_boneData.m_allBoneMatrices[_boneData.m_boneOffsets[i] + dataNode.m_boneIndex] =
+					dataNode.m_boneInverseWorldMatrix * workNode.m_worldTransform;
+			}
+		}
+
+		// StructuredBufferへ転送(容量が足りていればWriteDataだけで済ませ、作り直しを避ける)
+		if (_boneData.m_allBoneMatrices.size() > _boneData.m_instancedBonesBufferCapacity)
+		{
+			_boneData.m_instancedBonesBufferCapacity = (UINT)_boneData.m_allBoneMatrices.size();
+
+			D3D11_SUBRESOURCE_DATA srd = { _boneData.m_allBoneMatrices.data(), 0, 0 };
+			_boneData.m_instancedBonesBuffer.CreateStructured(sizeof(Math::Matrix), _boneData.m_instancedBonesBufferCapacity, D3D11_USAGE_DYNAMIC, &srd);
+		}
+		else
+		{
+			_boneData.m_instancedBonesBuffer.WriteData(_boneData.m_allBoneMatrices.data(), sizeof(Math::Matrix) * (UINT)_boneData.m_allBoneMatrices.size());
+		}
+	}
 }
