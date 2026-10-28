@@ -457,19 +457,19 @@ void EnemyManager::BuildInstanceBatches()
 		// 透明になりきった敵は描かない(アルファ0でも深度は書き込まれ、後ろの物が隠れるため)
 		if (_enemy->GetDitherRate() >= 1.0f) continue;
 
-		auto _spModelWork = _enemy->GetModelWork();
+		const auto& _spModelWork = _enemy->GetModelWork();
 		if (!_spModelWork) continue;
 
 		// カリングには、敵自身のモデルデータの大きさを使う(LODで判定が揺れないように)
-		auto _spOwnData = _spModelWork->GetData();
+		const auto& _spOwnData = _spModelWork->GetData();
 		if (!_spOwnData) continue;
 
 		// カメラに映らない敵は、モデルも影も描かない
 		if (!_culler.IsModelVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
 
-		std::shared_ptr<KdModelData>	_spMeshData;
-		UINT							_batchIndex;
-		bool							_isBoss;
+		std::shared_ptr<KdModelData>	_spMeshData = nullptr;
+		UINT							_batchIndex = 0;
+		bool							_isBoss		= false;
 
 		if (_enemy == m_spBoss)
 		{
@@ -485,11 +485,13 @@ void EnemyManager::BuildInstanceBatches()
 			_isBoss					= false;
 		}
 
+		if (!_spMeshData) continue;
+
 		InstanceBatch& _batch = m_batches[_spMeshData.get()];
 		if (!_batch.m_spMeshData)   // 初回だけ
 		{
 			_batch.m_spMeshData = _spMeshData;
-			_batch.m_isBoss		= (_enemy == m_spBoss);
+			_batch.m_isBoss		= _isBoss;
 			_batch.m_batchIndex = _batchIndex;
 		}
 		_batch.m_models.push_back(_spModelWork);
