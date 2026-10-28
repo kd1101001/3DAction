@@ -165,6 +165,15 @@ void EnemyManager::PreDraw()
 	// 敵、刀のデータを集める
 	BuildSwordWorlds();
 	BuildInstanceBatches();
+
+	for (auto& _pair : m_batches)
+	{
+		InstanceBatch& _batch = _pair.second;
+		if (_batch.m_models.empty()) continue;   // 描画側と同じ条件
+
+		KdShaderManager::Instance().m_StandardShader.PrepareInstancedBones(
+			_batch.m_spMeshData, _batch.m_models, _batch.m_batchIndex);
+	}
 }
 
 void EnemyManager::DrawLitInstanced()

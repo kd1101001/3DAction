@@ -259,6 +259,13 @@ public:
 		const Math::Vector3& emissive = Math::Vector3::Zero,
 		const std::vector<float>* pDitherRates = nullptr);
 
+	// ボーン計算と転送の関数
+	// 描画の前に、バッチごとに呼ぶ
+	void PrepareInstancedBones(
+		const std::shared_ptr<KdModelData>& data,
+		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+		UINT batchIndex);
+
 	//================================================
 	// 初期化・解放
 	//================================================
@@ -378,10 +385,4 @@ private:
 		UINT									m_instancedBonesBufferCapacity = 0;	// ボーンの容量
 	};
 	std::array<BoneData, kMaxInstancedBatch> m_boneDatas;
-
-	// ボーン計算と転送の関数
-	void UpdateInstancedBones(
-		const std::shared_ptr<KdModelData>& data,
-		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
-		UINT batchIndex);
 };
