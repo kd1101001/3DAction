@@ -1567,7 +1567,7 @@ void MapEditor::DrawLitMDInstanced()
 			KdShaderManager::Instance().WriteCBColorBoxEnable(true);
 		}
 
-		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+		KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(
 			uniqueModel[pKey], worlds);
 
 		if (isTiling)
@@ -1604,7 +1604,7 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 
 	for (auto& [pKey, worlds] : batchWorlds)
 	{
-		KdShaderManager::Instance().m_StandardShader.DrawModelInstanced(
+		KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(
 			uniqueModel[pKey], worlds);
 	}
 }

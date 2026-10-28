@@ -195,7 +195,7 @@ void GameScene::Event()
 			m_isFindBoss = true;
 		}
 
-		if (m_spEnemyManager->IsBossKnockDwon() && m_spPlayer)
+		if (m_spEnemyManager->IsBossKnockDown() && m_spPlayer)
 		{
 			m_spPlayer->SetAttackLock(true);
 		}
