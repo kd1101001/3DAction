@@ -49,6 +49,7 @@ public:
 
 	void Init()			override;
 	void PreUpdate()	override;
+	void Update()		override;
 	void PreDraw()		override;
 
 	// インスタンシング描画専用のDraw
@@ -161,4 +162,9 @@ private:
 
 	// 攻撃者の上限を設定
 	static constexpr int kAttackTokenMax = 3;
+
+	// -----------------
+	// 包囲制御の定数
+	// -----------------
+	static constexpr float kSurroundRadius = 4;
 };

@@ -29,6 +29,8 @@ void EnemyBase::Init()
 
 	static int s_nextSlot = 0;
 	m_mapBumpSlot = s_nextSlot++;
+
+	m_isKnockOutCntFlg = true;
 }
 
 void EnemyBase::PreUpdate()

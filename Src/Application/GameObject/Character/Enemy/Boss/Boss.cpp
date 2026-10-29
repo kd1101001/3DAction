@@ -43,7 +43,7 @@ void Boss::Update()
 	if (m_isForcedKnockDown)
 	{
 		EnemyBase::Update();	// KnockDownの再生と落下だけ行う
-		m_mWorld = Math::Matrix::CreateScale(1.5f) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		m_mWorld = Math::Matrix::CreateScale(kBossScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
 		return;
 	}
 
@@ -136,7 +136,7 @@ void Boss::Update()
 	// ====================================================
 
 	// 
-	Math::Matrix mScale = Math::Matrix::CreateScale(1.5f);
+	Math::Matrix mScale = Math::Matrix::CreateScale(kBossScale);
 
 	// 座標行列
 	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);

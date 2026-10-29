@@ -60,6 +60,8 @@ private:
 	nlohmann::json m_enemyJson;
 
 	int m_knockOutNum = 0;
+	int m_prevKnockOutNum = 0;
+	bool m_isChangeKnockOut = false;
 
 	// ボスが出現しているか
 	bool m_isFindBoss = false;

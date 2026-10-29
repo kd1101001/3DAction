@@ -88,11 +88,20 @@ void GameUI::Update()
 	if (!m_wpEnemyManager.expired())
 	{
 		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
+		if (m_prevKnockOutNum != m_knockOutNum)
+		{
+			m_prevKnockOutNum = m_knockOutNum;
+			m_isChangeKnockOut = true;
+		}
 	}
 
 	if (m_spGameFont)
 	{
-		m_spGameFont->SetKnockOutNum(m_knockOutNum);
+		if (m_isChangeKnockOut)
+		{
+			m_spGameFont->SetKnockOutNum(m_knockOutNum, true);
+			m_isChangeKnockOut = false;
+		}
 		m_spGameFont->Update();
 	}
 

@@ -73,13 +73,11 @@ void EnemyManager::PreUpdate()
 		if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
 		{
 			m_waveCnt = waveClear;
-			++m_knockOutNum;	// 従来はボスも削除時に数えていたため
 		}
 		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
 		{
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
-			++m_knockOutNum;
 		}
 		else
 		{
@@ -148,6 +146,18 @@ void EnemyManager::PreUpdate()
 			m_waveCnt = wave3;
 			SpawnEnemy(CreateWaveSpawnData());
 			SpawnBoss();
+		}
+	}
+}
+
+void EnemyManager::Update()
+{
+	for (auto& _enemy : m_enemyList)
+	{
+		if (!_enemy->IsAlive() && _enemy->IsKnockOutCntFlg())
+		{
+			_enemy->SetKnockOutCntFlg(false);
+			++m_knockOutNum;
 		}
 	}
 }
