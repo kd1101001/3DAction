@@ -162,9 +162,4 @@ private:
 
 	// 攻撃者の上限を設定
 	static constexpr int kAttackTokenMax = 3;
-
-	// -----------------
-	// 包囲制御の定数
-	// -----------------
-	static constexpr float kSurroundRadius = 4;
 };

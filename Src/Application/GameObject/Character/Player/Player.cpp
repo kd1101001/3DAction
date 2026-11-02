@@ -769,7 +769,7 @@ void Player::StartAttack(const AttackData& _data)
 	m_spAttack->SetMatrix(m_mWorld, m_angle);
 	m_spAttack->SetAttackCnt(0, 0, _data.damage);
 	m_spAttack->SetKnockdown(_data.isKnockdown);
-	m_spAttack->SetEnableCnt(_data.enableCnt);
+	m_spAttack->SetEnableCnt(std::lround(_data.enableCnt));
 	m_spAttack->SetHitStartFrame(_data.hitStartFrame);
 	m_spAttack->SetHitFrame(_data.hitFrame);
 

@@ -366,7 +366,7 @@ void Boss::ChaseTarget()
 			Math::Vector3 dir = m_dir - m_mWorld.Forward();
 
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
-			if (dir.Length() < 0.8f)
+			if (dir.Length() < 3.0f)
 			{
 				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
 				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
@@ -407,7 +407,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	const float resolveRaito = 0.9f;
+	const float resolveRaito = 0.95f;
 
 	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
 	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
