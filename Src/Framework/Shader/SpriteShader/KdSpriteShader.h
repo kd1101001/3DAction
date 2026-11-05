@@ -64,8 +64,9 @@ public:
 	void DrawTex(const KdTexture* tex, int x, int y, int w, int h, const Math::Rectangle* srcRect = nullptr, const Math::Color* color = &kWhiteColor, const Math::Vector2& pivot = { 0.5, 0.5f });
 	void DrawTex(const std::weak_ptr<KdTexture> tex, int x, int y, int w, int h, const Math::Rectangle* srcRect = nullptr, const Math::Color* color = &kWhiteColor, const Math::Vector2& pivot = { 0.5, 0.5f })
 	{
-		if(tex.expired())return;
-		DrawTex(tex.lock().get(), x, y, w, h, srcRect, color, pivot);
+		if(auto lockedTex = tex.lock()) {
+			DrawTex(lockedTex.get(), x, y, w, h, srcRect, color, pivot);
+		}
 	}
 
 	// 2D画像描画(Begin～End間で実行すると、処理効率が上がる)
@@ -83,8 +84,9 @@ public:
 	}
 	void DrawTex(const std::weak_ptr<KdTexture> tex, int x, int y, const Math::Rectangle* srcRect = nullptr, const Math::Color* color = &kWhiteColor, const Math::Vector2& pivot = { 0.5, 0.5f })
 	{
-		if (tex.expired())return;
-		DrawTex(tex.lock().get(), x, y, tex.lock().get()->GetInfo().Width, tex.lock().get()->GetInfo().Height, srcRect, color, pivot);
+		if (auto lockedTex = tex.lock()) {
+			DrawTex(lockedTex.get(), x, y, lockedTex->GetInfo().Width, lockedTex->GetInfo().Height, srcRect, color, pivot);
+		}
 	}
 
 	// 切り抜き範囲を設定する

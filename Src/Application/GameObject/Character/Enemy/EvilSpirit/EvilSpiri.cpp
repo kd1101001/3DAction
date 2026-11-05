@@ -105,9 +105,9 @@ void EvilSpirit::ChaseTarget()
 	// 移動フラグの初期化
 	m_isMove = false;
 
-	if (!m_wpTarget.expired())
+	if (auto target = m_wpTarget.lock())
 	{
-		Math::Vector3 targetPos = m_wpTarget.lock()->GetPos();
+		Math::Vector3 targetPos = target->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		const float Dist = targetDistance.Length();

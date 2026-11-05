@@ -101,9 +101,9 @@ void Boss::Update()
 				PlayAnimation("Idle", true, 5);
 			}
 
-			if (!m_wpSword.expired())
+			if (auto spSword = m_wpSword.lock())
 			{
-				m_wpSword.lock()->AddTrailPoint();
+				spSword->AddTrailPoint();
 			}
 		}
 		else
@@ -296,9 +296,9 @@ void Boss::ChaseTarget()
 	// 移動フラグの初期化
 	m_isMove = false;
 
-	if (!m_wpTarget.expired())
+	if (auto spTarget = m_wpTarget.lock())
 	{
-		Math::Vector3 targetPos = m_wpTarget.lock()->GetPos();
+		Math::Vector3 targetPos = spTarget->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		m_targetDistance = targetDistance.Length();
@@ -560,12 +560,12 @@ void Boss::AttackAction()
 		}
 	}
 
-	if (!m_wpAttackEfk.expired())
+	if (auto spAttackEfk = m_wpAttackEfk.lock())
 	{
 		Math::Matrix mWorld =
 			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(atkEfkPos);
-		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
+		spAttackEfk->SetWorldMatrix(mWorld);
 	}
 
 	UpdateAttackHit();
@@ -692,19 +692,19 @@ void Boss::ForwardAttack()
 		m_animSpeed = 1.0f;
 	}
 
-	if (!m_wpForwardAttackEfk.expired())
+	if (auto spForwardAttackEfk = m_wpForwardAttackEfk.lock())
 	{
 		Math::Matrix mWorld =
 			Math::Matrix::CreateScale(0.2f) *
 			Math::Matrix::CreateTranslation(forwardAtkPos);
-		m_wpForwardAttackEfk.lock()->SetWorldMatrix(mWorld);
+		spForwardAttackEfk->SetWorldMatrix(mWorld);
 	}
-	if (!m_wpForwardAttackBumpEfk.expired())
+	if (auto spForwardAttackBumpEfk = m_wpForwardAttackBumpEfk.lock())
 	{
 		Math::Matrix mWorld =
 			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(bumpEfkPos);
-		m_wpForwardAttackBumpEfk.lock()->SetWorldMatrix(mWorld);
+		spForwardAttackBumpEfk->SetWorldMatrix(mWorld);
 	}
 
 	UpdateAttackHit();

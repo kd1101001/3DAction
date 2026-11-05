@@ -138,12 +138,14 @@ void EnemyManager::PreUpdate()
 		}
 	}
 
-	if (m_wpPlayer.expired()) return;
+	static Math::Vector3 playerPos = Math::Vector3::Zero;
+	if (auto spPlayer = m_wpPlayer.lock())
+	{
+		playerPos = spPlayer->GetPos();
 
-	Math::Vector3 playerPos = m_wpPlayer.lock()->GetPos();
-
-	// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
-	++m_frameCount;
+		// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
+		++m_frameCount;
+	}
 
 	for (auto& enemy : m_enemyList)
 	{
@@ -372,9 +374,9 @@ void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 		_enemy->SetRotY(placement.angY);
 		_enemy->SetHitPoint(_hp);
 
-		if (!m_wpPlayer.expired())
+		if (auto spPlayer = m_wpPlayer.lock())
 		{
-			_enemy->SetTarget(m_wpPlayer.lock());
+			_enemy->SetTarget(spPlayer);
 		}
 
 		// this(EnemyManager)ポインタを渡す
@@ -429,9 +431,9 @@ void EnemyManager::SpawnBoss()
 	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
 	m_spBoss->SetRotY(m_json["Boss"]["AngY"]);
 
-	if (!m_wpPlayer.expired())
+	if (auto spPlayer = m_wpPlayer.lock())
 	{
-		m_spBoss->SetTarget(m_wpPlayer.lock());
+		m_spBoss->SetTarget(spPlayer);
 	}
 
 	m_enemyList.push_back(m_spBoss);
@@ -460,7 +462,8 @@ void EnemyManager::BuildInstanceBatches()
 {
 	FrustumCuller& _culler = FrustumCuller::Instance();
 
-	const Math::Vector3 _playerPos = m_wpPlayer.expired() ? Math::Vector3::Zero : m_wpPlayer.lock()->GetPos();
+	auto  spPlayer = m_wpPlayer.lock();
+	const Math::Vector3 _playerPos = !spPlayer ? Math::Vector3::Zero : spPlayer->GetPos();
 
 	m_candidates.clear();
 	for (auto& _enemy : m_enemyList)

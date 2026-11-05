@@ -178,7 +178,7 @@ void Player::Update()
 
 	// 回転
 	Math::Matrix mRote = Math::Matrix::Identity;
-	if (!m_wpCamera.expired())
+	if (auto spCamera = m_wpCamera.lock())
 	{
 		mRote =
 			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
@@ -432,10 +432,10 @@ void Player::Control()
 		// 回転行列（Y軸）
 		Math::Matrix camRotYMat;
 
-		if (!m_wpCamera.expired())
+		if (auto spCamera = m_wpCamera.lock())
 		{
 			// カメラの回転座標（Y軸）を取得
-			camRotYMat = m_wpCamera.lock()->GetRotationYMatrix();
+			camRotYMat = spCamera->GetRotationYMatrix();
 		}
 
 		// 移動ベクトルの初期化
@@ -486,9 +486,9 @@ void Player::Control()
 		m_moveDir = Math::Vector3::Zero;
 		m_moveStartSpeed = 0.0f;
 
-		if (!m_wpRunSE.expired())
+		if (auto runSE = m_wpRunSE.lock())
 		{
-			m_wpRunSE.lock()->Stop();
+			runSE->Stop();
 			m_isRunSE = false;
 		}
 	}
@@ -541,18 +541,18 @@ void Player::Control()
 
 		m_moveStartSpeed = 0.0f;
 
-		if (!m_wpRunSE.expired())
+		if (auto runSE = m_wpRunSE.lock())
 		{
-			m_wpRunSE.lock()->Stop();
+			runSE->Stop();
 			m_isRunSE = false;
 		}
 	}
 
 	if (m_isAttack)
 	{
-		if (!m_wpRunSE.expired())
+		if (auto runSE = m_wpRunSE.lock())
 		{
-			m_wpRunSE.lock()->Stop();
+			runSE->Stop();
 			m_isRunSE = false;
 		}
 	}
@@ -692,9 +692,9 @@ void Player::UpdateAttack()
 				Application::Instance().StartSlowMotion(0.01f);
 			}
 
-			if (!m_wpCamera.expired())
+			if (auto spCamera = m_wpCamera.lock())
 			{
-				m_wpCamera.lock()->SetRoteStop(true);
+				spCamera->SetRoteStop(true);
 			}
 		}
 	}
@@ -705,10 +705,10 @@ void Player::UpdateAttack()
 		{
 			m_changeCamCnt = 0;
 
-			if (!m_wpCamera.expired())
+			if (auto spCamera = m_wpCamera.lock())
 			{
 				m_isChangeCam = false;
-				m_wpCamera.lock()->SetRotateFlg(true, 0);
+				spCamera->SetRotateFlg(true, 0);
 			}
 		}
 	}
@@ -804,15 +804,15 @@ void Player::StartAttack(const AttackData& _data)
 		m_spAttack->SetHitEffect(_data.hit);
 	}
 
-	if (!m_wpSword.expired())
+	if (auto spSword = m_wpSword.lock())
 	{
-		m_spAttack->SetSword(m_wpSword.lock());
-		m_spAttack->SetSwordPos(m_wpSword.lock()->GetTipPos());
+		m_spAttack->SetSword(spSword);
+		m_spAttack->SetSwordPos(spSword->GetTipPos());
 	}
 
-	if (!m_wpCamera.expired())
+	if (auto spCamera = m_wpCamera.lock())
 	{
-		m_spAttack->SetCamera(m_wpCamera.lock());
+		m_spAttack->SetCamera(spCamera);
 	}
 
 	// クールタイムをセットする
@@ -1164,9 +1164,9 @@ void Player::StartDefeat()
 		m_pCollider->SetEnableAll(false);   // 倒れた後は、敵の攻撃を受けない
 	}
 
-	if (!m_wpRunSE.expired())
+	if (auto runSE = m_wpRunSE.lock())
 	{
-		m_wpRunSE.lock()->Stop();
+		runSE->Stop();
 		m_isRunSE = false;
 	}
 

@@ -10,7 +10,7 @@ struct SpatialGrid
 {
 	// 1マスの一辺のサイズ(m)。押し返し判定の半径(1.2f程度)より
 	// 十分大きくしておくことで、隣接マスまで見れば取りこぼしが起きない
-	static constexpr float kCellSize = 5.0f;
+	static constexpr float kCellSize = 3.0f;
 
 	std::unordered_map<int64_t, std::vector<std::weak_ptr<KdGameObject>>> m_cells;
 

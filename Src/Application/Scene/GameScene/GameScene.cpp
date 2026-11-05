@@ -397,9 +397,9 @@ void GameScene::StartBossMovie()
 		m_spPlayer->StopForEvent();
 	}
 
-	if (!m_wpGameBGM.expired())
+	if (auto gameBGM = m_wpGameBGM.lock())
 	{
-		m_wpGameBGM.lock()->Stop();
+		gameBGM->Stop();
 		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
 		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.1f); }
 	}
