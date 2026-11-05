@@ -43,6 +43,8 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 	case ButtonID::Start:
 		/* ゲームスタート */
 		m_isStartRequested = true;
+		// マウスを非表示
+		Application::Instance().SetCursorVisible(false);
 		break;
 
 	case ButtonID::Exit:
@@ -58,6 +60,8 @@ void UIButtonManager::OnClick(const std::shared_ptr<UIButton>& button)
 	case ButtonID::Retry:
 		/* ゲームシーンへ */
 		SceneManager::Instance().RetryGameScene();
+		// マウスを非表示
+		Application::Instance().SetCursorVisible(false);
 		break;
 	}
 }

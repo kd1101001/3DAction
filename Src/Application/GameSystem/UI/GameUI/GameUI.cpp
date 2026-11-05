@@ -85,14 +85,23 @@ void GameUI::Update()
 		ui->Update();
 	}
 
-	if (!m_wpEnemyManager.expired())
+	if (auto enemyManager = m_wpEnemyManager.lock())
 	{
-		m_knockOutNum = m_wpEnemyManager.lock()->GetKnockOutNum();
+		m_knockOutNum = enemyManager->GetKnockOutNum();
+		if (m_prevKnockOutNum != m_knockOutNum)
+		{
+			m_prevKnockOutNum = m_knockOutNum;
+			m_isChangeKnockOut = true;
+		}
 	}
 
 	if (m_spGameFont)
 	{
-		m_spGameFont->SetKnockOutNum(m_knockOutNum);
+		if (m_isChangeKnockOut)
+		{
+			m_spGameFont->SetKnockOutNum(m_knockOutNum, true);
+			m_isChangeKnockOut = false;
+		}
 		m_spGameFont->Update();
 	}
 

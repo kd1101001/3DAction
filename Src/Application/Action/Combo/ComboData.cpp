@@ -59,16 +59,49 @@ namespace
 		out.startFrame = j.value("StartFrame", out.startFrame);
 		out.blendTime = j.value("BlendTime", out.blendTime);
 		out.animSpeed = j.value("AnimSpeed", out.animSpeed);
+		if (out.animSpeed <= 0.0f)
+		{
+			LogError(id + " に AnimSpeed が不正です");
+			out.animSpeed = 1.0f;
+		}
+
+		// フレーム数を実際の時間に変換
+		auto _toRealPoint = [&](float& value)
+			{
+				if (value < 0.0f) return;
+
+				value = (value - out.startFrame) / out.animSpeed;
+				value = std::max(0.0f, value);
+			};
+
+		// 長さを実際の時間に変換
+		auto _toRealLength = [&](float& value)
+			{
+				value /= out.animSpeed;
+			};
 
 		out.enableCnt = j.value("EnableCnt", out.enableCnt);
+		_toRealPoint(out.enableCnt);
 		// InputStart が無ければ、従来どおり EnableCnt の4割
-		out.inputStart = j.value("InputStart", out.enableCnt * 0.4f);
+		if (j.contains("InputStart"))
+		{
+			out.inputStart = j.value("InputStart", out.enableCnt * 0.4f);
+			_toRealPoint(out.inputStart);
+		}
+		else
+		{
+			out.inputStart = out.enableCnt * 0.4f;
+		}
 		out.inputEnd = j.value("InputEnd", out.inputEnd);
+		_toRealPoint(out.inputEnd);
 		out.cancelableFrame = j.value("CancelableFrame", out.cancelableFrame);
+		_toRealPoint(out.cancelableFrame);
 		out.isWaitHitEnd = j.value("WaitHitEnd", out.isWaitHitEnd);
 
 		out.hitStartFrame = j.value("HitStartFrame", out.hitStartFrame);
+		_toRealPoint(out.hitStartFrame);
 		out.hitFrame = j.value("HitFrame", out.hitFrame);
+		_toRealLength(out.hitFrame);
 
 		if (j.contains("HitWindows"))
 		{
@@ -77,8 +110,11 @@ namespace
 			{
 				Attack::HitWindow _hw;
 				_hw.startFrame = _w.value("HitStartFrame", 0.0f);
+				_toRealPoint(_hw.startFrame);
 				_hw.hitFrame = _w.value("HitFrame", 0.0f);
+				_toRealLength(_hw.hitFrame);
 				_hw.seFrame = _w.value("SEFrame", -1.0f);
+				_toRealPoint(_hw.seFrame);
 				_hw.seName = _w.value("SEName", std::string(""));
 				out.hitWindows.push_back(_hw);
 			}
@@ -87,7 +123,8 @@ namespace
 		{
 			// HitCount が2以上なら、HitInterval の間隔で同じ区間を並べる
 			const int _hitCount = j.value("HitCount", 1);
-			const float _interval = j.value("HitInterval", 0.0f);
+			float _interval = j.value("HitInterval", 0.0f);
+			_toRealLength(_interval);
 
 			if (_hitCount >= 2)
 			{
@@ -119,7 +156,9 @@ namespace
 					_seg.distance = _m.value("Distance", 0.0f);
 					_seg.ease = _m.value("Ease", _seg.ease);
 					_seg.startFrame = _m.value("StartFrame", 0.0f);
+					_toRealPoint(_seg.startFrame);
 					_seg.endFrame = _m.value("EndFrame", 0.0f);
+					_toRealPoint(_seg.endFrame);
 					_seg.angle = _m.value("Angle", 0.0f);
 
 					if (_seg.distance != 0.0f) out.moves.push_back(_seg);
@@ -187,6 +226,7 @@ namespace
 			const nlohmann::json& _s = j["SE"];
 			out.seName = _s.value("Name", std::string(""));
 			out.seStartFrame = _s.value("StartFrame", 0.0f);
+			_toRealPoint(out.seStartFrame);
 			out.seNum = _s.value("Num", 0);
 		}
 

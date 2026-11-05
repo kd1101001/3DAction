@@ -76,6 +76,9 @@ public:
 
 	void SetEnemyManager(EnemyManager* pEnemyManager);
 
+	void SetKnockOutCntFlg(bool isKnockOutCntFlg) { m_isKnockOutCntFlg = isKnockOutCntFlg; }
+	bool IsKnockOutCntFlg() const { return m_isKnockOutCntFlg; }
+
 private:
 
 	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
@@ -142,6 +145,9 @@ protected:
 	
 	// 倒れているか
 	bool m_isKnockDown = false;
+
+	// ノックダウンカウントをカウントするか？
+	bool m_isKnockOutCntFlg = false;
 
 	static constexpr float kMaxDeadFrame = 150.0f;
 	float m_deadFrame = 0.0f;

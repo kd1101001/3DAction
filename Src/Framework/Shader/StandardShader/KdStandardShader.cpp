@@ -567,10 +567,12 @@ void KdStandardShader::DrawStaticModelInstanced(
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
-	const std::vector<float>* pDitherRates)
+	const std::vector<float>* pDitherRates,
+	UINT maxDrawCount)
 {
-	const UINT _instanceCount = (UINT)instanceWorlds.size();
-	if (_instanceCount == 0) return;
+	const UINT _instanceTotal = (UINT)instanceWorlds.size();            // 準備した数
+	const UINT _instanceCount = std::min(_instanceTotal, maxDrawCount);  // 実際に描く数
+	if (_instanceCount == 0) { return; }
 	if (!modelData) return;
 
 	// オブジェクト単位の情報転送
@@ -642,15 +644,17 @@ void KdStandardShader::DrawSkinModelInstanced(
 	UINT batchIndex,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
-	const std::vector<float>* pDitherRates)
+	const std::vector<float>* pDitherRates,
+	UINT maxDrawCount)
 {
 	assert(batchIndex < kMaxInstancedBatch);
 
-	const UINT instanceCount = (UINT)instanceModels.size();
+	const UINT instanceTotal = (UINT)instanceModels.size();            // 準備した数
+	const UINT instanceCount = std::min(instanceTotal, maxDrawCount);  // 実際に描く数
 	if (instanceCount == 0) { return; }
 
 	// 呼び出し側のミス防止：2つの配列は必ず同じ要素数(＝同じ敵の並び順)でなければならない
-	if (instanceWorlds.size() != instanceCount)
+	if (instanceWorlds.size() != instanceTotal)
 	{
 		assert(0 && "instanceModelsとinstanceWorldsの要素数が一致しません");
 		return;
@@ -670,13 +674,10 @@ void KdStandardShader::DrawSkinModelInstanced(
 	SetIsSkinMeshObj(data->IsSkinMesh());
 	if (m_dirtyCBObj) { m_cb0_Obj.Write(); }
 
-	auto& dataNodes = data->GetOriginalNodes();
-	BoneData& _boneData = m_boneDatas[batchIndex];
+	auto&		_dataNodes = data->GetOriginalNodes();
+	BoneData&	_boneData  = m_boneDatas[batchIndex];
 
-	// ==================================================================
-	// ① 各インスタンスのボーン行列を計算し、1本の配列に連結する
-	// ==================================================================
-	UpdateInstancedBones(data, instanceModels, batchIndex);
+	assert(m_boneDatas[batchIndex].m_boneOffsets.size() == instanceTotal);	// 準備済みか(比較先を全体数に)
 
 	// スキンメッシュの場合はバインド
 	if (data->IsSkinMesh())
@@ -686,13 +687,13 @@ void KdStandardShader::DrawSkinModelInstanced(
 	}
 
 	// ==================================================================
-	// ② メッシュノードごとに描画
+	// メッシュノードごとに描画
 	// ==================================================================
 	m_instanceDataBuffer.resize(instanceCount);
 
 	for (auto& nodeIdx : data->GetDrawMeshNodeIndices())
 	{
-		const KdMesh* pMesh = dataNodes[nodeIdx].m_spMesh.get();
+		const KdMesh* pMesh = _dataNodes[nodeIdx].m_spMesh.get();
 		if (!pMesh) { continue; }
 
 		// ----------------------------------------------------------------
@@ -1124,11 +1125,21 @@ void KdStandardShader::ResetCBObject()
 	m_dirtyCBObj = false;
 }
 
-void KdStandardShader::UpdateInstancedBones(
+void KdStandardShader::PrepareInstancedBones(
 	const std::shared_ptr<KdModelData>& data,
 	const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
 	UINT batchIndex)
 {
+	assert(batchIndex < kMaxInstancedBatch);
+	if (!data) { return; }
+
+	if (!instanceModels.empty() &&
+		instanceModels[0]->GetNodes().size() != data->GetOriginalNodes().size())
+	{
+		assert(0 && "メッシュ用のモデルデータと、敵のモデルワークのノード数が一致しません");
+		return;
+	}
+
 	BoneData&		_boneData		= m_boneDatas[batchIndex];
 	const UINT		_instanceCount	= (UINT)instanceModels.size();
 	const auto&		_dataNodes		= data->GetOriginalNodes();

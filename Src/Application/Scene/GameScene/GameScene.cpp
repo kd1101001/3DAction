@@ -48,8 +48,8 @@ namespace
 
 	// ボス登場演出
 	constexpr float kBossCamDist = 0.9f;		// ボスからカメラまでの水平距離
-	constexpr float kBossCamHeight = 2.2f;		// カメラの高さ(注視点より低くして、下から見る)
-	constexpr float kBossLookY = 2.3f;		// 注視点(顔)の高さ
+	constexpr float kBossCamHeight = 3.7f;		// カメラの高さ(注視点より低くして、下から見る)
+	constexpr float kBossLookY = 3.8f;		// 注視点(顔)の高さ
 	constexpr float kBossFaceSide = 0.25f;		// 注視点を、ボスから見て右にずらす距離(右ほほ)
 	constexpr float kBossCamYaw = 0.0f;		// 正面からの角度のずらし(度)
 	constexpr float kBossGoTime = 2.0f;		// 行き(秒)
@@ -73,6 +73,12 @@ namespace
 
 void GameScene::Event()
 {
+	// 向き＝プレイヤー側へ、少し上向き
+	Math::Vector3 _cherryBlossomPos = m_spTPSCamera->GetPos();
+	_cherryBlossomPos += {KdRandom::GetFloat(-20, 20), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-20, 20)};
+	Math::Vector3 _cherryBlossomDir= { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
+	SpriteEffectManager::Instance().Play("CherryBlossom", _cherryBlossomPos, _cherryBlossomDir);
+
 	static bool startFlg = false;
 	if (m_isMenu)
 	{
@@ -391,9 +397,9 @@ void GameScene::StartBossMovie()
 		m_spPlayer->StopForEvent();
 	}
 
-	if (!m_wpGameBGM.expired())
+	if (auto gameBGM = m_wpGameBGM.lock())
 	{
-		m_wpGameBGM.lock()->Stop();
+		gameBGM->Stop();
 		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
 		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.1f); }
 	}

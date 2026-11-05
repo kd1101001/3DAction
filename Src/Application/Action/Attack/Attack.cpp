@@ -25,10 +25,10 @@ void Attack::Init()
 
 void Attack::Update()
 {
-	if (!m_wpSword.expired())
+	if (auto spSword = m_wpSword.lock())
 	{
-		m_pos = m_wpSword.lock()->GetTipPos();
-		m_wpSword.lock()->AddTrailPoint();
+		m_pos = spSword->GetTipPos();
+		spSword->AddTrailPoint();
 	}
 
 	m_offsetPos = m_mPlayerWorld.Forward() * 2.0f * m_boxSize;
@@ -64,12 +64,12 @@ void Attack::Update()
 					1.25f
 				);
 
-				if (!m_wpSpecialEffect.expired())
+				if (auto spSpecialEffect = m_wpSpecialEffect.lock())
 				{
 					Math::Vector3 forward = m_mPlayerWorld.Forward();
 					float yAngle = atan2f(forward.x, forward.z);
 
-					m_wpSpecialEffect.lock()->SetRotation(Math::Vector3::Up, yAngle);
+					spSpecialEffect->SetRotation(Math::Vector3::Up, yAngle);
 				}
 			}
 		}
@@ -77,9 +77,9 @@ void Attack::Update()
 
 	if (m_isEffect)
 	{
-		if (!m_wpSpecialEffect.expired())
+		if (auto spSpecialEffect = m_wpSpecialEffect.lock())
 		{
-			if (!m_wpSpecialEffect.lock()->IsPlaying())
+			if (!spSpecialEffect->IsPlaying())
 			{
 				m_isEffect = false;
 			}
@@ -413,9 +413,10 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	if (m_isHitEffectSet)
 	{
 		// 技のデータで指定された演出
-		if (!m_wpCamera.expired() && m_hitEffect.shake > 0.0f)
+		if (m_hitEffect.shake > 0.0f)
 		{
-			m_wpCamera.lock()->TriggerShake(m_hitEffect.shake);
+			auto spCamera = m_wpCamera.lock();
+			spCamera->TriggerShake(m_hitEffect.shake);
 		}
 		if (m_hitEffect.radialBlurDuration > 0.0f)
 		{

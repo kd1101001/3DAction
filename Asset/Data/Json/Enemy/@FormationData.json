@@ -1,0 +1,57 @@
+{
+	"Placements": [
+		{
+			"AngY": 90.0,
+			"Count": 30,
+			"Id": 0,
+			"Pos": [
+				-10.0,
+				0.0,
+				52.0
+			],
+			"Seed": 0,
+			"Type": "Circle",
+			"Wave": 0
+		},
+		{
+			"AngY": 270.0,
+			"Count": 200,
+			"Id": 1,
+			"Pos": [
+				-54.0,
+				0.0,
+				0.0
+			],
+			"Seed": 0,
+			"Type": "Circle",
+			"Wave": 1
+		},
+		{
+			"AngY": 90.0,
+			"Count": 500,
+			"Id": 2,
+			"Pos": [
+				54.0,
+				0.0,
+				-25.0
+			],
+			"Seed": 0,
+			"Type": "Circle",
+			"Wave": 2
+		},
+		{
+			"AngY": 0.0,
+			"Count": 5,
+			"Id": 3,
+			"Pos": [
+				-25.899999618530273,
+				0.0,
+				52.0
+			],
+			"Seed": 0,
+			"Type": "Circle",
+			"Wave": 0
+		}
+	],
+	"Version": 1
+}

@@ -103,6 +103,9 @@ void MapEditor::GuiInit(int w, int h)
 	io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\msgothic.ttc", 13.0f, &config, glyphRangesJapanese);
 	m_uqLog = std::make_unique<ImGuiAppLog>();
 
+
+	m_formationEditor.Init();
+
 	// 初回実行時にモデルを読み込む
 	if (m_mapObjects.empty())
 	{
@@ -637,6 +640,8 @@ void MapEditor::GuiProcess()
 	}
 	ImGui::End();
 
+	m_formationEditor.DrawGui();
+
 	//===========================================================
 	// ImGuizmo表示(選択中オブジェクトがある場合のみ)
 	//===========================================================
@@ -777,7 +782,7 @@ void MapEditor::AddLog(const char* fmt, ...)
 	// 初期化されてないなら動作させない
 	if (!m_uqLog) return;
 
-	char tmpStr[128] = {};
+	char tmpStr[512] = {};
 	va_list args;
 	va_start(args, fmt);
 	vsprintf_s(tmpStr, fmt, args);
@@ -1129,7 +1134,8 @@ void MapEditor::CopySelectedObjects()
 		state.objectName	= obj->GetObjectName();
 		state.worldMatrix	= obj->GetMatrix();
 		state.collisionType = obj->GetHitType();
-		state.moveRotY = obj->GetMoveRotY();
+		state.moveRotY		= obj->GetMoveRotY();
+		state.eventId		= obj->GetEventId();
 		m_clipboard.push_back(state);
 	}
 
@@ -1164,6 +1170,7 @@ void MapEditor::PasteClipboard()
 
 		spObj->SetHitType(state.collisionType);
 		spObj->SetMoveRotY(state.moveRotY);
+		spObj->SetEventId(state.eventId);
 		m_mapObjects.push_back(spObj);
 		newIndices.push_back((int)m_mapObjects.size() - 1);
 
@@ -1526,8 +1533,20 @@ void MapEditor::GuiRelease()
 	m_assetEntries.clear();
 }
 
+void MapEditor::DrawDebug()
+{
+	if (m_isExpired) return;
+
+	m_formationEditor.DrawDebug();
+}
+
 void MapEditor::DrawLitMDInstanced()
 {
+	if (!m_isExpired)
+	{
+		m_formationEditor.DrawLitMDInstanced();
+	}
+
 	if (m_mapObjects.empty()) return;
 
 	// 同じモデルデータを使っているオブジェクト同士をグループ化する

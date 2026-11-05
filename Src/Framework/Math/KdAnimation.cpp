@@ -78,11 +78,7 @@ bool KdAnimationData::Node::InterpolateRotations(Math::Quaternion& result, float
 		// 前のキーと次のキーの時間から、0～1間の時間を求める
 		float f = (time - prev.m_time) / (next.m_time - prev.m_time);
 		// 補間
-		result = DirectX::XMQuaternionSlerp(
-			prev.m_quat,
-			next.m_quat,
-			f
-		);
+		result = Math::Quaternion::Lerp(prev.m_quat, next.m_quat, f);
 	}
 
 	return true;

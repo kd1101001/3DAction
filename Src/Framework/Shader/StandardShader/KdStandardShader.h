@@ -11,7 +11,7 @@ public:
 	static const int maxBoneBufferSize = 300;
 
 	// シャドウマップの解像度
-	static constexpr int kShadowMapSize = 4096;
+	static constexpr int kShadowMapSize = 3072;
 
 	// インスタンシングのバッチ上限数
 	static constexpr int kMaxInstancedBatch = 8;
@@ -243,7 +243,8 @@ public:
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
-		const std::vector<float>* pDitherRates = nullptr);
+		const std::vector<float>* pDitherRates = nullptr,
+		UINT maxDrawCount = UINT_MAX);
 
 	// 同一モデルを複数体まとめて描画する(描画に使うモデルデータを指定する版)
 	//
@@ -257,7 +258,15 @@ public:
 		UINT batchIndex,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
-		const std::vector<float>* pDitherRates = nullptr);
+		const std::vector<float>* pDitherRates = nullptr,
+		UINT maxDrawCount = UINT_MAX);
+
+	// ボーン計算と転送の関数
+	// 描画の前に、バッチごとに呼ぶ
+	void PrepareInstancedBones(
+		const std::shared_ptr<KdModelData>& data,
+		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
+		UINT batchIndex);
 
 	//================================================
 	// 初期化・解放
@@ -378,10 +387,4 @@ private:
 		UINT									m_instancedBonesBufferCapacity = 0;	// ボーンの容量
 	};
 	std::array<BoneData, kMaxInstancedBatch> m_boneDatas;
-
-	// ボーン計算と転送の関数
-	void UpdateInstancedBones(
-		const std::shared_ptr<KdModelData>& data,
-		const std::vector<std::shared_ptr<KdModelWork>>& instanceModels,
-		UINT batchIndex);
 };

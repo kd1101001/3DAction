@@ -43,7 +43,7 @@ void Boss::Update()
 	if (m_isForcedKnockDown)
 	{
 		EnemyBase::Update();	// KnockDownの再生と落下だけ行う
-		m_mWorld = Math::Matrix::CreateScale(1.5f) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		m_mWorld = Math::Matrix::CreateScale(kBossScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
 		return;
 	}
 
@@ -101,9 +101,9 @@ void Boss::Update()
 				PlayAnimation("Idle", true, 5);
 			}
 
-			if (!m_wpSword.expired())
+			if (auto spSword = m_wpSword.lock())
 			{
-				m_wpSword.lock()->AddTrailPoint();
+				spSword->AddTrailPoint();
 			}
 		}
 		else
@@ -136,7 +136,7 @@ void Boss::Update()
 	// ====================================================
 
 	// 
-	Math::Matrix mScale = Math::Matrix::CreateScale(1.5f);
+	Math::Matrix mScale = Math::Matrix::CreateScale(kBossScale);
 
 	// 座標行列
 	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
@@ -296,9 +296,9 @@ void Boss::ChaseTarget()
 	// 移動フラグの初期化
 	m_isMove = false;
 
-	if (!m_wpTarget.expired())
+	if (auto spTarget = m_wpTarget.lock())
 	{
-		Math::Vector3 targetPos = m_wpTarget.lock()->GetPos();
+		Math::Vector3 targetPos = spTarget->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
 		m_targetDistance = targetDistance.Length();
@@ -366,7 +366,7 @@ void Boss::ChaseTarget()
 			Math::Vector3 dir = m_dir - m_mWorld.Forward();
 
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
-			if (dir.Length() < 0.8f)
+			if (dir.Length() < 3.0f)
 			{
 				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
 				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
@@ -407,7 +407,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	const float resolveRaito = 0.9f;
+	const float resolveRaito = 0.95f;
 
 	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
 	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
@@ -560,12 +560,12 @@ void Boss::AttackAction()
 		}
 	}
 
-	if (!m_wpAttackEfk.expired())
+	if (auto spAttackEfk = m_wpAttackEfk.lock())
 	{
 		Math::Matrix mWorld =
 			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(atkEfkPos);
-		m_wpAttackEfk.lock()->SetWorldMatrix(mWorld);
+		spAttackEfk->SetWorldMatrix(mWorld);
 	}
 
 	UpdateAttackHit();
@@ -692,19 +692,19 @@ void Boss::ForwardAttack()
 		m_animSpeed = 1.0f;
 	}
 
-	if (!m_wpForwardAttackEfk.expired())
+	if (auto spForwardAttackEfk = m_wpForwardAttackEfk.lock())
 	{
 		Math::Matrix mWorld =
 			Math::Matrix::CreateScale(0.2f) *
 			Math::Matrix::CreateTranslation(forwardAtkPos);
-		m_wpForwardAttackEfk.lock()->SetWorldMatrix(mWorld);
+		spForwardAttackEfk->SetWorldMatrix(mWorld);
 	}
-	if (!m_wpForwardAttackBumpEfk.expired())
+	if (auto spForwardAttackBumpEfk = m_wpForwardAttackBumpEfk.lock())
 	{
 		Math::Matrix mWorld =
 			m_rotYMat * Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180)) *
 			Math::Matrix::CreateTranslation(bumpEfkPos);
-		m_wpForwardAttackBumpEfk.lock()->SetWorldMatrix(mWorld);
+		spForwardAttackBumpEfk->SetWorldMatrix(mWorld);
 	}
 
 	UpdateAttackHit();

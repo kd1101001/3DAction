@@ -5,14 +5,14 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 35,
-			"InputStart": 14,
-			"CancelableFrame": 25,
+			"BlendTime": 1,
+			"AnimSpeed": 1.7,
+			"EnableCnt": 45.5,
+			"InputStart": 18.2,
+			"CancelableFrame": 32.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 10,
-			"HitFrame": 5,
+			"HitStartFrame": 13,
+			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 7,
@@ -31,14 +31,14 @@
 				"HitStop": 0
 			},
 			"Move": {
-				"Distance": 1.2,
+				"Distance": 1.0,
 				"Ease": "OutSine",
-				"StartFrame": 5,
-				"EndFrame": 25
+				"StartFrame": 6.5,
+				"EndFrame": 32.5
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
-				"StartFrame": 12,
+				"StartFrame": 15.6,
 				"Num": 1
 			}
 		},
@@ -47,14 +47,14 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 5,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 25,
+			"BlendTime": 2,
+			"AnimSpeed": 1.7,
+			"EnableCnt": 39,
+			"InputStart": 15.6,
+			"CancelableFrame": 32.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 10,
-			"HitFrame": 5,
+			"HitStartFrame": 13,
+			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 7,
@@ -73,14 +73,14 @@
 				"HitStop": 0
 			},
 			"Move": {
-				"Distance": 1.7,
+				"Distance": 1.3,
 				"Ease": "Linear",
-				"StartFrame": 10,
-				"EndFrame": 20
+				"StartFrame": 13,
+				"EndFrame": 26
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 9,
+				"StartFrame": 11.7,
 				"Num": 1
 			}
 		},
@@ -89,16 +89,16 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 5,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 60,
-			"InputStart": 18,
-			"CancelableFrame": 55,
+			"BlendTime": 2,
+			"AnimSpeed": 1.7,
+			"EnableCnt": 78,
+			"InputStart": 23.4,
+			"CancelableFrame": 71.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 20,
-			"HitFrame": 7,
+			"HitStartFrame": 26,
+			"HitFrame": 9.1,
 			"HitCount": 2,
-			"HitInterval": 20,
+			"HitInterval": 26,
 			"Damage": 7,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
@@ -117,12 +117,12 @@
 			"Move": {
 				"Distance": 3,
 				"Ease": "OutSine",
-				"StartFrame": 8,
-				"EndFrame": 55
+				"StartFrame": 10.4,
+				"EndFrame": 71.5
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 22,
+				"StartFrame": 28.6,
 				"Num": 2
 			}
 		},
@@ -131,14 +131,14 @@
 			"Type": "light",
 			"Knockdown": true,
 			"StartFrame": 0,
-			"BlendTime": 3,
-			"AnimSpeed": 1.1,
-			"EnableCnt": 60,
-			"InputStart": 24,
-			"CancelableFrame": 60,
+			"BlendTime": 2,
+			"AnimSpeed": 1.3,
+			"EnableCnt": 66,
+			"InputStart": 26.4,
+			"CancelableFrame": 66,
 			"WaitHitEnd": true,
-			"HitStartFrame": 50,
-			"HitFrame": 10,
+			"HitStartFrame": 55,
+			"HitFrame": 11,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 15,
@@ -159,12 +159,12 @@
 			"Move": {
 				"Distance": 3,
 				"Ease": "OutSine",
-				"StartFrame": 5,
-				"EndFrame": 50
+				"StartFrame": 5.5,
+				"EndFrame": 55
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 35,
+				"StartFrame": 38.5,
 				"Num": 1
 			}
 		},
@@ -175,14 +175,14 @@
 			"StartFrame": 0,
 			"BlendTime": 5,
 			"AnimSpeed": 1.1,
-			"EnableCnt": 40,
-			"InputStart": 16,
-			"CancelableFrame": 30,
+			"EnableCnt": 44,
+			"InputStart": 17.6,
+			"CancelableFrame": 33,
 			"WaitHitEnd": true,
-			"HitStartFrame": 15,
-			"HitFrame": 5,
+			"HitStartFrame": 16.5,
+			"HitFrame": 5.5,
 			"HitCount": 2,
-			"HitInterval": 12,
+			"HitInterval": 13.2,
 			"Damage": 7,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
@@ -201,12 +201,12 @@
 			"Move": {
 				"Distance": 0.1,
 				"Ease": "OutSine",
-				"StartFrame": 5,
-				"EndFrame": 30
+				"StartFrame": 5.5,
+				"EndFrame": 33
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 6,
+				"StartFrame": 6.6,
 				"Num": 2
 			}
 		},
@@ -217,9 +217,9 @@
 			"StartFrame": 0,
 			"BlendTime": 3,
 			"AnimSpeed": 1.1,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 30,
+			"EnableCnt": 33,
+			"InputStart": 13.2,
+			"CancelableFrame": 33,
 			"WaitHitEnd": true,
 			"HitStartFrame": 0,
 			"HitFrame": 0,
@@ -235,8 +235,8 @@
 			"Move": {
 				"Distance": 3,
 				"Ease": "Linear",
-				"StartFrame": 10,
-				"EndFrame": 30
+				"StartFrame": 11,
+				"EndFrame": 33
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
@@ -251,12 +251,12 @@
 			"StartFrame": 0,
 			"BlendTime": 2,
 			"AnimSpeed": 1.1,
-			"EnableCnt": 45,
-			"InputStart": 18,
-			"CancelableFrame": 45,
+			"EnableCnt": 49.5,
+			"InputStart": 19.8,
+			"CancelableFrame": 49.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 35,
-			"HitFrame": 7,
+			"HitStartFrame": 38.5,
+			"HitFrame": 7.7,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 15,
@@ -277,12 +277,12 @@
 			"Move": {
 				"Distance": 5,
 				"Ease": "OutSine",
-				"StartFrame": 4,
-				"EndFrame": 38
+				"StartFrame": 4.4,
+				"EndFrame": 41.8
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 14,
+				"StartFrame": 15.4,
 				"Num": 1
 			}
 		},
@@ -291,14 +291,14 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 5,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 65,
-			"InputStart": 26,
-			"CancelableFrame": 65,
+			"BlendTime": 2,
+			"AnimSpeed": 1.5,
+			"EnableCnt": 86.5,
+			"InputStart": 35.8,
+			"CancelableFrame": 86.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 25,
-			"HitFrame": 40,
+			"HitStartFrame": 34.5,
+			"HitFrame": 52,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 5,
@@ -319,12 +319,12 @@
 			"Move": {
 				"Distance": 10,
 				"Ease": "InSine",
-				"StartFrame": 10,
-				"EndFrame": 65
+				"StartFrame": 15,
+				"EndFrame": 86.5
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
-				"StartFrame": 20,
+				"StartFrame": 28,
 				"Num": 3
 			}
 		},
@@ -333,14 +333,14 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 5,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 30,
+			"BlendTime": 2,
+			"AnimSpeed": 1.5,
+			"EnableCnt": 41,
+			"InputStart": 17.6,
+			"CancelableFrame": 41,
 			"WaitHitEnd": true,
-			"HitStartFrame": 20,
-			"HitFrame": 10,
+			"HitStartFrame": 28,
+			"HitFrame": 13,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 10,
@@ -361,12 +361,12 @@
 			"Move": {
 				"Distance": 2,
 				"Ease": "Linear",
-				"StartFrame": 0,
-				"EndFrame": 30
+				"StartFrame": 2,
+				"EndFrame": 41
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 11,
+				"StartFrame": 16.3,
 				"Num": 1
 			}
 		},
@@ -375,14 +375,14 @@
 			"Type": "heavy",
 			"Knockdown": true,
 			"StartFrame": 5,
-			"BlendTime": 5,
-			"AnimSpeed": 1.3,
-			"EnableCnt": 45,
-			"InputStart": 18,
-			"CancelableFrame": 45,
+			"BlendTime": 2,
+			"AnimSpeed": 1.5,
+			"EnableCnt": 63.5,
+			"InputStart": 28.4,
+			"CancelableFrame": 63.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 40,
-			"HitFrame": 5,
+			"HitStartFrame": 57,
+			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 25,
@@ -403,12 +403,12 @@
 			"Move": {
 				"Distance": 2.5,
 				"Ease": "OutSine",
-				"StartFrame": 20,
-				"EndFrame": 40
+				"StartFrame": 31,
+				"EndFrame": 57
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 20,
+				"StartFrame": 31,
 				"Num": 1
 			}
 		},
@@ -419,12 +419,12 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1.3,
-			"EnableCnt": 65,
-			"InputStart": 26,
-			"CancelableFrame": 40,
+			"EnableCnt": 86.5,
+			"InputStart": 35.8,
+			"CancelableFrame": 54,
 			"WaitHitEnd": false,
-			"HitStartFrame": 25,
-			"HitFrame": 40,
+			"HitStartFrame": 34.5,
+			"HitFrame": 52,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 5,
@@ -445,12 +445,12 @@
 			"Move": {
 				"Distance": 1.2,
 				"Ease": "InSine",
-				"StartFrame": 10,
-				"EndFrame": 25
+				"StartFrame": 15,
+				"EndFrame": 34.5
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
-				"StartFrame": 20,
+				"StartFrame": 28,
 				"Num": 1
 			}
 		},
@@ -461,12 +461,12 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1.3,
-			"EnableCnt": 45,
-			"InputStart": 18,
-			"CancelableFrame": 40,
+			"EnableCnt": 60.5,
+			"InputStart": 25.4,
+			"CancelableFrame": 54,
 			"WaitHitEnd": true,
-			"HitStartFrame": 20,
-			"HitFrame": 10,
+			"HitStartFrame": 28,
+			"HitFrame": 13,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 10,
@@ -487,12 +487,12 @@
 			"Move": {
 				"Distance": 3,
 				"Ease": "Linear",
-				"StartFrame": 5,
-				"EndFrame": 40
+				"StartFrame": 8.5,
+				"EndFrame": 54
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 11,
+				"StartFrame": 16.3,
 				"Num": 2
 			}
 		},
@@ -503,11 +503,11 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1.3,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 30,
+			"EnableCnt": 41,
+			"InputStart": 17.6,
+			"CancelableFrame": 41,
 			"WaitHitEnd": true,
-			"HitStartFrame": 0,
+			"HitStartFrame": 2,
 			"HitFrame": 0,
 			"HitCount": 1,
 			"HitInterval": 0,
@@ -520,7 +520,7 @@
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
-				"StartFrame": 0,
+				"StartFrame": 2,
 				"Num": 0
 			}
 		},
@@ -531,14 +531,14 @@
 			"StartFrame": 5,
 			"BlendTime": 5,
 			"AnimSpeed": 1.3,
-			"EnableCnt": 45,
-			"InputStart": 18,
-			"CancelableFrame": 45,
+			"EnableCnt": 63.5,
+			"InputStart": 28.4,
+			"CancelableFrame": 63.5,
 			"WaitHitEnd": true,
-			"HitStartFrame": 7,
-			"HitFrame": 5,
+			"HitStartFrame": 14.1,
+			"HitFrame": 6.5,
 			"HitCount": 3,
-			"HitInterval": 7,
+			"HitInterval": 9.1,
 			"Damage": 25,
 			"KnockBackSpeed": 0.4,
 			"BoxSize": {
@@ -557,12 +557,12 @@
 			"Move": {
 				"Distance": 4,
 				"Ease": "OutSine",
-				"StartFrame": 3,
-				"EndFrame": 23
+				"StartFrame": 8.9,
+				"EndFrame": 34.9
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 0,
+				"StartFrame": 5,
 				"Num": 3
 			}
 		},
@@ -657,9 +657,9 @@
 			"StartFrame": 0,
 			"BlendTime": 3,
 			"AnimSpeed": 1.2,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 30,
+			"EnableCnt": 36,
+			"InputStart": 14.4,
+			"CancelableFrame": 36,
 			"WaitHitEnd": true,
 			"HitStartFrame": 0,
 			"HitFrame": 0,
@@ -675,8 +675,8 @@
 			"Move": {
 				"Distance": -5,
 				"Ease": "OutSine",
-				"StartFrame": 17,
-				"EndFrame": 30
+				"StartFrame": 20.4,
+				"EndFrame": 36
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
@@ -691,12 +691,12 @@
 			"StartFrame": 0,
 			"BlendTime": 3,
 			"AnimSpeed": 1.5,
-			"EnableCnt": 30,
-			"InputStart": 12,
-			"CancelableFrame": 30,
+			"EnableCnt": 45,
+			"InputStart": 18,
+			"CancelableFrame": 45,
 			"WaitHitEnd": true,
-			"HitStartFrame": 15,
-			"HitFrame": 15,
+			"HitStartFrame": 22.5,
+			"HitFrame": 22.5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 15,
@@ -717,12 +717,12 @@
 			"Move": {
 				"Distance": 10,
 				"Ease": "OutSine",
-				"StartFrame": 10,
-				"EndFrame": 30
+				"StartFrame": 15,
+				"EndFrame": 45
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 15,
+				"StartFrame": 22.5,
 				"Num": 1
 			}
 		},
@@ -733,11 +733,11 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 85,
-			"InputStart": 34,
-			"CancelableFrame": 0,
+			"EnableCnt": 87,
+			"InputStart": 36,
+			"CancelableFrame": 2,
 			"WaitHitEnd": true,
-			"HitStartFrame": 70,
+			"HitStartFrame": 72,
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
@@ -759,7 +759,7 @@
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/SpecialAttackSE.wav",
-				"StartFrame": 0,
+				"StartFrame": 2,
 				"Num": 1
 			}
 		},
@@ -770,11 +770,11 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 70,
-			"InputStart": 34,
-			"CancelableFrame": 0,
+			"EnableCnt": 72,
+			"InputStart": 36,
+			"CancelableFrame": 2,
 			"WaitHitEnd": true,
-			"HitStartFrame": 5,
+			"HitStartFrame": 7,
 			"HitFrame": 3,
 			"HitCount": 6,
 			"HitInterval": 10,
@@ -798,43 +798,43 @@
 				{
 					"Distance": 4,
 					"Ease": "OutSine",
-					"StartFrame": 0,
-					"EndFrame": 10,
+					"StartFrame": 2,
+					"EndFrame": 12,
 					"Angle": 0
 				},
 				{
 					"Distance": 4,
 					"Ease": "OutSine",
-					"StartFrame": 10,
-					"EndFrame": 20,
+					"StartFrame": 12,
+					"EndFrame": 22,
 					"Angle": -60
 				},
 				{
 					"Distance": 10,
 					"Ease": "OutSine",
-					"StartFrame": 20,
-					"EndFrame": 30,
+					"StartFrame": 22,
+					"EndFrame": 32,
 					"Angle": 150
 				},
 				{
 					"Distance": 6,
 					"Ease": "OutSine",
-					"StartFrame": 30,
-					"EndFrame": 40,
+					"StartFrame": 32,
+					"EndFrame": 42,
 					"Angle": -30
 				},
 				{
 					"Distance": 6,
 					"Ease": "OutSine",
-					"StartFrame": 40,
-					"EndFrame": 50,
+					"StartFrame": 42,
+					"EndFrame": 52,
 					"Angle": 60
 				},
 				{
 					"Distance": 4.5,
 					"Ease": "OutSine",
-					"StartFrame": 50,
-					"EndFrame": 60,
+					"StartFrame": 52,
+					"EndFrame": 62,
 					"Angle": -120
 				}
 			],
@@ -852,7 +852,7 @@
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 0,
+				"StartFrame": 2,
 				"Num": 5
 			}
 		},
@@ -863,11 +863,11 @@
 			"StartFrame": 30,
 			"BlendTime": 3,
 			"AnimSpeed": 1,
-			"EnableCnt": 70,
-			"InputStart": 28,
-			"CancelableFrame": 70,
+			"EnableCnt": 100,
+			"InputStart": 58,
+			"CancelableFrame": 100,
 			"WaitHitEnd": true,
-			"HitStartFrame": 30,
+			"HitStartFrame": 60,
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
@@ -889,7 +889,7 @@
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
-				"StartFrame": 15,
+				"StartFrame": 45,
 				"Num": 1
 			}
 		},
@@ -900,35 +900,35 @@
 			"StartFrame": 0,
 			"BlendTime": 2,
 			"AnimSpeed": 1.5,
-			"EnableCnt": 100,
-			"InputStart": 40,
-			"CancelableFrame": 60,
+			"EnableCnt": 150,
+			"InputStart": 60,
+			"CancelableFrame": 90,
 			"WaitHitEnd": false,
-			"HitStartFrame": 15,
-			"HitFrame": 5,
+			"HitStartFrame": 22.5,
+			"HitFrame": 7.5,
 			"HitWindows": [
 				{
-					"HitStartFrame": 15,
-					"HitFrame": 5,
-					"SEFrame": 12,
+					"HitStartFrame": 22.5,
+					"HitFrame": 7.5,
+					"SEFrame": 18,
 					"SEName": "Asset/Sound/SE/Attack/AttackCombo1SE.wav"
 				},
 				{
-					"HitStartFrame": 28,
-					"HitFrame": 5,
-					"SEFrame": 24,
-					"SEName": "Asset/Sound/SE/Attack/AttackCombo1SE.wav"
-				},
-				{
-					"HitStartFrame": 41,
-					"HitFrame": 5,
+					"HitStartFrame": 42,
+					"HitFrame": 7.5,
 					"SEFrame": 36,
+					"SEName": "Asset/Sound/SE/Attack/AttackCombo1SE.wav"
+				},
+				{
+					"HitStartFrame": 61.5,
+					"HitFrame": 7.5,
+					"SEFrame": 54,
 					"SEName": "Asset/Sound/SE/Attack/AttackCombo2SE.wav"
 				},
 				{
-					"HitStartFrame": 54,
-					"HitFrame": 5,
-					"SEFrame": 48,
+					"HitStartFrame": 81,
+					"HitFrame": 7.5,
+					"SEFrame": 72,
 					"SEName": "Asset/Sound/SE/Attack/AttackCombo3SE.wav"
 				}
 			],

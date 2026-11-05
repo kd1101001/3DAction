@@ -2,7 +2,11 @@
 
 #include "../MapObject/MapObject.h"
 
+#include "../FormationEditor/FormationEditor.h"
+
 #include "ImGuiAppLog.h"
+
+class FormationEditor;
 
 class MapEditor
 {
@@ -19,6 +23,7 @@ public:
 	void OnFileDrop(const std::string& path);
 
 	void GuiRelease();
+	void DrawDebug();
 
 	// =====================================
 	// 
@@ -72,6 +77,11 @@ private:
 
 	// ImGui
 	std::unique_ptr<ImGuiAppLog> m_uqLog = nullptr;
+
+	// フォーメーションエディター
+	std::unique_ptr<FormationEditor> m_uqFormationEditor = nullptr;
+
+	FormationEditor m_formationEditor;
 
 	// ドロップされたファイルの管理
 	std::string m_droppedGltfPath;

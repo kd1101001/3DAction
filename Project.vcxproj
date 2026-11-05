@@ -286,6 +286,7 @@
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.h" />
     <ClInclude Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.h" />
     <ClInclude Include="Src\Application\Action\Hit\SpatialGrid\SpatialGrid.h" />
+    <ClInclude Include="Src\Application\Editor\FormationEditor\FormationEditor.h" />
     <ClInclude Include="Src\Application\Editor\MapEditor\ImGuiAppLog.h" />
     <ClInclude Include="Src\Application\Editor\MapEditor\MapEditor.h" />
     <ClInclude Include="Src\Application\Editor\MapObject\MapObject.h" />
@@ -297,6 +298,8 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyBase.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h" />
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.h" />
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.h" />
@@ -382,6 +385,7 @@
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackBase\KnockBackBase.cpp" />
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\KnockBackManager.cpp" />
     <ClCompile Include="Src\Application\Action\Hit\KnockBack\LightKnockBack\LightKnockBack.cpp" />
+    <ClCompile Include="Src\Application\Editor\FormationEditor\FormationEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\MapEditor\MapEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\MapObject\MapObject.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\CameraBase.cpp" />
@@ -392,6 +396,8 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyBase.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyManager\EnemyManager.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.cpp" />

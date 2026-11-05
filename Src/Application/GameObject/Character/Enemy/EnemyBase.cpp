@@ -29,6 +29,8 @@ void EnemyBase::Init()
 
 	static int s_nextSlot = 0;
 	m_mapBumpSlot = s_nextSlot++;
+
+	m_isKnockOutCntFlg = true;
 }
 
 void EnemyBase::PreUpdate()
@@ -289,10 +291,11 @@ void EnemyBase::PostUpdate()
 void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
 {
 	if (m_isForcedKnockDown) return;
-	if (m_wpTarget.expired()) return;
 	if (!m_isAlive) return;
 
-	m_dir = m_wpTarget.lock()->GetForWardDir();
+	auto spPlayer = m_wpTarget.lock();
+
+	m_dir = spPlayer->GetForWardDir();
 	m_dir.Normalize();
 	m_dir *= -1;
 	UpdateRotate();
@@ -560,10 +563,8 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	m_spKnockBack = _newKnockBack;
 	m_spKnockBack->SetPos(m_pos);
 
-	if (!m_wpTarget.expired())
+	if (auto spPlayer = m_wpTarget.lock())
 	{
-		std::shared_ptr<Player> spPlayer = m_wpTarget.lock();
-
 		m_spKnockBack->SetPlayerPos(spPlayer->GetPos());
 		m_spKnockBack->SetPlayerForWardDir(spPlayer->GetForWardDir());
 

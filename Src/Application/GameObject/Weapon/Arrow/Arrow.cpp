@@ -28,9 +28,9 @@ void Arrow::Update()
 	{
 		m_isExpired = true;
 
-		if (!m_wpEffect.expired())
+		if (auto effect = m_wpEffect.lock())
 		{
-			m_wpEffect.lock()->StopEffect();
+			effect->StopEffect();
 		}
 	}
 
@@ -47,13 +47,13 @@ void Arrow::Update()
 	m_mWorld = Math::Matrix::CreateScale(1.5f) * mRot * Math::Matrix::CreateTranslation(m_pos);
 
 	// エフェクトの行列
-	if (!m_wpEffect.expired())
+	if (auto effect = m_wpEffect.lock())
 	{
 		Math::Matrix mRotate = Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) * mRot;
 		Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
 		Math::Matrix mWorld = mRotate * mTrans;
 
-		m_wpEffect.lock()->SetWorldMatrix(mWorld);
+		effect->SetWorldMatrix(mWorld);
 	}
 }
 
