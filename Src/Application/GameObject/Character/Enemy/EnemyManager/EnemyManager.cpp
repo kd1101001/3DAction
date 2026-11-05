@@ -28,7 +28,7 @@ namespace
 			Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
 	}
 
-	// 刀を描く敵のメッシュLODの上限(0=近距離のみ、1=20mまで)
+	// 刀を描く敵のメッシュLODの上限（０～２）
 	constexpr int kSwordMaxLod = 2;
 
 	// カリング用の球の余裕(影が画面外から伸びてくる分も含めて大きめに取る)
@@ -258,7 +258,7 @@ void EnemyManager::DrawLitMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordDrawMax);
 }
 
 void EnemyManager::GenerateDepthMapFromLightMDInstanced()
@@ -270,7 +270,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordShadowMax);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -527,7 +527,7 @@ void EnemyManager::BuildInstanceBatches()
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
 		_batch.m_ditherRates.push_back(_enemy->GetDitherRate());
 
-			// 影を描く敵か(ボスは必ず描く)
+		// 影を描く敵か(ボスは必ず描く)
 		if (_isBoss || _shadowRank < kEnemyShadowMax) { ++_batch.m_shadowCount; }
 		if (!_isBoss) { ++_shadowRank; }
 	}

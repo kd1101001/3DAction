@@ -567,10 +567,12 @@ void KdStandardShader::DrawStaticModelInstanced(
 	const std::vector<Math::Matrix>& instanceWorlds,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
-	const std::vector<float>* pDitherRates)
+	const std::vector<float>* pDitherRates,
+	UINT maxDrawCount)
 {
-	const UINT _instanceCount = (UINT)instanceWorlds.size();
-	if (_instanceCount == 0) return;
+	const UINT _instanceTotal = (UINT)instanceWorlds.size();            // 準備した数
+	const UINT _instanceCount = std::min(_instanceTotal, maxDrawCount);  // 実際に描く数
+	if (_instanceCount == 0) { return; }
 	if (!modelData) return;
 
 	// オブジェクト単位の情報転送

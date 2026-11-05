@@ -243,7 +243,8 @@ public:
 		const std::vector<Math::Matrix>& instanceWorlds,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
-		const std::vector<float>* pDitherRates = nullptr);
+		const std::vector<float>* pDitherRates = nullptr,
+		UINT maxDrawCount = UINT_MAX);
 
 	// 同一モデルを複数体まとめて描画する(描画に使うモデルデータを指定する版)
 	//
