@@ -53,5 +53,18 @@ void GameFont::Update()
 
 void GameFont::DrawSprite()
 {
-	KdShaderManager::Instance().m_spriteShader.DrawFont(m_koPos, &kWhiteColor, m_size, " %d K.O.", m_knockOutNum);
+	Math::Vector2 _pos = { 20 , -330 };
+	KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &kWhiteColor, 0.5f, " K.O.");
+	_pos = m_koPos;
+	int _digit = 0;
+	int _knockOutNum = m_knockOutNum;
+	while (1)
+	{
+		_knockOutNum /= 10;
+		++_digit;
+		
+		if (_knockOutNum <= 0) { break; }
+	}
+	_pos.x -= 15 + (10 * _digit);
+	KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &kWhiteColor, m_size, " %d", m_knockOutNum);
 }

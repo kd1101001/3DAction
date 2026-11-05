@@ -3,6 +3,8 @@
 #include "../EvilSpirit/EvilSpiri.h"
 #include "../Boss/Boss.h"
 
+#include "../Formation/FormationGenerator.h"
+
 #include "../../Player/Player.h"
 
 #include "../../../../Scene/SceneManager.h"
@@ -10,6 +12,8 @@
 #include "../../../Weapon/Sword/Sword.h"
 
 #include "AssetManager.h"
+
+#include "../../../../Editor/MapEditor/MapEditor.h"
 
 #include "../../../../GameSystem/FrustumCuller/FrustumCuller.h"
 
@@ -25,7 +29,7 @@ namespace
 	}
 
 	// 刀を描く敵のメッシュLODの上限(0=近距離のみ、1=20mまで)
-	constexpr int kSwordMaxLod = 1;
+	constexpr int kSwordMaxLod = 2;
 
 	// カリング用の球の余裕(影が画面外から伸びてくる分も含めて大きめに取る)
 	constexpr float kCullMargin = 2.0f;
@@ -41,9 +45,17 @@ void EnemyManager::Init()
 	m_isAllKnockDown = false;
 	m_spBoss = nullptr;	// 前回のボス(HP0)を見て、すぐ発動するのを防ぐ
 
+	nlohmann::json _formationDataJson;
+
 	ASSET_MGR.LoadJson("EnemyData", m_json);
+	ASSET_MGR.LoadJson("FormationData", _formationDataJson);
 
 	m_batches.clear();
+	m_placements.clear();
+	if (_formationDataJson.contains("Placements"))
+	{
+		m_placements = _formationDataJson["Placements"].get<std::vector<FormationPlacement>>();
+	}
 
 	// LODごとのモデルデータを読み込む(添字0が近距離)
 	m_lodModelDatas.clear();
@@ -54,7 +66,12 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
-	SpawnEnemy(CreateWaveSpawnData());
+	if (m_placements.empty())
+	{
+		assert(0 && "m_placements is empty");
+	}
+
+	SpawnWave(m_waveCnt);
 
 	m_knockOutNum = 0;
 
@@ -139,12 +156,12 @@ void EnemyManager::PreUpdate()
 		if (m_waveCnt == wave1)
 		{
 			m_waveCnt = wave2;
-			SpawnEnemy(CreateWaveSpawnData());
+			SpawnWave(m_waveCnt);
 		}
 		else if (m_waveCnt == wave2)
 		{
 			m_waveCnt = wave3;
-			SpawnEnemy(CreateWaveSpawnData());
+			SpawnWave(m_waveCnt);
 			SpawnBoss();
 		}
 	}
@@ -172,9 +189,12 @@ void EnemyManager::PreDraw()
 		_batch.second.Clear();
 	}
 
+	// マップエディター中は、本物の敵を描かない(配置のプレビューと重なるため)
+	if (!MapEditor::Instance().IsExpired()) return;
+
 	// 敵、刀のデータを集める
-	BuildSwordWorlds();
-	BuildInstanceBatches();
+	BuildInstanceBatches();	// 先に(近い順の候補を作る)
+	BuildSwordWorlds();		// その候補から刀を集める
 
 	for (auto& _pair : m_batches)
 	{
@@ -220,12 +240,12 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 	for (auto& _pair : m_batches)
 	{
 		InstanceBatch& _batch = _pair.second;
-
-		if (_batch.m_models.empty()) continue;
+		if (_batch.m_models.empty() || _batch.m_shadowCount <= 0) continue;
 
 		KdShaderManager::Instance().m_StandardShader.DrawSkinModelInstanced(
 			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
-			_batch.m_batchIndex, kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates);
+			_batch.m_batchIndex, kWhiteColor, Math::Vector3::Zero, &_batch.m_ditherRates,
+			(UINT)_batch.m_shadowCount);
 	}
 }
 
@@ -328,94 +348,63 @@ void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 	std::erase(m_pAttackerVec, enemy);
 }
 
-WaveSpawnData EnemyManager::CreateWaveSpawnData()
+void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 {
-	WaveSpawnData data;
-
-	// 座標の設定
-	data.pos =
-	{
-		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
-		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
-		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
-	};
-
-	// 召喚数の設定
-	data.spawnNum	= m_json["Enemy"]["SpawnNum"][m_waveCnt];
-	// HPの設定
-	data.hp			= m_json["Enemy"]["HP"];
-	// Y軸の回転角度
-	data.angY		= m_json["Enemy"]["AngY"][m_waveCnt];
-
-	// データを取得
-	return data;
-}
-
-void EnemyManager::SpawnEnemy(const WaveSpawnData& data)
-{
-	constexpr float kSpacing = 2.0f;	// 敵同士の間隔、および段と段の間隔
-
-	int remaining = data.spawnNum;
-	int ring = 0;
-
 	// モデルのパスを取得
 	const auto& _modelPath = ASSET_MGR.GetFilePath("EnemyLOD1");
 
-	while (remaining > 0)
+	// 配置のベクターを取得
+	const auto _posVec = FormationGenerator::CreatePositions(placement);
+
+	// HPの設定
+	const int _hp = m_json["Enemy"]["HP"];
+
+	for (const auto& offset : _posVec)
 	{
-		float radius = kSpacing * (ring + 1);
+		auto _spModel = std::make_shared<KdModelWork>();
+		_spModel->SetModelData(_modelPath);
 
-		// この段(リング)に入る体数を、円周÷間隔で求める
-		int countInRing = (int)(2.0f * DirectX::XM_PI * radius / kSpacing);
-		if (countInRing < 1) countInRing = 1;
+		auto _enemy = std::make_shared<EvilSpirit>();
+		_enemy->SetModel(_spModel);
+		_enemy->SetJsonData(m_json);
+		_enemy->Init();
+		_enemy->SetPos(offset);
+		_enemy->SetRotY(placement.angY);
+		_enemy->SetHitPoint(_hp);
 
-		// 残り体数がそれより少なければ、残りの数だけで打ち切る
-		countInRing = std::min(countInRing, remaining);
-
-		for (int n = 0; n < countInRing; ++n)
+		if (!m_wpPlayer.expired())
 		{
-			float angle = (360.0f / countInRing) * n;
-
-			Math::Vector3 pos = data.pos;
-			pos.x += cosf(DirectX::XMConvertToRadians(angle)) * radius;
-			pos.z += sinf(DirectX::XMConvertToRadians(angle)) * radius;
-
-			auto _spModel = std::make_shared<KdModelWork>();
-			_spModel->SetModelData(_modelPath);
-
-			auto spEvilSpirit = std::make_shared<EvilSpirit>();
-			spEvilSpirit->SetModel(_spModel);
-			spEvilSpirit->SetJsonData(m_json);
-			spEvilSpirit->Init();
-			spEvilSpirit->SetPos(pos);
-			spEvilSpirit->SetRotY(data.angY);
-			spEvilSpirit->SetHitPoint(data.hp);
-
-			if (!m_wpPlayer.expired())
-			{
-				spEvilSpirit->SetTarget(m_wpPlayer.lock());
-			}
-
-			// this(EnemyManager)ポインタを渡す
-			spEvilSpirit->SetEnemyManager(this);
-
-			m_enemyList.push_back(spEvilSpirit);
-			SceneManager::Instance().AddObject(spEvilSpirit);
-
-			// 刀の生成
-			auto spEnemySword = std::make_shared<Sword>();
-			spEnemySword->SetTrailEnable(false);
-			spEnemySword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
-			spEnemySword->Init();
-			spEnemySword->SetOwner(spEvilSpirit);
-			spEnemySword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset());
-			SceneManager::Instance().AddObject(spEnemySword);
-
-			spEvilSpirit->SetWeapon(spEnemySword);
+			_enemy->SetTarget(m_wpPlayer.lock());
 		}
 
-		remaining -= countInRing;
-		++ring;
+		// this(EnemyManager)ポインタを渡す
+		_enemy->SetEnemyManager(this);
+
+		m_enemyList.push_back(_enemy);
+		SceneManager::Instance().AddObject(_enemy);
+
+		// 刀の生成
+		auto spEnemySword = std::make_shared<Sword>();
+		spEnemySword->SetTrailEnable(false);
+		spEnemySword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
+		spEnemySword->Init();
+		spEnemySword->SetOwner(_enemy);
+		spEnemySword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset());
+		SceneManager::Instance().AddObject(spEnemySword);
+
+		_enemy->SetWeapon(spEnemySword);
+	}
+}
+
+void EnemyManager::SpawnWave(int wave)
+{
+	for (const auto& placement : m_placements)
+	{
+		// 指定されたウェーブの配置データだけを使って敵を生成
+		if (placement.wave == wave)
+		{
+			SpawnEnemy(placement);
+		}
 	}
 }
 
@@ -431,9 +420,9 @@ void EnemyManager::SpawnBoss()
 
 	Math::Vector3 pos =
 	{
-		m_json["Enemy"]["Pos"]["X"][m_waveCnt],
-		m_json["Enemy"]["Pos"]["Y"][m_waveCnt],
-		m_json["Enemy"]["Pos"]["Z"][m_waveCnt]
+		m_json["Boss"]["Pos"]["X"],
+		m_json["Boss"]["Pos"]["Y"],
+		m_json["Boss"]["Pos"]["Z"]
 	};
 
 	m_spBoss->SetPos(pos);
@@ -471,6 +460,9 @@ void EnemyManager::BuildInstanceBatches()
 {
 	FrustumCuller& _culler = FrustumCuller::Instance();
 
+	const Math::Vector3 _playerPos = m_wpPlayer.expired() ? Math::Vector3::Zero : m_wpPlayer.lock()->GetPos();
+
+	m_candidates.clear();
 	for (auto& _enemy : m_enemyList)
 	{
 		// 透明になりきった敵は描かない(アルファ0でも深度は書き込まれ、後ろの物が隠れるため)
@@ -486,22 +478,40 @@ void EnemyManager::BuildInstanceBatches()
 		// カメラに映らない敵は、モデルも影も描かない
 		if (!_culler.IsModelVisible(_spOwnData, _enemy->GetMatrix(), kCullMargin)) continue;
 
+		m_candidates.push_back({ (_enemy->GetPos() - _playerPos).LengthSquared(), _enemy });
+	}
+
+	std::sort(m_candidates.begin(), m_candidates.end(),
+		[](const DrawCandidate& lhs, const DrawCandidate& rhs) { return lhs.m_distSq < rhs.m_distSq; });
+
+	int _shadowRank = 0;	// ボスを除いた、近い順の順位
+	for (const auto& candidate : m_candidates)
+	{
+		const auto& _enemy = candidate.m_spEnemy;
+
+		const auto& _spModelWork = _enemy->GetModelWork();
+		if (!_spModelWork) continue;
+
+		// カリングには、敵自身のモデルデータの大きさを使う(LODで判定が揺れないように)
+		const auto& _spOwnData = _spModelWork->GetData();
+		if (!_spOwnData) continue;
+		
 		std::shared_ptr<KdModelData>	_spMeshData = nullptr;
 		UINT							_batchIndex = 0;
-		bool							_isBoss		= false;
+		bool							_isBoss = false;
 
 		if (_enemy == m_spBoss)
 		{
 			_spMeshData = _spOwnData;
 			_batchIndex = eBoss;
-			_isBoss		= true;
+			_isBoss = true;
 		}
 		else
 		{
-			const size_t _lodIndex	= std::min<size_t>(_enemy->GetMeshLod(), m_lodModelDatas.size() - 1);
-			_spMeshData				= m_lodModelDatas[_lodIndex];
-			_batchIndex				= (UINT)_lodIndex;
-			_isBoss					= false;
+			const size_t _lodIndex = std::min<size_t>(_enemy->GetMeshLod(), m_lodModelDatas.size() - 1);
+			_spMeshData = m_lodModelDatas[_lodIndex];
+			_batchIndex = (UINT)_lodIndex;
+			_isBoss = false;
 		}
 
 		if (!_spMeshData) continue;
@@ -510,12 +520,16 @@ void EnemyManager::BuildInstanceBatches()
 		if (!_batch.m_spMeshData)   // 初回だけ
 		{
 			_batch.m_spMeshData = _spMeshData;
-			_batch.m_isBoss		= _isBoss;
+			_batch.m_isBoss = _isBoss;
 			_batch.m_batchIndex = _batchIndex;
 		}
 		_batch.m_models.push_back(_spModelWork);
 		_batch.m_worlds.push_back(_enemy->GetMatrix());
 		_batch.m_ditherRates.push_back(_enemy->GetDitherRate());
+
+			// 影を描く敵か(ボスは必ず描く)
+		if (_isBoss || _shadowRank < kEnemyShadowMax) { ++_batch.m_shadowCount; }
+		if (!_isBoss) { ++_shadowRank; }
 	}
 }
 
@@ -525,8 +539,12 @@ void EnemyManager::BuildSwordWorlds()
 
 	FrustumCuller& _culler = FrustumCuller::Instance();
 
-	for (auto& _enemy : m_enemyList)
+	for (const auto& candidate : m_candidates)
 	{
+		if ((int)m_swordWorlds.size() >= kSwordDrawMax) break;
+
+		const auto& _enemy = candidate.m_spEnemy;
+
 		// 透明になりきった敵の刀は描かない(本体と同じ)
 		const float _ditherRate = _enemy->GetDitherRate();
 		if (_ditherRate >= 1.0f) continue;
@@ -552,4 +570,5 @@ void EnemyManager::InstanceBatch::Clear()
 	m_models.clear();
 	m_worlds.clear();
 	m_ditherRates.clear();
+	m_shadowCount = 0;
 }

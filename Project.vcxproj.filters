@@ -223,6 +223,12 @@
     <Filter Include="Src\Application\Action\Combo">
       <UniqueIdentifier>{3316038e-98f1-4961-9cd5-03bebc516c05}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\Formation">
+      <UniqueIdentifier>{40e74d08-a455-472a-b48f-d6c938c1e681}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Editor\FormationEditor">
+      <UniqueIdentifier>{9b9c697b-baa7-477c-86b1-0c135cfa88b9}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -531,6 +537,15 @@
     <ClInclude Include="Src\Application\Action\Combo\ComboData.h">
       <Filter>Src\Application\Action\Combo</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Formation</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Formation</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Editor\FormationEditor\FormationEditor.h">
+      <Filter>Src\Application\Editor\FormationEditor</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -799,6 +814,15 @@
     </ClCompile>
     <ClCompile Include="Src\Application\Action\Combo\ComboData.cpp">
       <Filter>Src\Application\Action\Combo</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Formation</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Formation</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Editor\FormationEditor\FormationEditor.cpp">
+      <Filter>Src\Application\Editor\FormationEditor</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

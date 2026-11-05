@@ -257,7 +257,8 @@ public:
 		UINT batchIndex,
 		const Math::Color& colRate = kWhiteColor,
 		const Math::Vector3& emissive = Math::Vector3::Zero,
-		const std::vector<float>* pDitherRates = nullptr);
+		const std::vector<float>* pDitherRates = nullptr,
+		UINT maxDrawCount = UINT_MAX);
 
 	// ボーン計算と転送の関数
 	// 描画の前に、バッチごとに呼ぶ

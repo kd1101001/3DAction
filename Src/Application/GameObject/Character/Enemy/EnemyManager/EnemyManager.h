@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "../Formation/FormationPlacement.h"
+
 // ---------------------------------------------
 // 
 // 敵の管理クラス
@@ -14,14 +16,6 @@ class EnemyBase;
 class Player;
 class Sword;
 class Boss;
-
-struct WaveSpawnData
-{
-	Math::Vector3	pos			= Math::Vector3::Zero;
-	int				spawnNum	= 0;
-	int				hp			= 0;
-	float			angY		= 0;
-};
 
 class EnemyManager : public KdGameObject
 {
@@ -103,10 +97,22 @@ public:
 
 private:
 
-	WaveSpawnData CreateWaveSpawnData();
-	void SpawnEnemy(const WaveSpawnData& data);
+	void SpawnEnemy(const FormationPlacement& placement);
+	void SpawnWave(int wave);
 	void SpawnBoss();
 	waveType m_waveCnt = wave1;
+
+	// 描画候補(プレイヤーからの距離つき)
+	struct DrawCandidate
+	{
+		float						m_distSq = 0.0f;
+		std::shared_ptr<EnemyBase>	m_spEnemy = nullptr;
+	};
+	std::vector<DrawCandidate> m_candidates;
+
+	static constexpr int kEnemyShadowMax	= 150;	// 影を描く敵の最大数
+	static constexpr int kSwordDrawMax		= 100;	// 描く刀の最大数
+	static constexpr int kSwordShadowMax	= 80;	// 影を描く刀の最大数
 
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
 	std::vector<std::shared_ptr<EnemyBase>> m_enemyList = {};
@@ -118,6 +124,7 @@ private:
 	std::shared_ptr<Boss>			m_spBoss  = nullptr;
 
 	nlohmann::json m_json;
+	std::vector<FormationPlacement> m_placements{};
 
 	// キル数
 	int m_knockOutNum = 0;
@@ -131,6 +138,7 @@ private:
 		bool										m_isBoss		= false;	// ボスのバッチか
 		std::vector<float>							m_ditherRates	= {};		// アルファディザ割合のベクター配列
 		UINT										m_batchIndex	= 0;		// バッチ番号
+		int											m_shadowCount	= 0;		// 影を描く敵の数
 		void										Clear();
 	};
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;

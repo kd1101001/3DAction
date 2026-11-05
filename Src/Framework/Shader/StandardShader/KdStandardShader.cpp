@@ -642,15 +642,17 @@ void KdStandardShader::DrawSkinModelInstanced(
 	UINT batchIndex,
 	const Math::Color& colRate,
 	const Math::Vector3& emissive,
-	const std::vector<float>* pDitherRates)
+	const std::vector<float>* pDitherRates,
+	UINT maxDrawCount)
 {
 	assert(batchIndex < kMaxInstancedBatch);
 
-	const UINT instanceCount = (UINT)instanceModels.size();
+	const UINT instanceTotal = (UINT)instanceModels.size();            // 準備した数
+	const UINT instanceCount = std::min(instanceTotal, maxDrawCount);  // 実際に描く数
 	if (instanceCount == 0) { return; }
 
 	// 呼び出し側のミス防止：2つの配列は必ず同じ要素数(＝同じ敵の並び順)でなければならない
-	if (instanceWorlds.size() != instanceCount)
+	if (instanceWorlds.size() != instanceTotal)
 	{
 		assert(0 && "instanceModelsとinstanceWorldsの要素数が一致しません");
 		return;
@@ -673,7 +675,7 @@ void KdStandardShader::DrawSkinModelInstanced(
 	auto&		_dataNodes = data->GetOriginalNodes();
 	BoneData&	_boneData  = m_boneDatas[batchIndex];
 
-	assert(_boneData.m_boneOffsets.size() == instanceCount);	// 準備済みか
+	assert(m_boneDatas[batchIndex].m_boneOffsets.size() == instanceTotal);	// 準備済みか(比較先を全体数に)
 
 	// スキンメッシュの場合はバインド
 	if (data->IsSkinMesh())

@@ -240,6 +240,8 @@ void BaseScene::DrawDebug()
 		{
 			obj->DrawDebug();
 		}
+
+		MapEditor::Instance().DrawDebug();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 }

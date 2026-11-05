@@ -74,8 +74,8 @@ namespace
 void GameScene::Event()
 {
 	// 向き＝プレイヤー側へ、少し上向き
-	Math::Vector3 _cherryBlossomPos = m_spPlayer->GetPos();
-	_cherryBlossomPos += {KdRandom::GetFloat(-30, 30), 5, KdRandom::GetFloat(-30, 30)};
+	Math::Vector3 _cherryBlossomPos = m_spTPSCamera->GetPos();
+	_cherryBlossomPos += {KdRandom::GetFloat(-20, 20), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-20, 20)};
 	Math::Vector3 _cherryBlossomDir= { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
 	SpriteEffectManager::Instance().Play("CherryBlossom", _cherryBlossomPos, _cherryBlossomDir);
 
