@@ -237,5 +237,20 @@
 		"StartColor": [ 1.2, 1.3, 1.7, 1.0 ],
 		"EndColor": [ 0.6, 0.75, 1.5, 0.0 ],
 		"MaxParticles": 256
+	},
+	"ThunderGroundMark": {
+		"Texture": "ThunderFissureTex",
+		"Billboard": "Ground",
+		"Blend": "Add",
+		"Count": [ 1, 1 ],
+		"Life": [ 2.5, 2.5 ],
+		"OffsetY": 0.03,
+		"StartSize": [ 14.0, 14.0 ],
+		"EndSize": [ 15.0, 15.0 ],
+		"SizeEase": "OutSine",
+		"Rotation": [ 0, 360 ],
+		"StartColor": [ 1.2, 1.3, 1.7, 1.0 ],
+		"EndColor": [ 0.6, 0.75, 1.5, 0.0 ],
+		"MaxParticles": 16
 	}
 }

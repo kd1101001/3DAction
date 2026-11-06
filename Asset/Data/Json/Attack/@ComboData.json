@@ -629,13 +629,12 @@
 					"Offset": [ 0, 0, 1.2 ]
 				},
 				{
-					"Kind": "Decal",
-					"Name": "FxSparkDecalTex",
+					"Kind": "Sprite",
+					"Name": "ThunderGroundMark",
 					"On": "Frame",
 					"Frame": 57,
 					"Anchor": "Player",
-					"Offset": [ 0, 0, 1.5 ],
-					"Scale": 15.0
+					"Offset": [ 0, 0, 1.5 ]
 				},
 				{
 					"Kind": "Sprite",
@@ -1269,13 +1268,12 @@
 			},
 			"Fx": [
 				{
-					"Kind": "Decal",
-					"Name": "FxSparkDecalTex",
+					"Kind": "Sprite",
+					"Name": "ThunderGroundMark",
 					"On": "Frame",
 					"Frame": 60,
 					"Anchor": "Player",
-					"Offset": [ 0, 0, 1.5 ],
-					"Scale": 15.0
+					"Offset": [ 0, 0, 1.5 ]
 				},
 				{
 					"Kind": "Sprite",
