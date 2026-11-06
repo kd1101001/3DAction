@@ -113,6 +113,13 @@ struct AttackData
 	// 斬撃エフェクト(乱撃用。任意)
 	bool						isSlashEffect = false;
 	Attack::SlashEffectParam	slash;
+
+	// 剣の軌跡の色(JSONの "Trail")。a は不透明度。指定が無ければ既定(白→青)
+	Math::Color					trailTip = Math::Color(1.0f, 1.0f, 1.0f, 1.0f);
+	Math::Color					trailBase = Math::Color(0.25f, 0.6f, 1.0f, 0.35f);
+
+	// 技ごとのエフェクト(JSONの "Fx"。配列で複数指定できる)
+	std::vector<Attack::FxParam>	fx;
 };
 
 // 技のつながりの1か所(JSONの "Nodes" の1要素)

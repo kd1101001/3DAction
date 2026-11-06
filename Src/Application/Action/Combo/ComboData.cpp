@@ -243,6 +243,98 @@ namespace
 			out.slash.heightMax = _s.value("HeightMax", out.slash.heightMax);
 		}
 
+		if (j.contains("Fx") && j["Fx"].is_array())
+		{
+			// 技ごとのエフェクト。発生のタイミングは Frame(フレーム指定) か Hit(当たった瞬間)
+			for (const auto& fxJson : j["Fx"])
+			{
+				Attack::FxParam _fx;
+
+				_fx.name = fxJson.value("Name", std::string(""));
+				if (_fx.name.empty())
+				{
+					LogError(id + " の Fx に Name がありません");
+					continue;
+				}
+
+				const std::string _kind = fxJson.value("Kind", std::string("Sprite"));
+				if (_kind == "Effekseer")  _fx.kind = Attack::FxParam::Kind::Effekseer;
+				else if (_kind == "Decal") _fx.kind = Attack::FxParam::Kind::Decal;
+				else                       _fx.kind = Attack::FxParam::Kind::Sprite;
+
+				const std::string _on = fxJson.value("On", std::string("Hit"));
+				_fx.trigger = (_on == "Frame") ? Attack::FxParam::Trigger::Frame : Attack::FxParam::Trigger::Hit;
+
+				// 位置の基準。省略すると、Frame はプレイヤーの足元・Hit は当たった敵
+				const std::string _anchor = fxJson.value("Anchor", std::string(""));
+				if (_anchor == "Player")     _fx.anchor = Attack::FxParam::Anchor::Player;
+				else if (_anchor == "Tip")   _fx.anchor = Attack::FxParam::Anchor::Tip;
+				else if (_anchor == "Enemy") _fx.anchor = Attack::FxParam::Anchor::Enemy;
+				else _fx.anchor = (_fx.trigger == Attack::FxParam::Trigger::Frame)
+					? Attack::FxParam::Anchor::Player : Attack::FxParam::Anchor::Enemy;
+
+				// Frame … アニメーションのフレーム(ほかのフレームと同じく、実時間に変換する)
+				_fx.frame = fxJson.value("Frame", 0.0f);
+				_toRealPoint(_fx.frame);
+
+				// Hits … 何発目で出すか。[1, 3] のように複数選べる(1始まり。-1は最後の1発)。省略すると毎回
+				if (fxJson.contains("Hits"))
+				{
+					if (fxJson["Hits"].is_array())
+					{
+						for (const auto& hitNo : fxJson["Hits"]) _fx.hits.push_back(hitNo.get<int>());
+					}
+					else if (fxJson["Hits"].is_number_integer())
+					{
+						_fx.hits.push_back(fxJson["Hits"].get<int>());
+					}
+				}
+
+				// Offset … [右, 上, 前] でも、{"X":,"Y":,"Z":} でもよい
+				if (fxJson.contains("Offset"))
+				{
+					const nlohmann::json& _o = fxJson["Offset"];
+					if (_o.is_array() && _o.size() >= 3)
+					{
+						_fx.offset = Math::Vector3(_o[0].get<float>(), _o[1].get<float>(), _o[2].get<float>());
+					}
+					else if (_o.is_object())
+					{
+						_fx.offset = Math::Vector3(_o.value("X", 0.0f), _o.value("Y", 0.0f), _o.value("Z", 0.0f));
+					}
+				}
+
+				_fx.scale = fxJson.value("Scale", _fx.scale);
+				_fx.yaw = fxJson.value("Yaw", _fx.yaw);
+
+				if (fxJson.contains("Rotation"))
+				{
+					_fx.isRotation = true;
+					_fx.rotation = fxJson["Rotation"].get<float>();
+				}
+
+				out.fx.push_back(_fx);
+			}
+		}
+
+		if (j.contains("Trail"))
+		{
+			// [r, g, b] または [r, g, b, a]。a を省くと、既定の不透明度のまま
+			auto _readColor = [](const nlohmann::json& value, Math::Color& color)
+				{
+					if (!value.is_array() || value.size() < 3) return;
+
+					color.x = value[0].get<float>();
+					color.y = value[1].get<float>();
+					color.z = value[2].get<float>();
+					if (value.size() >= 4) color.w = value[3].get<float>();
+				};
+
+			const nlohmann::json& _t = j["Trail"];
+			if (_t.contains("Tip"))  _readColor(_t["Tip"], out.trailTip);
+			if (_t.contains("Base")) _readColor(_t["Base"], out.trailBase);
+		}
+
 		return true;
 	}
 }

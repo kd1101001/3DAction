@@ -161,7 +161,7 @@ protected:
 
 	// 背骨の名前
 	// エフェクトの生成位置を決めるために使用する
-	const std::string m_spineName = "spine_05";
+	static inline const std::string kSpineName = "spine_05";
 
 	// 「前方に味方がいて塞がれている」と判定する距離
 	static constexpr float m_BlockCheckRadius = 1.2f;

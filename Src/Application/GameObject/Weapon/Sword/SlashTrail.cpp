@@ -101,6 +101,8 @@ void SlashTrail::Draw(const XMMATRIX& matVP)
 	ctx->Map(m_cbScene.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
 	CbScene cb;
 	cb.matVP = XMMatrixTranspose(matVP);
+	cb.tipColor = m_tipColor;
+	cb.baseColor = m_baseColor;
 	memcpy(mapped.pData, &cb, sizeof(cb));
 	ctx->Unmap(m_cbScene.Get(), 0);
 	ctx->VSSetConstantBuffers(1, 1, m_cbScene.GetAddressOf());

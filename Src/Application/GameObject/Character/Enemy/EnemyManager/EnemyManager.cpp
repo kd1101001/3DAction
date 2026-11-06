@@ -86,12 +86,7 @@ void EnemyManager::PreUpdate()
 
 	while (it != m_enemyList.end())
 	{
-		// ボスの死亡演出が終わったらクリア(従来の「ボスが消えたらクリア」と同じタイミング)
-		if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
-		{
-			m_waveCnt = waveClear;
-		}
-		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
+		if ((*it)->IsExpired() && (*it) != m_spBoss)	// IsExpired() ・・・ 無効ならtrue
 		{
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
@@ -100,6 +95,12 @@ void EnemyManager::PreUpdate()
 		{
 			++it;	// 次の要素へイテレータを進める
 		}
+	}
+
+	// ボスの死亡演出が終わったらクリア(従来の「ボスが消えたらクリア」と同じタイミング)
+	if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
+	{
+		m_waveCnt = waveClear;
 	}
 
 	// ボスのHPが0になったら、全員をノックダウンさせる(一度だけ)
@@ -177,6 +178,14 @@ void EnemyManager::Update()
 		{
 			_enemy->SetKnockOutCntFlg(false);
 			++m_knockOutNum;
+		}
+	}
+
+	if (GetAsyncKeyState('Y') & 0x8000)
+	{
+		for (auto& _enemy : m_enemyList)
+		{
+			_enemy->OnHit(Math::Vector3::Zero, false, 0, 20);
 		}
 	}
 }

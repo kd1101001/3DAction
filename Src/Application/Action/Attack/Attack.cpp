@@ -1,5 +1,7 @@
 ﻿#include "Attack.h"
 
+#include "AssetManager.h"
+
 #include "../../Scene/SceneManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
@@ -7,8 +9,26 @@
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+#include "../../GameSystem/Decal/DecalManager.h"
 
 #include "../../main.h"
+
+namespace
+{
+	// ヒット時のエフェクトを、hitNo発目で出すか(hitsが空なら毎回。-1は最後の1発)
+	bool IsFxHit(const std::vector<int>& hits, int hitNo, bool isLastHit)
+	{
+		if (hits.empty()) return true;
+
+		for (int n : hits)
+		{
+			if (n == hitNo) return true;
+			if (n < 0 && isLastHit) return true;
+		}
+
+		return false;
+	}
+}
 
 void Attack::Init()
 {
@@ -167,6 +187,19 @@ void Attack::Update()
 	//}
 
 	// ====================================================
+	// 技ごとのエフェクト(フレーム指定)：技の開始からの経過フレームで出す
+	// ====================================================
+	while (m_nextFrameFx < (int)m_frameFx.size() && m_elapsedFrame >= m_frameFx[m_nextFrameFx].frame)
+	{
+		Math::Vector3 _forward = m_mPlayerWorld.Forward();
+		_forward.y = 0.0f;
+		_forward.Normalize();
+
+		PlayFx(m_frameFx[m_nextFrameFx], m_mPlayerWorld.Translation(), _forward);
+		++m_nextFrameFx;
+	}
+
+	// ====================================================
 	// 乱撃：ヒット区間の開始に合わせて、プレイヤーの周りに斬撃を出す
 	// ====================================================
 	if (m_type == flurry && !m_slashEffect.name.empty() &&
@@ -182,6 +215,8 @@ void Attack::Update()
 
 void Attack::PostUpdate()
 {
+	m_hitFxEnemyCount = 0;
+
 	if (!m_hitWindows.empty())
 	{
 		// ====================================================
@@ -407,6 +442,35 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	m_hitObjects.insert(obj.get());
 
 	// ====================================================
+	// 技ごとのエフェクト(ヒット時)：何発目かで出すものを選ぶ
+	// ====================================================
+	if (m_isFxSet && m_hitFxEnemyCount < kMaxHitFxEnemies)
+	{
+		++m_hitFxEnemyCount;
+
+		if (m_hitFx.empty())
+		{
+			// ヒット時の指定が無い技は、従来の火花とヒットエフェクトを出す
+			SpriteEffectManager::Instance().Play("Spark", obj->GetPos() + Math::Vector3(0.0f, 0.1f, 0.0f), knockBackDir);
+			KdEffekseerManager::GetInstance().Play("Hit/Enemy/HitEffect.efkefc", obj->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f), 0.1f);
+		}
+		else
+		{
+			const int _hitTotal = std::max(1, (int)m_hitWindows.size());
+			const int _hitNo = m_hitWindows.empty() ? 1 : (m_lastWindowIndex + 1);
+			const bool _isLastHit = (_hitNo == _hitTotal);
+
+			for (const FxParam& fx : m_hitFx)
+			{
+				if (IsFxHit(fx.hits, _hitNo, _isLastHit))
+				{
+					PlayFx(fx, obj->GetPos(), knockBackDir);
+				}
+			}
+		}
+	}
+
+	// ====================================================
 	// 攻撃が当たったので、カメラを揺らす
 	// 最終段は大きく長め、通常段は控えめに
 	// ====================================================
@@ -490,5 +554,52 @@ void Attack::PlaySlashEffects()
 		_pos.y += _random(m_slashEffect.heightMin, m_slashEffect.heightMax);
 
 		SpriteEffectManager::Instance().Play(m_slashEffect.name, _pos);
+	}
+}
+
+void Attack::PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir)
+{
+	// 位置の基準
+	Math::Vector3 _pos;
+	switch (fx.anchor)
+	{
+	case FxParam::Anchor::Player: _pos = m_mPlayerWorld.Translation(); break;
+	case FxParam::Anchor::Tip:    _pos = m_pos;                        break;
+	default:                      _pos = enemyPos;                     break;
+	}
+
+	// ずらしは、プレイヤーの向きに合わせる(右・上・前)
+	_pos += m_mPlayerWorld.Right() * fx.offset.x
+		+ m_mPlayerWorld.Up() * fx.offset.y
+		+ m_mPlayerWorld.Forward() * fx.offset.z;
+
+	switch (fx.kind)
+	{
+	case FxParam::Kind::Sprite:
+		SpriteEffectManager::Instance().Play(fx.name, _pos, dir,
+			fx.isRotation ? std::optional<float>(fx.rotation) : std::nullopt);
+		break;
+
+	case FxParam::Kind::Effekseer:
+	{
+		std::weak_ptr<KdEffekseerObject> _wpEfk = KdEffekseerManager::GetInstance().Play(fx.name, _pos, fx.scale);
+
+		if (auto _spEfk = _wpEfk.lock())
+		{
+			// プレイヤーの向きに合わせる(Yawで補正)
+			const Math::Vector3 _forward = m_mPlayerWorld.Forward();
+			const float _yAngle = atan2f(_forward.x, _forward.z) + DirectX::XMConvertToRadians(fx.yaw);
+
+			_spEfk->SetRotation(Math::Vector3::Up, _yAngle);
+		}
+		break;
+	}
+
+	case FxParam::Kind::Decal:
+	{
+		const auto _spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(fx.name));
+		DecalManager::Instance().AddDecal(_pos, _spTex, fx.scale);
+		break;
+	}
 	}
 }

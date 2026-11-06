@@ -788,6 +788,9 @@ void Player::StartAttack(const AttackData& _data)
 		m_spAttack->SetSlashEffect(_data.slash);
 	}
 
+	// 技ごとのエフェクト(フレーム指定・ヒット時)。ヒット時の指定が無い技には、既定のヒットエフェクトが出る
+	m_spAttack->SetFx(_data.fx);
+
 	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
 	if (_data.isCamera)
 	{
@@ -808,6 +811,9 @@ void Player::StartAttack(const AttackData& _data)
 	{
 		m_spAttack->SetSword(spSword);
 		m_spAttack->SetSwordPos(spSword->GetTipPos());
+
+		// 剣の軌跡の色(技ごと)
+		spSword->SetTrailColor(_data.trailTip, _data.trailBase);
 	}
 
 	if (auto spCamera = m_wpCamera.lock())

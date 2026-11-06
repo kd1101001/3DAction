@@ -200,32 +200,32 @@ void SpriteEffectManager::LoadDefinition(const std::string& _name, const nlohman
 
 	// [最小, 最大] の配列を読む(単一の数値なら 最小=最大)
 	auto readRange = [&](const char* _key, Range& _out)
-	{
-		if (!_json.contains(_key)) return;
+		{
+			if (!_json.contains(_key)) return;
 
-		const nlohmann::json& v = _json[_key];
-		if (v.is_array() && v.size() >= 2)
-		{
-			_out.minValue = v[0].get<float>();
-			_out.maxValue = v[1].get<float>();
-		}
-		else if (v.is_number())
-		{
-			_out.minValue = _out.maxValue = v.get<float>();
-		}
-	};
+			const nlohmann::json& v = _json[_key];
+			if (v.is_array() && v.size() >= 2)
+			{
+				_out.minValue = v[0].get<float>();
+				_out.maxValue = v[1].get<float>();
+			}
+			else if (v.is_number())
+			{
+				_out.minValue = _out.maxValue = v.get<float>();
+			}
+		};
 
 	// [r, g, b, a] の配列を読む
 	auto readColor = [&](const char* _key, Math::Color& _out)
-	{
-		if (!_json.contains(_key)) return;
-
-		const nlohmann::json& v = _json[_key];
-		if (v.is_array() && v.size() >= 4)
 		{
-			_out = Math::Color(v[0].get<float>(), v[1].get<float>(), v[2].get<float>(), v[3].get<float>());
-		}
-	};
+			if (!_json.contains(_key)) return;
+
+			const nlohmann::json& v = _json[_key];
+			if (v.is_array() && v.size() >= 4)
+			{
+				_out = Math::Color(v[0].get<float>(), v[1].get<float>(), v[2].get<float>(), v[3].get<float>());
+			}
+		};
 
 	// ----- 画像 -----
 	const std::string texName = _json.value("Texture", std::string(""));
@@ -287,6 +287,9 @@ void SpriteEffectManager::LoadDefinition(const std::string& _name, const nlohman
 		def.splitY = std::max(1, _json["Split"][1].get<int>());
 	}
 
+	// 連番のコマの選び方: "Life"(寿命で順に進む。省略時) / "Random"(発生ごとにランダム)
+	def.isFrameRandom = (_json.value("FrameMode", std::string("Life")) == "Random");
+
 	// ----- プール -----
 	def.poolSize = (UINT)std::max(16, _json.value("MaxParticles", (int)kDefaultMaxParticles));
 	def.requests.reserve(kMaxSpawnPerFrame);
@@ -301,7 +304,7 @@ void SpriteEffectManager::LoadDefinition(const std::string& _name, const nlohman
 	m_definitions.push_back(std::move(def));
 }
 
-void SpriteEffectManager::Play(const std::string& _name, const Math::Vector3& _pos, const Math::Vector3& _dir)
+void SpriteEffectManager::Play(const std::string& _name, const Math::Vector3& _pos, const Math::Vector3& _dir, std::optional<float> _rotationDeg)
 {
 	if (!m_isInitialized) { return; }
 
@@ -359,9 +362,12 @@ void SpriteEffectManager::Play(const std::string& _name, const Math::Vector3& _p
 		req.Pos = _pos;
 		if (def.posRadius > 0.0f)
 		{
+			// Ground は地面に寝ているので、高さはばらつかせない(水平方向だけ)
+			const float posRadiusY = (def.billboard == BillboardType::Ground) ? 0.0f : def.posRadius;
+
 			req.Pos += Math::Vector3(
 				KdRandom::GetFloat(-def.posRadius, def.posRadius),
-				KdRandom::GetFloat(-def.posRadius, def.posRadius),
+				(posRadiusY > 0.0f) ? KdRandom::GetFloat(-posRadiusY, posRadiusY) : 0.0f,
 				KdRandom::GetFloat(-def.posRadius, def.posRadius));
 		}
 		req.Pos.y += def.offsetY;
@@ -375,7 +381,7 @@ void SpriteEffectManager::Play(const std::string& _name, const Math::Vector3& _p
 		req.EndSize = def.endSize.minValue + (def.endSize.maxValue - def.endSize.minValue) * r;
 
 		// 回転
-		req.Rot = DirectX::XMConvertToRadians(def.rotation.Random());
+		req.Rot = DirectX::XMConvertToRadians(_rotationDeg ? *_rotationDeg : def.rotation.Random());
 		req.RotSpeed = DirectX::XMConvertToRadians(def.rotationSpeed.Random());
 
 		// リングバッファの次の枠を割り当てる
@@ -577,6 +583,7 @@ void SpriteEffectManager::DrawBlend(BlendType _blend)
 		cb.SizeEase = (UINT)def.sizeEase;
 		cb.SplitX = (UINT)def.splitX;
 		cb.SplitY = (UINT)def.splitY;
+		cb.FrameRandom = def.isFrameRandom ? 1u : 0u;
 		cb.StartColor = Math::Vector4(def.startColor.x, def.startColor.y, def.startColor.z, def.startColor.w);
 		cb.EndColor = Math::Vector4(def.endColor.x, def.endColor.y, def.endColor.z, def.endColor.w);
 		m_cbDraw.Write();

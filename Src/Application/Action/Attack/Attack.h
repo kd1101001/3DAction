@@ -49,6 +49,28 @@ public:
 		float heightMax = 2.0f;
 	};
 
+	// 技ごとのエフェクト1つ分(ComboData.json の "Fx" の1要素)
+	struct FxParam
+	{
+		enum class Kind { Sprite, Effekseer, Decal };
+		// Frame … 技の開始からのフレームで出す / Hit … 当たった瞬間に出す
+		enum class Trigger { Frame, Hit };
+		// Player … プレイヤーの足元 / Tip … 刀の先 / Enemy … 当たった敵(Frameでは足元になる)
+		enum class Anchor { Player, Tip, Enemy };
+
+		Kind			kind = Kind::Sprite;
+		std::string		name = "";		// Sprite … SpriteEffectData.json の名前 / Effekseer … efkefcのパス / Decal … テクスチャ名
+		Trigger			trigger = Trigger::Hit;
+		float			frame = 0.0f;	// Frame のとき(実時間に変換済み)
+		std::vector<int> hits;			// Hit のとき、何発目で出すか(1始まり。-1は最後の1発。空なら毎回)
+		Anchor			anchor = Anchor::Enemy;
+		Math::Vector3	offset = Math::Vector3::Zero;	// 基準からのずらし(プレイヤーの 右・上・前)
+		float			scale = 1.0f;	// Effekseer と Decal の大きさ(Spriteはプリセット側で決まる)
+		float yaw = 0.0f;
+		bool  isRotation = false;   // Rotationが指定されたか(Sprite用)
+		float rotation = 0.0f;      // Spriteの画像の回転(度)。指定時はプリセットより優先
+	};
+
 	enum AttackState
 	{
 		none,
@@ -157,6 +179,24 @@ public:
 
 	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
 
+	// 技ごとのエフェクトを設定する(Frame指定と Hit指定に振り分ける)
+	void SetFx(const std::vector<FxParam>& fxList)
+	{
+		m_frameFx.clear();
+		m_hitFx.clear();
+		m_nextFrameFx = 0;
+		m_isFxSet = true;
+
+		for (const FxParam& fx : fxList)
+		{
+			(fx.trigger == FxParam::Trigger::Frame ? m_frameFx : m_hitFx).push_back(fx);
+		}
+
+		// フレームの早い順に並べる(Updateで先頭から順に出していく)
+		std::stable_sort(m_frameFx.begin(), m_frameFx.end(),
+			[](const FxParam& a, const FxParam& b) { return a.frame < b.frame; });
+	}
+
 	// ヒット演出を技のデータで指定する(呼ばなければ、従来どおり種類と最終段で決める。ボスなど)
 	void SetHitEffect(const HitEffectParam& param)
 	{
@@ -219,6 +259,8 @@ private:
 	void OnHit(const std::shared_ptr<KdGameObject>& obj);
 	// 乱撃：プレイヤーの周りに斬撃を出す
 	void PlaySlashEffects();
+	// 技ごとのエフェクトを1つ出す(enemyPos … Enemy基準の位置 / dir … 向き)
+	void PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir);
 
 	// この攻撃インスタンスで既にヒットさせた相手を記録する
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
@@ -331,4 +373,13 @@ private:
 	// 乱撃エフェクト
 	SlashEffectParam m_slashEffect;
 	int m_nextWindowEffectIndex = 0;   // 次に斬撃を出す区間のインデックス
+
+	// 技ごとのエフェクト
+	std::vector<FxParam> m_frameFx;		// フレーム指定(早い順)
+	std::vector<FxParam> m_hitFx;		// ヒット時
+	int m_nextFrameFx = 0;				// 次に出すフレーム指定のエフェクト
+	int m_hitFxEnemyCount = 0;			// このフレームに、ヒット時エフェクトを出した敵の数
+	bool m_isFxSet = false;				// SetFxで技のデータが渡されたか(プレイヤーの技だけ。ボスなどは渡さない)
+	// 1フレームに、ヒット時エフェクトを出す敵の数の上限(密集時の負荷対策)
+	static constexpr int kMaxHitFxEnemies = 4;
 };

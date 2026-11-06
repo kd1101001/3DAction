@@ -19,6 +19,8 @@ struct TrailVertex {
 
 struct CbScene {
 	XMMATRIX matVP;
+	XMFLOAT4 tipColor;   // 刀先側の色(rgb)と不透明度(a)
+	XMFLOAT4 baseColor;  // 根元側の色(rgb)と不透明度(a)
 };
 
 class SlashTrail {
@@ -30,6 +32,8 @@ public:
 	void Update(float deltaTime);
 	void Draw(const XMMATRIX& matVP);
 	void Clear();
+	// 軌跡の色。先端と根元の色の間をなめらかにつなぐ(a は不透明度)
+	void SetColor(const XMFLOAT4& tip, const XMFLOAT4& base) { m_tipColor = tip; m_baseColor = base; }
 
 private:
 	void RebuildMesh();
@@ -49,9 +53,13 @@ private:
 
 	std::vector<TrailPoint>  m_points;
 	int                      m_maxPoints = 20;
-	float                    m_lifeTime  = 0.25f; // トレイルが消えるまでの秒数
+	float                    m_lifeTime = 0.25f; // トレイルが消えるまでの秒数
 
 	int						m_activeVerts = 0;	// 実際に書き込んだ頂点数
+
+	// 軌跡の色(既定: 先端は白、根元は青)
+	XMFLOAT4				 m_tipColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+	XMFLOAT4				 m_baseColor = { 0.25f, 0.6f, 1.0f, 0.35f };
 
 	// Init()が最後まで成功したかどうか
 	bool m_isInitialized = false;

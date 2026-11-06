@@ -24,6 +24,8 @@
 // JSONの任意項目:
 //   "MaxParticles" … このエフェクト専用のプールの大きさ(省略時512)
 //                    発生ペース × 寿命 がこれを超えると、古い粒が上書きされて消える
+//   "Split": [横, 縦] と "FrameMode"
+//                  … 連番画像。FrameMode が "Random" なら、発生ごとにコマをランダムで選ぶ(省略時は寿命で順に進む)
 //
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 class SpriteEffectManager
@@ -56,7 +58,7 @@ public:
 	//   _name : JSONで定義したエフェクト名
 	//   _pos  : 発生位置
 	//   _dir  : 向き(火花などが飛ぶ中心方向。使わないエフェクトでは無視される)
-	void Play(const std::string& _name, const Math::Vector3& _pos, const Math::Vector3& _dir = Math::Vector3::Zero);
+	void Play(const std::string& _name, const Math::Vector3& _pos, const Math::Vector3& _dir = Math::Vector3::Zero, std::optional<float> _rotationDeg = std::nullopt);
 
 	// 毎フレーム1回: 発生依頼の反映(Spawn CS) → シミュレーション(Simulate CS)
 	void Update();
@@ -137,7 +139,8 @@ private:
 
 		UINT  SplitX = 1;
 		UINT  SplitY = 1;
-		float _pad[2] = {};
+		UINT  FrameRandom = 0;	// 1=連番のコマを粒ごとにランダムで選ぶ(0=寿命の進み具合で順に進む)
+		float _pad = 0.0f;
 
 		Math::Vector4 StartColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		Math::Vector4 EndColor = { 1.0f, 1.0f, 1.0f, 0.0f };
@@ -182,6 +185,7 @@ private:
 		float stretchSpeed = 0.0f;		// Stretch: 長さに足す「速さ × この値」
 		int   splitX = 1;				// 連番画像の横の分割数
 		int   splitY = 1;				// 連番画像の縦の分割数
+		bool  isFrameRandom = false;	// 連番のコマを、発生ごとにランダムで選ぶか
 
 		Math::Color startColor = { 1.0f, 1.0f, 1.0f, 1.0f };	// 発生時の色(画像の色に掛け合わせる)
 		Math::Color endColor = { 1.0f, 1.0f, 1.0f, 0.0f };		// 消える直前の色(アルファ0で透明になる)
@@ -213,12 +217,12 @@ private:
 	KdConstantBuffer<cbDraw>		m_cbDraw;
 
 	// Compute Shader
-	ID3D11ComputeShader*	m_CS_Spawn = nullptr;
-	ID3D11ComputeShader*	m_CS_Simulate = nullptr;
+	ID3D11ComputeShader* m_CS_Spawn = nullptr;
+	ID3D11ComputeShader* m_CS_Simulate = nullptr;
 
 	// 描画用シェーダー
-	ID3D11VertexShader*		m_VS = nullptr;
-	ID3D11PixelShader*		m_PS = nullptr;
+	ID3D11VertexShader* m_VS = nullptr;
+	ID3D11PixelShader* m_PS = nullptr;
 
 	bool m_isInitialized = false;
 
