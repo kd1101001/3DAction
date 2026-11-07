@@ -146,6 +146,12 @@ namespace
 			const nlohmann::json& _b = j["BoxSize"];
 			out.boxSize = Math::Vector3(_b.value("X", 0.0f), _b.value("Y", 0.0f), _b.value("Z", 0.0f));
 		}
+		if (j.contains("EarlyBoxSize"))
+		{
+			const nlohmann::json& _e = j["EarlyBoxSize"];
+			out.earlyBoxSize = Math::Vector3(_e.value("X", 0.0f), _e.value("Y", 0.0f), _e.value("Z", 0.0f));
+			out.isEarlyBox = true;
+		}
 
 		if (j.contains("Move"))
 		{
@@ -203,6 +209,17 @@ namespace
 			out.camera.lookHeight = _c.value("LookHeight", out.camera.lookHeight);
 			out.camera.goTime = _c.value("GoTime", out.camera.goTime);
 			out.camera.backTime = _c.value("BackTime", out.camera.backTime);
+
+			if (_c.contains("Orbit"))
+			{
+				const nlohmann::json& _o = _c["Orbit"];
+				out.camera.isOrbit = true;
+				out.camera.orbitDegrees = _o.value("Degrees", 180.0f);
+				out.camera.orbitRadius = _o.value("Radius", 6.0f);
+				out.camera.orbitHeight = _o.value("Height", 2.5f);
+				out.camera.orbitEndFrame = _o.value("EndFrame", 0.0f);
+				_toRealPoint(out.camera.orbitEndFrame);
+			}
 		}
 
 		if (j.contains("Hit"))
@@ -269,13 +286,16 @@ namespace
 				const std::string _anchor = fxJson.value("Anchor", std::string(""));
 				if (_anchor == "Player")     _fx.anchor = Attack::FxParam::Anchor::Player;
 				else if (_anchor == "Tip")   _fx.anchor = Attack::FxParam::Anchor::Tip;
+				else if (_anchor == "Root")  _fx.anchor = Attack::FxParam::Anchor::Root;
 				else if (_anchor == "Enemy") _fx.anchor = Attack::FxParam::Anchor::Enemy;
 				else _fx.anchor = (_fx.trigger == Attack::FxParam::Trigger::Frame)
 					? Attack::FxParam::Anchor::Player : Attack::FxParam::Anchor::Enemy;
 
 				// Frame … アニメーションのフレーム(ほかのフレームと同じく、実時間に変換する)
-				_fx.frame = fxJson.value("Frame", 0.0f);
-				_toRealPoint(_fx.frame);
+				// Until / Every … 指定すると、Frame から Until まで Every フレームおきに繰り返し出す
+				const float _startFrame = fxJson.value("Frame", 0.0f);
+				const float _untilFrame = fxJson.value("Until", _startFrame);
+				const float _everyFrame = std::max(0.1f, fxJson.value("Every", 1.0f));
 
 				// Hits … 何発目で出すか。[1, 3] のように複数選べる(1始まり。-1は最後の1発)。省略すると毎回
 				if (fxJson.contains("Hits"))
@@ -305,6 +325,18 @@ namespace
 				}
 
 				_fx.scale = fxJson.value("Scale", _fx.scale);
+
+				// Follow … Effekseer を刀に追従させる(Anchor は Tip か Root。向きは根本→先端)
+				// StopFrame … Follow を止めるアニメーションのフレーム(省略すると攻撃が終わるまで)
+				// Axis … 刃に沿わせたいエフェクト側の軸。[x,y,z](省略すると上=Y)
+				_fx.isFollow = fxJson.value("Follow", false);
+				_fx.stopFrame = fxJson.value("StopFrame", -1.0f);
+				_toRealPoint(_fx.stopFrame);
+				if (fxJson.contains("Axis") && fxJson["Axis"].is_array() && fxJson["Axis"].size() >= 3)
+				{
+					const nlohmann::json& _a = fxJson["Axis"];
+					_fx.axis = Math::Vector3(_a[0].get<float>(), _a[1].get<float>(), _a[2].get<float>());
+				}
 				_fx.yaw = fxJson.value("Yaw", _fx.yaw);
 
 				if (fxJson.contains("Rotation"))
@@ -313,7 +345,12 @@ namespace
 					_fx.rotation = fxJson["Rotation"].get<float>();
 				}
 
-				out.fx.push_back(_fx);
+				for (float f = _startFrame; f <= _untilFrame + 0.001f; f += _everyFrame)
+				{
+					_fx.frame = f;
+					_toRealPoint(_fx.frame);
+					out.fx.push_back(_fx);
+				}
 			}
 		}
 

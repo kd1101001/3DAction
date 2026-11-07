@@ -57,6 +57,13 @@ struct CameraFixData
 
 	float			goTime = 0.3f;			// 固定位置へ移る時間(秒)
 	float			backTime = 0.5f;		// 元へ戻る時間(秒)
+
+	// 周回(Orbit): 前の技のカメラ固定を引き継ぎ、プレイヤーの周りをまわりながら距離を変える
+	bool  isOrbit = false;
+	float orbitDegrees = 180.0f;	// 回る角度(度)。符号で回る向きが変わる
+	float orbitRadius = 6.0f;		// 周回の終わりでの、プレイヤーからの水平距離
+	float orbitHeight = 2.5f;		// 周回の終わりでの、足元からの高さ
+	float orbitEndFrame = 0.0f;		// この経過フレームで周回を止める
 };
 
 // 技1つ分のデータ(JSONの "Attacks" の1要素)
@@ -92,6 +99,8 @@ struct AttackData
 	int							damage = 0;
 	float						knockBackSpeed = 0.2f;
 	Math::Vector3				boxSize = Math::Vector3::Zero;
+	Math::Vector3				earlyBoxSize = {};
+	bool						isEarlyBox = false;
 
 	// 攻撃中の移動(複数区間を指定できる。空なら動かない)
 	std::vector<MoveSegment>	moves;

@@ -393,7 +393,7 @@ void Player::DrawDebug()
 {
 	if (!m_spAttack) return;
 
-	//m_spAttack->DrawDebug();
+	m_spAttack->DrawDebug();
 }
 
 void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
@@ -579,6 +579,7 @@ void Player::StopForEvent()
 
 	// 技のカメラ固定は戻さずに手放す(この後ムービーがカメラを引き継ぐ)
 	m_isCameraFix = false;
+	m_isCameraOrbit = false;
 
 	// 移動を止める
 	m_moveDir = Math::Vector3::Zero;
@@ -782,6 +783,7 @@ void Player::StartAttack(const AttackData& _data)
 	m_spAttack->SetSEStartFrame(_data.seName, _data.seStartFrame, _data.seNum);
 	m_spAttack->SetAttackPath(_data.anim);
 	m_spAttack->SetBoxSize(_data.boxSize);
+	if (_data.isEarlyBox) m_spAttack->SetEarlyBoxSize(_data.earlyBoxSize);
 
 	if (_data.isSlashEffect)
 	{
@@ -1020,8 +1022,15 @@ void Player::UpdateAttackMove()
 
 void Player::StartCameraFix(const CameraFixData& _data)
 {
-	// すでに固定中(戻っている途中も含む)なら、そのまま使う
-	if (m_isCameraFix) return;
+	if (m_isCameraFix)
+	{
+		if (_data.isOrbit)
+		{
+			auto _spCam = m_wpCamera.lock();
+			if (_spCam) StartCameraOrbit(_data, _spCam->GetPos());
+		}
+		return;
+	}
 
 	auto _spCamera = m_wpCamera.lock();
 	if (!_spCamera) return;
@@ -1094,6 +1103,8 @@ void Player::StartCameraFix(const CameraFixData& _data)
 	_spCamera->SetMovieWorld(_from.pos, _from.lookAt, m_cameraDegAng);
 
 	m_isCameraFix = true;
+	m_isCameraOrbit = false;
+	if (_data.isOrbit) StartCameraOrbit(_data, _to.pos);   // 切り替え先から周回を始める
 }
 
 void Player::UpdateCameraFix()
@@ -1109,8 +1120,24 @@ void Player::UpdateCameraFix()
 
 	if (m_cameraMovie.IsGoing())
 	{
-		// 行き・止まっている間: プレイヤーを見続ける
-		if (!m_isCameraLookFixed)
+		if (m_isCameraOrbit)
+		{
+			// 技の経過フレームから、周回の進み具合(0〜1)を出す。終わったら、その位置で止まる
+			const float _end = std::max(m_orbitData.orbitEndFrame, 0.001f);
+			const float _t = std::clamp(m_combo.GetElapsedFrame() / _end, 0.0f, 1.0f);
+			const float _e = KdEase::InOutSine(_t);
+
+			const float _angle = m_orbitStartAngle + DirectX::XMConvertToRadians(m_orbitData.orbitDegrees) * _e;
+			const float _radius = m_orbitStartRadius + (m_orbitData.orbitRadius - m_orbitStartRadius) * _e;
+			const float _height = m_orbitStartHeight + (m_orbitData.orbitHeight - m_orbitStartHeight) * _e;
+
+			CameraMovie::WorldPose _pose;
+			_pose.pos = m_pos + Math::Vector3(sinf(_angle) * _radius, _height, cosf(_angle) * _radius);
+			_pose.lookAt = m_pos + Math::Vector3(0.0f, m_cameraLookHeight, 0.0f);
+			_pose.degAng = m_cameraDegAng;
+			m_cameraMovie.SetHoldPose(_pose);
+		}
+		else if (!m_isCameraLookFixed)
 		{
 			m_cameraMovie.SetTargetLookAt(m_pos + Math::Vector3(0.0f, m_cameraLookHeight, 0.0f));
 		}
@@ -1133,6 +1160,7 @@ void Player::UpdateCameraFix()
 	{
 		_spCamera->EndMovie();
 		_spCamera->SetRotateByMouse(true);
+		m_isCameraOrbit = false;
 		m_isCameraFix = false;
 	}
 }
@@ -1141,6 +1169,7 @@ void Player::ReleaseCameraFix()
 {
 	if (!m_isCameraFix) return;
 
+	m_isCameraOrbit = false;
 	m_cameraMovie.BeginBack();
 }
 
@@ -1178,4 +1207,15 @@ void Player::StartDefeat()
 
 	// 跪くまでのアニメーション
 	PlayAnimation("KnockDownStart", false, 3, 0, 0, true);
+}
+
+void Player::StartCameraOrbit(const CameraFixData& data, const Math::Vector3& startPos)
+{
+	const Math::Vector3 _rel = startPos - m_pos;   // GetPos() をやめる
+	m_orbitStartAngle = atan2f(_rel.x, _rel.z);
+	m_orbitStartRadius = sqrtf(_rel.x * _rel.x + _rel.z * _rel.z);
+	m_orbitStartHeight = _rel.y;
+
+	m_orbitData = data;
+	m_isCameraOrbit = true;
 }

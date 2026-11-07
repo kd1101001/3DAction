@@ -26,6 +26,7 @@
 //                    発生ペース × 寿命 がこれを超えると、古い粒が上書きされて消える
 //   "Split": [横, 縦] と "FrameMode"
 //                  … 連番画像。FrameMode が "Random" なら、発生ごとにコマをランダムで選ぶ(省略時は寿命で順に進む)
+//   "FrameSpeed"   … 連番を進める速さの倍率(省略時1。2なら寿命の間にコマが2周する)
 //
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 class SpriteEffectManager
@@ -140,7 +141,7 @@ private:
 		UINT  SplitX = 1;
 		UINT  SplitY = 1;
 		UINT  FrameRandom = 0;	// 1=連番のコマを粒ごとにランダムで選ぶ(0=寿命の進み具合で順に進む)
-		float _pad = 0.0f;
+		float FrameSpeed = 1.0f;	// 連番を進める速さの倍率(2なら寿命の間に2周する)
 
 		Math::Vector4 StartColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		Math::Vector4 EndColor = { 1.0f, 1.0f, 1.0f, 0.0f };
@@ -186,6 +187,7 @@ private:
 		int   splitX = 1;				// 連番画像の横の分割数
 		int   splitY = 1;				// 連番画像の縦の分割数
 		bool  isFrameRandom = false;	// 連番のコマを、発生ごとにランダムで選ぶか
+		float frameSpeed = 1.0f;		// 連番を進める速さの倍率
 
 		Math::Color startColor = { 1.0f, 1.0f, 1.0f, 1.0f };	// 発生時の色(画像の色に掛け合わせる)
 		Math::Color endColor = { 1.0f, 1.0f, 1.0f, 0.0f };		// 消える直前の色(アルファ0で透明になる)

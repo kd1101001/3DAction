@@ -55,8 +55,8 @@ public:
 		enum class Kind { Sprite, Effekseer, Decal };
 		// Frame … 技の開始からのフレームで出す / Hit … 当たった瞬間に出す
 		enum class Trigger { Frame, Hit };
-		// Player … プレイヤーの足元 / Tip … 刀の先 / Enemy … 当たった敵(Frameでは足元になる)
-		enum class Anchor { Player, Tip, Enemy };
+		// Player … プレイヤーの足元 / Tip … 刀の先 / Root … 刀の根本(向きは根本→先端) / Enemy … 当たった敵(Frameでは足元になる)
+		enum class Anchor { Player, Tip, Root, Enemy };
 
 		Kind			kind = Kind::Sprite;
 		std::string		name = "";		// Sprite … SpriteEffectData.json の名前 / Effekseer … efkefcのパス / Decal … テクスチャ名
@@ -69,6 +69,11 @@ public:
 		float yaw = 0.0f;
 		bool  isRotation = false;   // Rotationが指定されたか(Sprite用)
 		float rotation = 0.0f;      // Spriteの画像の回転(度)。指定時はプリセットより優先
+
+		// Effekseer を刀に追従させる(Anchor が Tip / Root のとき。向きは常に根本→先端)
+		bool  isFollow = false;
+		float stopFrame = -1.0f;	// Follow のとき、この経過フレーム(実時間に変換済み)で止める。負なら攻撃が終わるまで
+		Math::Vector3 axis = Math::Vector3::Up;	// Follow のとき、刃に沿わせたいエフェクト側の軸(ローカル)
 	};
 
 	enum AttackState
@@ -88,7 +93,7 @@ public:
 	AttackType GetType()const { return m_type; }
 
 	Attack() {}
-	~Attack() {}
+	~Attack() { StopFollowFx(); }
 
 	void Init();
 	void Update();
@@ -226,6 +231,8 @@ public:
 	// 中心は「SetMatrixの行列の位置 + オフセット」になる。行列の平行移動が0なら、ワールド座標の中心になる
 	void SetBoxOffset(const Math::Vector3& _offset) { m_customBoxOffset = _offset; m_isCustomBoxOffset = true; }
 
+	void SetEarlyBoxSize(const Math::Vector3& size) { m_earlyBoxSize = size; m_isEarlyBox = true; }
+
 	void SetTarget(const std::shared_ptr<KdGameObject>& target)
 	{
 		m_wpSpecificTarget = target;
@@ -295,6 +302,8 @@ private:
 
 	// ボックス当たり判定のサイズ
 	Math::Vector3 m_boxSize = {};
+	Math::Vector3 m_earlyBoxSize = {};
+	bool m_isEarlyBox = false;
 
 	Math::Matrix m_mBoxWorld = Math::Matrix::Identity;
 	Math::Matrix m_mPlayerWorld = Math::Matrix::Identity;
@@ -376,6 +385,16 @@ private:
 
 	// 技ごとのエフェクト
 	std::vector<FxParam> m_frameFx;		// フレーム指定(早い順)
+
+	// 刀に追従しているエフェクト(Follow)。毎フレーム、刀の位置と向きに合わせる
+	struct FollowFx
+	{
+		std::weak_ptr<KdEffekseerObject> wpEfk;
+		FxParam fx;
+	};
+	std::vector<FollowFx> m_followFx;
+	void UpdateFollowFx();
+	void StopFollowFx();
 	std::vector<FxParam> m_hitFx;		// ヒット時
 	int m_nextFrameFx = 0;				// 次に出すフレーム指定のエフェクト
 	int m_hitFxEnemyCount = 0;			// このフレームに、ヒット時エフェクトを出した敵の数

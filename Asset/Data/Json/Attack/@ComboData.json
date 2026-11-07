@@ -1074,6 +1074,105 @@
 				"Base": [ 0.5, 0.45, 1.0, 0.65 ]
 			}
 		},
+		"SpecialApproach": {
+			"Anim": "Idle",
+			"Type": "light",
+			"Knockdown": false,
+			"StartFrame": 0,
+			"BlendTime": 0,
+			"AnimSpeed": 1,
+			"EnableCnt": 2,
+			"InputStart": 2,
+			"CancelableFrame": 2,
+			"WaitHitEnd": true,
+			"HitStartFrame": 0,
+			"HitFrame": 0,
+			"HitCount": 0,
+			"HitInterval": 0,
+			"Damage": 0,
+			"KnockBackSpeed": 0,
+			"BoxSize": {
+				"X": 0,
+				"Y": 0,
+				"Z": 0
+			},
+			"Camera": {
+				"Space": "Player",
+				"Pos": {
+					"X": 0,
+					"Y": 1.5,
+					"Z": 3.0
+				},
+				"LookHeight": 1.2,
+				"GoTime": 0.001,
+				"BackTime": 1.0
+			}
+		},
+		"SpecialIgnite": {
+			"Anim": "LightAttackCombo01",
+			"Type": "light",
+			"Knockdown": false,
+			"StartFrame": 0,
+			"BlendTime": 3,
+			"AnimSpeed": 0.8,
+			"EnableCnt": 45.5,
+			"InputStart": 45.5,
+			"CancelableFrame": 45.5,
+			"WaitHitEnd": true,
+			"HitStartFrame": 0,
+			"HitFrame": 0,
+			"HitCount": 0,
+			"HitInterval": 0,
+			"Damage": 0,
+			"KnockBackSpeed": 0,
+			"BoxSize": {
+				"X": 0,
+				"Y": 0,
+				"Z": 0
+			},
+			"Camera": {
+				"Space": "Player",
+				"LookHeight": 1.2
+			},
+			"SE": {
+				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+				"StartFrame": 15.6,
+				"Num": 1
+			},
+			"Trail": {
+				"Tip": [ 1, 0.95, 0.6, 1 ],
+				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlame",
+					"On": "Frame",
+					"Frame": 6,
+					"Until": 34,
+					"Every": 2,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlameLarge",
+					"On": "Frame",
+					"Frame": 12,
+					"Until": 24,
+					"Every": 2,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordEmber",
+					"On": "Frame",
+					"Frame": 8,
+					"Until": 40,
+					"Every": 3,
+					"Anchor": "Tip"
+				}
+			]
+		},
 		"Special": {
 			"Anim": "SpecialAttack1",
 			"Type": "special",
@@ -1081,29 +1180,39 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 87,
+			"EnableCnt": 120,
 			"InputStart": 36,
 			"CancelableFrame": 2,
 			"WaitHitEnd": true,
-			"HitStartFrame": 72,
+			"HitStartFrame": 100,
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 40,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
-				"X": 5,
-				"Y": 1,
-				"Z": 5
+				"X": 7,
+				"Y": 2,
+				"Z": 7
 			},
 			"Hit": {
 				"Shake": 10,
-				"RadialBlur": 90,
+				"RadialBlur": 15,
 				"ChromaticAberration": {
 					"Duration": 90,
-					"Strength": 0.15
+					"Strength": 0.1
 				},
-				"HitStop": 0.15
+				"HitStop": 0.05
+			},
+			"Camera": {
+				"Space": "Player",
+				"Orbit": {
+					"Degrees": 180,
+					"Radius": 6.5,
+					"Height": 3.8,
+					"EndFrame": 95
+				},
+				"LookHeight": 1.2
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/SpecialAttackSE.wav",
@@ -1113,7 +1222,107 @@
 			"Trail": {
 				"Tip": [ 1, 0.95, 0.6, 1 ],
 				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
-			}
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlame",
+					"On": "Frame",
+					"Frame": 55,
+					"Until": 120,
+					"Every": 4,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordEmber",
+					"On": "Frame",
+					"Frame": 22,
+					"Until": 100,
+					"Every": 4,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "FireBurst",
+					"On": "Frame",
+					"Frame": 100,
+					"Offset": [ 0.0, -1.0, 2.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFlash",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 1.0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFire",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionSparks",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.5, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionSmoke",
+					"On": "Frame",
+					"Frame": 101,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionRing",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionRing",
+					"On": "Frame",
+					"Frame": 106,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFire",
+					"On": "Frame",
+					"Frame": 106,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				}
+			]
 		},
 		"Special2": {
 			"Anim": "SpecialAttack2",
@@ -1122,13 +1331,13 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 72,
+			"EnableCnt": 75,
 			"InputStart": 36,
 			"CancelableFrame": 2,
 			"WaitHitEnd": true,
 			"HitStartFrame": 7,
 			"HitFrame": 3,
-			"HitCount": 6,
+			"HitCount": 7,
 			"HitInterval": 10,
 			"Damage": 5,
 			"KnockBackSpeed": 0.35,
@@ -1137,11 +1346,16 @@
 				"Y": 1,
 				"Z": 5
 			},
+			"EarlyBoxSize": {
+				"X": 3,
+				"Y": 1,
+				"Z": 3
+			},
 			"Hit": {
-				"Shake": 8,
-				"RadialBlur": 30,
+				"Shake": 12,
+				"RadialBlur": 15,
 				"ChromaticAberration": {
-					"Duration": 45,
+					"Duration": 30,
 					"Strength": 0.05
 				},
 				"HitStop": 0.01
@@ -1215,14 +1429,84 @@
 				{
 					"Kind": "Sprite",
 					"Name": "ShockRing",
-					"On": "Hit",
-					"Hits": [ 2, 4, 6 ]
+					"On": "Frame",
+					"Frame": 7,
+					"Until": 67,
+					"Every": 10,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderGroundMark",
+					"On": "Frame",
+					"Frame": 67,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSlash",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 0, 2.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ -0.5, 0.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 1.6, 1.2, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 1.2, 0.4, 1.3 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ -1.6, 0.6, -1.2 ]
 				},
 				{
 					"Kind": "Sprite",
 					"Name": "HitFlash",
 					"On": "Hit",
 					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashRandomHorizontal",
+					"On": "Frame",
+					"Frame": 7,
+					"Until": 67,
+					"Every": 5,
+					"Anchor": "Player"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashRandomVertical",
+					"On": "Frame",
+					"Frame": 9,
+					"Until": 67,
+					"Every": 5,
+					"Anchor": "Player"
 				}
 			]
 		},
@@ -1267,14 +1551,6 @@
 				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
 			},
 			"Fx": [
-				{
-					"Kind": "Sprite",
-					"Name": "ThunderGroundMark",
-					"On": "Frame",
-					"Frame": 60,
-					"Anchor": "Player",
-					"Offset": [ 0, 0, 1.5 ]
-				},
 				{
 					"Kind": "Sprite",
 					"Name": "ShockRing",
@@ -1367,7 +1643,8 @@
 		"Start": {
 			"Next": {
 				"Weak": "LightCombo01",
-				"Strong": "SkillCombo01"
+				"Strong": "SkillCombo01",
+				"Special": "SpecialApproach"
 			}
 		},
 		"LightCombo01": {
@@ -1486,6 +1763,14 @@
 		},
 		"SkillCombo04": {
 			"Attack": "SkillCombo04"
+		},
+		"SpecialApproach": {
+			"Attack": "SpecialApproach",
+			"Auto": "SpecialIgnite"
+		},
+		"SpecialIgnite": {
+			"Attack": "SpecialIgnite",
+			"Auto": "Special"
 		},
 		"Special": {
 			"Attack": "Special"

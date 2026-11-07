@@ -252,4 +252,13 @@ private:
 
 	// 攻撃の入力を受け付けないか
 	bool m_isAttackLock = false;
+
+
+	void StartCameraOrbit(const CameraFixData& data, const Math::Vector3& startPos);
+
+	CameraFixData m_orbitData = {};
+	bool  m_isCameraOrbit = false;
+	float m_orbitStartAngle = 0.0f;
+	float m_orbitStartRadius = 0.0f;
+	float m_orbitStartHeight = 0.0f;
 };

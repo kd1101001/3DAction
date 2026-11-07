@@ -39,7 +39,7 @@ cbuffer cbDraw : register(b4)
 	uint g_SplitX;
 	uint g_SplitY;
 	uint g_FrameRandom; // 1=コマを粒ごとにランダムで選ぶ
-	float _pad;
+	float g_FrameSpeed; // 連番を進める速さの倍率
 
 	float4 g_StartColor;
 	float4 g_EndColor;
@@ -153,7 +153,7 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	uint frameTotal = g_SplitX * g_SplitY;
 	if (frameTotal > 1)
 	{
-		uint frame = min(frameTotal - 1, (uint) (t * frameTotal));
+		uint frame = ((uint) (t * frameTotal * g_FrameSpeed)) % frameTotal;
 
 		if (g_FrameRandom != 0)
 		{

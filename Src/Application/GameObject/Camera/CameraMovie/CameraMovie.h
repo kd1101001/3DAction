@@ -37,6 +37,8 @@ public:
 	// 今の姿勢から、すぐに「戻り」へ移る(止まっている間でも、行きの途中でもよい)
 	void BeginBack();
 
+	void SetHoldPose(const WorldPose& pose) { m_toWorld = pose; m_nowWorld = pose; }
+
 	// 戻り先の姿勢を更新する(戻っている間に、動く対象へ追従させる用)
 	void SetReturnPose(const WorldPose& pose) { m_fromWorld = pose; }
 

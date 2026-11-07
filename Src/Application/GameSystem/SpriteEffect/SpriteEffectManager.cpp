@@ -290,6 +290,9 @@ void SpriteEffectManager::LoadDefinition(const std::string& _name, const nlohman
 	// 連番のコマの選び方: "Life"(寿命で順に進む。省略時) / "Random"(発生ごとにランダム)
 	def.isFrameRandom = (_json.value("FrameMode", std::string("Life")) == "Random");
 
+	// 連番を進める速さの倍率(1で寿命の間に1周)
+	def.frameSpeed = _json.value("FrameSpeed", 1.0f);
+
 	// ----- プール -----
 	def.poolSize = (UINT)std::max(16, _json.value("MaxParticles", (int)kDefaultMaxParticles));
 	def.requests.reserve(kMaxSpawnPerFrame);
@@ -584,6 +587,7 @@ void SpriteEffectManager::DrawBlend(BlendType _blend)
 		cb.SplitX = (UINT)def.splitX;
 		cb.SplitY = (UINT)def.splitY;
 		cb.FrameRandom = def.isFrameRandom ? 1u : 0u;
+		cb.FrameSpeed = def.frameSpeed;
 		cb.StartColor = Math::Vector4(def.startColor.x, def.startColor.y, def.startColor.z, def.startColor.w);
 		cb.EndColor = Math::Vector4(def.endColor.x, def.endColor.y, def.endColor.z, def.endColor.w);
 		m_cbDraw.Write();
