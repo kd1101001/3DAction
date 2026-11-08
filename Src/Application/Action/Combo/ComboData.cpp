@@ -198,6 +198,7 @@ namespace
 			else                         out.camera.space = CameraFixData::Space::World;
 
 			out.camera.isKeepLook = (_c.value("Look", std::string("Player")) == "Keep");
+			out.camera.isFixedLook = (_c.value("Look", std::string("Player")) == "Fixed");
 			out.camera.pitch = _c.value("Pitch", 0.0f);
 
 			if (_c.contains("LookAt"))

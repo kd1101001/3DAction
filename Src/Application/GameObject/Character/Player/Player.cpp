@@ -1031,7 +1031,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 		}
 		return;
 	}
-
+	
 	auto _spCamera = m_wpCamera.lock();
 	if (!_spCamera) return;
 
@@ -1043,7 +1043,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 
 	m_cameraDegAng = _from.degAng;
 	m_cameraLookHeight = _data.lookHeight;
-	m_isCameraLookFixed = _data.isLookAt || _data.isKeepLook;
+	m_isCameraLookFixed = _data.isLookAt || _data.isKeepLook || _data.isFixedLook;
 
 	// 固定する位置(ワールド座標、またはプレイヤー基準の相対)
 	CameraMovie::WorldPose _to;
@@ -1170,6 +1170,16 @@ void Player::ReleaseCameraFix()
 	if (!m_isCameraFix) return;
 
 	m_isCameraOrbit = false;
+
+	// 通常カメラの向きを、プレイヤーの正面に揃える(= 背後に戻る)
+	Math::Vector3 _forward = m_mWorld.Forward();
+	_forward.y = 0.0f;
+	if (_forward.LengthSquared() > 0.0001f)
+	{
+		_forward.Normalize();
+		m_cameraDegAng.y = DirectX::XMConvertToDegrees(atan2f(_forward.x, _forward.z));
+	}
+
 	m_cameraMovie.BeginBack();
 }
 

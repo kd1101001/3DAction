@@ -341,6 +341,13 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		else
 		{
 			Die();
+
+			// 攻撃中に倒された場合は、攻撃を打ち切って通常の吹き飛びへ
+			if (m_isAttack)
+			{
+				CancelAttack();
+				m_isAttack = false;
+			}
 		}
 	}
 

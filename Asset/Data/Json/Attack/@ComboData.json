@@ -1352,7 +1352,7 @@
 				"Z": 3
 			},
 			"Hit": {
-				"Shake": 12,
+				"Shake": 2,
 				"RadialBlur": 15,
 				"ChromaticAberration": {
 					"Duration": 30,
@@ -1405,14 +1405,14 @@
 				}
 			],
 			"Camera": {
-				"Space": "Camera",
+				"Space": "Player",
 				"Pos": {
 					"X": 0,
-					"Y": 2,
-					"Z": 0
+					"Y": 4,
+					"Z": -5
 				},
-				"Look": "Keep",
-				"Pitch": 10,
+				"Look": "Fixed",
+				"LookHeight": 1.2,
 				"GoTime": 0.3,
 				"BackTime": 0.5
 			},

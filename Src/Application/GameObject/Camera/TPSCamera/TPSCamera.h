@@ -81,6 +81,8 @@ private:
 
 	const Math::Vector3 m_rightUp = { 0.015f,0.015f,0.0f };
 
+	Math::Vector3 m_shakeLocal = {};
+
 	bool  m_isShaking = false;
 	float m_shakeStrength = 1.0f;
 	float m_elapsedTime = 0.0f;
