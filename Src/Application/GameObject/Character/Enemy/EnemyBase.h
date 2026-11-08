@@ -211,7 +211,7 @@ protected:
 	// メッシュLODの最大段階(0,1,2の3段階)
 	static constexpr int kMeshLodMax = 2;
 	// 段階を上げる(より低ポリにする)距離(m)  [0]=0→1、[1]=1→2  ※仮の値
-	static constexpr float kMeshLodDist[kMeshLodMax] = { 5.0f, 20.0f };
+	static constexpr float kMeshLodDist[kMeshLodMax] = { 3.0f, 8.0f };
 	// 戻る時は、この距離だけ手前で戻す(切り替わりの行き来を防ぐ)
 	static constexpr float kMeshLodHysteresis = 3.0f;
 

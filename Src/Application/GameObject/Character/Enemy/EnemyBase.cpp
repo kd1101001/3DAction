@@ -261,7 +261,7 @@ void EnemyBase::PostUpdate()
 		}
 	}
 
-	if ((m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
+	if (_isNeedBump && (m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
 	{
 		sphere.m_type = KdCollider::TypeBumpObject;
 		std::list<KdCollider::CollisionResult> _retBumpObjList;

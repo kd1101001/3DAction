@@ -97,7 +97,7 @@ VSOutput main(VSInput In)
 	// <----------------スキニング
 
 	VSOutput Out;
-
+	
 	// ★ここも元のVS_Litとの違い★
 	// 元: mul(pos, g_mWorld)      … cbuffer(1体分)のワールド行列を使用
 	// 今回: mul(pos, In.instWorld) … このインスタンス専用のワールド行列(per-instance頂点データ)を使用
