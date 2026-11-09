@@ -10,8 +10,8 @@ class EnemyManager;
 class EnemyBase : public AnimationObject
 {
 public:
-	EnemyBase(){}
-	~EnemyBase(){}
+	EnemyBase() {}
+	~EnemyBase() {}
 
 	virtual void Init()			override;
 	virtual void PreUpdate()	override;
@@ -71,8 +71,12 @@ public:
 	// 死亡演出が終わったか(消さない敵でも、クリア判定に使える)
 	bool IsDeadFinished() const { return m_deadFrame >= kMaxDeadFrame; }
 
-	// 倒れてから消えるまでのアルファディザ割合(0〜1)
-	float GetDitherRate() const { return m_ditherRate; }
+	// 描画に使うアルファディザ割合(0〜1)。倒れて消えていく割合と、カメラの前で透ける割合の大きい方
+	float GetDitherRate() const { return std::max(m_ditherRate, m_cameraFadeRate); }
+
+	// カメラとプレイヤーの間にいるときに透けさせる割合(EnemyManagerが毎フレーム設定する)
+	float GetCameraFadeRate() const { return m_cameraFadeRate; }
+	void SetCameraFadeRate(float rate) { m_cameraFadeRate = rate; }
 
 	void SetEnemyManager(EnemyManager* pEnemyManager);
 
@@ -101,7 +105,7 @@ protected:
 
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.7f;
-	
+
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
 
@@ -139,10 +143,10 @@ protected:
 
 	// 動いているか
 	bool m_isMove = false;
-	
+
 	// 地面に触れているか
 	bool m_isHitGround = false;
-	
+
 	// 倒れているか
 	bool m_isKnockDown = false;
 
@@ -211,7 +215,7 @@ protected:
 	// メッシュLODの最大段階(0,1,2の3段階)
 	static constexpr int kMeshLodMax = 2;
 	// 段階を上げる(より低ポリにする)距離(m)  [0]=0→1、[1]=1→2  ※仮の値
-	static constexpr float kMeshLodDist[kMeshLodMax] = { 3.0f, 8.0f };
+	static constexpr float kMeshLodDist[kMeshLodMax] = { 5.0f, 20.0f };
 	// 戻る時は、この距離だけ手前で戻す(切り替わりの行き来を防ぐ)
 	static constexpr float kMeshLodHysteresis = 3.0f;
 
@@ -231,6 +235,7 @@ protected:
 	virtual bool IsRemoveOnDead() const { return true; }
 
 	float m_ditherRate = 0.0f;
+	float m_cameraFadeRate = 0.0f;
 	// 倒れてから、消え始めるフレーム
 	static constexpr float kDitherStartFrame = 90.0f;
 

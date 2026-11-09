@@ -54,6 +54,11 @@ private:
 	void RotationAttack();
 	void AttackManager();
 
+	// 黒い靄を出し続ける(生きている間)
+	void UpdateMist();
+	float m_mistTimer = 0.0f;
+	static constexpr float kMistInterval = 6.0f;	// 靄を出す間隔(フレーム)
+
 	void UpdateAttackHit();                 // 攻撃判定を更新し、期限切れなら破棄する
 	bool m_isAttackHitCreated = false;      // 現在の攻撃で、判定(m_spAttack)を生成済みか
 
@@ -108,7 +113,7 @@ private:
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackRainEfk = {};
-	bool							 m_isAttackEfk  = false;
+	bool							 m_isAttackEfk = false;
 	bool							 m_isAtkBumpEfk = false;
 	bool							 m_isAtkRainEfk = false;
 

@@ -22,6 +22,12 @@ void TPSCamera::Init()
 	m_DegAng = m_DefaultDegAng;
 	m_isMovie = false;
 
+	// 技のカメラ固定の途中でシーンが変わっても、前の状態を持ち越さない
+	m_isMovieWorld = false;
+	m_isRoteByMouse = true;
+	m_localOffset = Math::Vector3::Zero;
+	m_shakeLocal = Math::Vector3::Zero;
+
 	m_isRotateStop = false;
 	m_isShaking = false;
 }

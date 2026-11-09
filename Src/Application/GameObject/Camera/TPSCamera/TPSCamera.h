@@ -18,6 +18,8 @@ public:
 	{
 		m_isRotate = isRotate;
 		m_isRotateStop = false;
+		m_isMovieWorld = false;	// 固定されたままのカメラを解く
+		m_isRoteByMouse = true;
 		m_movieDeg =
 		{
 			0,

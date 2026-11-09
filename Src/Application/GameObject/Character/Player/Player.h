@@ -65,6 +65,9 @@ public:
 
 	bool IsSpecialAttack()const { return m_isSpecialAttack; }
 
+	// 技でカメラが固定されている間(必殺技の演出中。戻っている間も含む)
+	bool IsCameraFixed() const { return m_isCameraFix; }
+
 	int GetHP()const { return m_hp; }
 
 	// デバッグウィンドウから直接編集できるよう、参照を返す
