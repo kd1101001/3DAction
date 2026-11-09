@@ -19,6 +19,7 @@
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 #include "../../../../GameSystem/Decal/DecalManager.h"
+#include "../../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 
 #include "../../../../main.h"
 
@@ -66,6 +67,8 @@ void Boss::Update()
 	// ----------------------------------------------------
 	if (m_isAlive)
 	{
+		UpdateMist();
+
 		if (m_isAttack)
 		{
 			m_attackFrame = 0;
@@ -128,7 +131,7 @@ void Boss::Update()
 	{
 		m_attackCnt = 0;
 	}
-	
+
 	// ====================================================
 	// 
 	// 行列
@@ -615,7 +618,7 @@ void Boss::ForwardAttack()
 	}
 
 	static constexpr float kAttackStartFrame = 13.0f;
-	static constexpr float kAttackEndFrame	 = 19.0f;
+	static constexpr float kAttackEndFrame = 19.0f;
 
 	// 突進が始まったら、経路全体にボックス判定を出す
 	if (!m_isAttackHitCreated && m_upAnimator->GetTime() > kAttackStartFrame)
@@ -863,6 +866,19 @@ void Boss::AttackManager()
 
 		return;
 	}
+}
+
+void Boss::UpdateMist()
+{
+	m_mistTimer += Application::Instance().GetDeltaTime() * 60;
+	if (m_mistTimer < kMistInterval) return;
+
+	m_mistTimer -= kMistInterval;
+	if (m_mistTimer > kMistInterval) m_mistTimer = 0.0f;
+
+	// 体のまわりに立ちのぼる靄と、足元に広がる靄(SpriteEffectData.json)
+	SpriteEffectManager::Instance().Play("BossMist", m_pos);
+	SpriteEffectManager::Instance().Play("BossMistGround", m_pos);
 }
 
 void Boss::UpdateAttackHit()

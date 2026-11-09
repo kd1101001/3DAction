@@ -65,6 +65,9 @@ public:
 
 	bool IsSpecialAttack()const { return m_isSpecialAttack; }
 
+	// 技でカメラが固定されている間(必殺技の演出中。戻っている間も含む)
+	bool IsCameraFixed() const { return m_isCameraFix; }
+
 	int GetHP()const { return m_hp; }
 
 	// デバッグウィンドウから直接編集できるよう、参照を返す
@@ -252,4 +255,13 @@ private:
 
 	// 攻撃の入力を受け付けないか
 	bool m_isAttackLock = false;
+
+
+	void StartCameraOrbit(const CameraFixData& data, const Math::Vector3& startPos);
+
+	CameraFixData m_orbitData = {};
+	bool  m_isCameraOrbit = false;
+	float m_orbitStartAngle = 0.0f;
+	float m_orbitStartRadius = 0.0f;
+	float m_orbitStartHeight = 0.0f;
 };

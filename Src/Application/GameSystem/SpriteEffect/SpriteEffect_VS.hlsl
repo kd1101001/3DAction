@@ -34,11 +34,12 @@ cbuffer cbDraw : register(b4)
 	float g_StretchRatio;
 	float g_StretchSpeed;
 	uint g_Billboard;
-	uint g_SizeEase;		// 0=Linear / 1=InSine / 2=OutSine
+	uint g_SizeEase; // 0=Linear / 1=InSine / 2=OutSine
 
 	uint g_SplitX;
 	uint g_SplitY;
-	float2 _pad;
+	uint g_FrameRandom; // 1=コマを粒ごとにランダムで選ぶ
+	float g_FrameSpeed; // 連番を進める速さの倍率
 
 	float4 g_StartColor;
 	float4 g_EndColor;
@@ -148,11 +149,22 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	// UV(板ポリの上側が v=0)
 	float2 uv = float2(corner.x + 0.5f, 0.5f - corner.y);
 
-	// 連番画像: 寿命の進み具合でコマを選ぶ
+	// 連番画像: コマを選ぶ(既定は寿命の進み具合で順に進む。FrameRandom なら粒ごとにランダム)
 	uint frameTotal = g_SplitX * g_SplitY;
 	if (frameTotal > 1)
 	{
-		uint frame = min(frameTotal - 1, (uint) (t * frameTotal));
+		uint frame = ((uint) (t * frameTotal * g_FrameSpeed)) % frameTotal;
+
+		if (g_FrameRandom != 0)
+		{
+			// 発生ごとに決まる値(粒の枠・寿命・大きさ)から乱数を作る。発生後は変わらないので、コマがちらつかない
+			uint h = instanceID * 747796405u + asuint(p.LifeMax) * 2654435761u + asuint(p.StartSize) * 2246822519u;
+			h ^= h >> 16;
+			h *= 2246822519u;
+			h ^= h >> 13;
+			frame = h % frameTotal;
+		}
+
 		float2 cell = float2((float) (frame % g_SplitX), (float) (frame / g_SplitX));
 		uv = (cell + uv) / float2((float) g_SplitX, (float) g_SplitY);
 	}

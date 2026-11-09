@@ -20,6 +20,8 @@ public:
 	void SetParam(const std::string& modelName, const std::string& handBonName, const Math::Matrix& mOffsetWorld);
 	// 雑魚用: 軌跡を使わない場合はInitより前にfalseにする
 	void SetTrailEnable(bool isEnable) { m_isTrailEnable = isEnable; }
+	// 軌跡の色(先端 / 根元。a は不透明度)。技が始まるたびに設定する
+	void SetTrailColor(const Math::Color& tip, const Math::Color& base) { m_trail.SetColor(tip, base); }
 
 	void SetTipPos(const Math::Vector3& tipPos)
 	{

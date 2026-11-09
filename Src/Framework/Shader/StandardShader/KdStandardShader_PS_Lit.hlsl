@@ -31,11 +31,22 @@ float BlinnPhong(float3 lightDir, float3 vCam, float3 normal, float specPower)
 //================================
 float4 main(VSOutput In) : SV_Target0
 {
-	// ディゾルブによる描画スキップ
-	float discardValue = g_dissolveTex.Sample(g_ss, In.UV).r;
-	if (discardValue < g_dissolveValue)
+	// アルファディザ（Interleaved Gradient Noise）
+	const float _threshold = frac(52.9829189f * frac(dot(In.Pos.xy, float2(0.06711056f, 0.00583715f))));
+	if (In.DitherRate > _threshold)
 	{
 		discard;
+	}
+	
+	// ディゾルブによる描画スキップ
+	float discardValue = 0;
+	if (g_dissolveValue > 0)
+	{
+		discardValue = g_dissolveTex.Sample(g_ss, In.UV).r;
+		if (discardValue < g_dissolveValue)
+		{
+			discard;
+		}
 	}
 	
 	//------------------------------------------
@@ -57,13 +68,6 @@ float4 main(VSOutput In) : SV_Target0
 	float3 vCam = g_CamPos - In.wPos;
 	float camDist = length(vCam); // カメラ - ピクセル距離
 	vCam = normalize(vCam);
-
-	// アルファディザ（Interleaved Gradient Noise）
-	const float _threshold = frac(52.9829189f * frac(dot(In.Pos.xy, float2(0.06711056f, 0.00583715f))));
-	if (In.DitherRate > _threshold)
-	{
-		discard;
-	}
 
 	// 法線マップから法線ベクトル取得
 	float3 wN = g_normalTex.Sample(g_ss, In.UV).rgb;
@@ -199,23 +203,32 @@ float4 main(VSOutput In) : SV_Target0
 		float2 uv = liPos.xy * float2(1, -1) * 0.5 + 0.5;
 		// ライトカメラからの距離
 		float z = liPos.z - 0.0008; // シャドウアクネ対策
-		
-		// 画像のサイズからテクセルサイズを求める
-		float w, h;
-		g_dirShadowMap.GetDimensions(w, h);
-		float tw = 1.0 / w;
-		float th = 1.0 / h;
-	
-		// uvの周辺3x3も判定し、平均値を求める
-		shadow = 0;
-		for (int y = -1; y <= 1; y++)
+
+		if (camDist < 25.0)
 		{
-			for (int x = -1; x <= 1; x++)
+			// 画像のサイズからテクセルサイズを求める
+			// 近い: 3x3 PCF
+			float w, h;
+			g_dirShadowMap.GetDimensions(w, h);
+			float tw = 1.0 / w;
+			float th = 1.0 / h;
+
+			// uvの周辺3x3も判定し、平均値を求める
+			shadow = 0;
+			for (int y = -1; y <= 1; y++)
 			{
-				shadow += g_dirShadowMap.SampleCmpLevelZero(g_ssCmp, uv + float2(x * tw, y * th), z);
+				for (int x = -1; x <= 1; x++)
+				{
+					shadow += g_dirShadowMap.SampleCmpLevelZero(g_ssCmp, uv + float2(x * tw, y * th), z);
+				}
 			}
+			shadow *= 0.11;
 		}
-		shadow *= 0.11;
+		else
+		{
+			// 遠い: 1タップ(比較サンプラーの線形補間で、ある程度ぼける)
+			shadow = g_dirShadowMap.SampleCmpLevelZero(g_ssCmp, uv, z);
+		}
 	}
 		
 	//-------------------------

@@ -23,12 +23,12 @@
 				"Z": 0.75
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.3,
+				"RadialBlur": 2,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 4
 				},
-				"HitStop": 0
+				"HitStop": 0.015
 			},
 			"Move": {
 				"Distance": 1.0,
@@ -40,7 +40,50 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
 				"StartFrame": 15.6,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "DustPuff",
+					"On": "Frame",
+					"Frame": 8,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 0.8 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 10,
+					"Anchor": "Player",
+					"Offset": [ -0.8, 1.2, 1.6 ],
+					"Rotation": 0
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 14,
+					"Anchor": "Player",
+					"Offset": [ 0.8, 1.0, 1.7 ],
+					"Rotation": -30
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo02": {
 			"Anim": "LightAttackCombo02",
@@ -65,12 +108,12 @@
 				"Z": 1
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.4,
+				"RadialBlur": 2,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 6
 				},
-				"HitStop": 0
+				"HitStop": 0.02
 			},
 			"Move": {
 				"Distance": 1.3,
@@ -82,7 +125,42 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 11.7,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 10,
+					"Anchor": "Player",
+					"Offset": [ -0.9, 1.0, 1.4 ],
+					"Rotation": 10
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 15,
+					"Anchor": "Player",
+					"Offset": [ 0.9, 1.1, 1.6 ],
+					"Rotation": 30
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo03": {
 			"Anim": "LightAttackCombo03",
@@ -107,12 +185,12 @@
 				"Z": 1
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.5,
+				"RadialBlur": 3,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 8
 				},
-				"HitStop": 0
+				"HitStop": 0.01
 			},
 			"Move": {
 				"Distance": 3,
@@ -124,7 +202,66 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 28.6,
 				"Num": 2
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Hits": [ 2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 24,
+					"Anchor": "Player",
+					"Offset": [ -0.7, 1.2, 1.7 ],
+					"Rotation": 0
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 28,
+					"Anchor": "Player",
+					"Offset": [ 0.7, 1.0, 1.7 ],
+					"Rotation": -45
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 50,
+					"Anchor": "Player",
+					"Offset": [ 0.7, 1.2, 1.7 ],
+					"Rotation": -10
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 54,
+					"Anchor": "Player",
+					"Offset": [ -0.7, 1.0, 1.7 ],
+					"Rotation": 45
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo04": {
 			"Anim": "LightAttackCombo04",
@@ -149,12 +286,12 @@
 				"Z": 2
 			},
 			"Hit": {
-				"Shake": 1.5,
-				"RadialBlur": 10,
+				"Shake": 2.0,
+				"RadialBlur": 12,
 				"ChromaticAberration": {
-					"Duration": 20
+					"Duration": 25
 				},
-				"HitStop": 0.15
+				"HitStop": 0.08
 			},
 			"Move": {
 				"Distance": 3,
@@ -166,7 +303,74 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 38.5,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.6 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "DustPuff",
+					"On": "Frame",
+					"Frame": 50,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Hits": [ -1 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 51,
+					"Anchor": "Player",
+					"Offset": [ -1.0, 1.2, 1.7 ],
+					"Rotation": 0
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ -0.3, 1.0, 2.0 ],
+					"Rotation": -30
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcHorizontal",
+					"On": "Frame",
+					"Frame": 59,
+					"Anchor": "Player",
+					"Offset": [ 0.4, 1.1, 2.1 ],
+					"Rotation": 15
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashArcVertical",
+					"On": "Frame",
+					"Frame": 63,
+					"Anchor": "Player",
+					"Offset": [ 1.0, 1.0, 2.2 ],
+					"Rotation": 45
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo12": {
 			"Anim": "LightAttackCombo12",
@@ -191,12 +395,12 @@
 				"Z": 1
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.4,
+				"RadialBlur": 2,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 6
 				},
-				"HitStop": 0
+				"HitStop": 0.01
 			},
 			"Move": {
 				"Distance": 0.1,
@@ -208,7 +412,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 6.6,
 				"Num": 2
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo13": {
 			"Anim": "LightAttackCombo13",
@@ -242,6 +470,10 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 0,
 				"Num": 0
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
 			}
 		},
 		"LightCombo14": {
@@ -267,12 +499,12 @@
 				"Z": 2
 			},
 			"Hit": {
-				"Shake": 1.5,
-				"RadialBlur": 10,
+				"Shake": 2.0,
+				"RadialBlur": 12,
 				"ChromaticAberration": {
-					"Duration": 20
+					"Duration": 25
 				},
-				"HitStop": 0.15
+				"HitStop": 0.08
 			},
 			"Move": {
 				"Distance": 5,
@@ -284,7 +516,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 15.4,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.6 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo01": {
 			"Anim": "HeavyAttackCombo01",
@@ -309,12 +565,12 @@
 				"Z": 0.75
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.5,
+				"RadialBlur": 3,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 8
 				},
-				"HitStop": 0
+				"HitStop": 0.015
 			},
 			"Move": {
 				"Distance": 10,
@@ -326,7 +582,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
 				"StartFrame": 28,
 				"Num": 3
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo02": {
 			"Anim": "HeavyAttackCombo02",
@@ -351,12 +631,12 @@
 				"Z": 1.25
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.8,
+				"RadialBlur": 4,
 				"ChromaticAberration": {
 					"Duration": 10
 				},
-				"HitStop": 0
+				"HitStop": 0.03
 			},
 			"Move": {
 				"Distance": 2,
@@ -368,7 +648,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 16.3,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo03": {
 			"Anim": "HeavyAttackCombo03",
@@ -393,12 +697,12 @@
 				"Z": 2
 			},
 			"Hit": {
-				"Shake": 1.5,
-				"RadialBlur": 10,
+				"Shake": 2.0,
+				"RadialBlur": 12,
 				"ChromaticAberration": {
-					"Duration": 20
+					"Duration": 25
 				},
-				"HitStop": 0.15
+				"HitStop": 0.04
 			},
 			"Move": {
 				"Distance": 2.5,
@@ -410,7 +714,86 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 31,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "DustPuff",
+					"On": "Frame",
+					"Frame": 57,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderGroundMark",
+					"On": "Frame",
+					"Frame": 57,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSlash",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ 0, 2.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ -0.5, 0.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ 1.6, 1.2, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ 1.2, 0.4, 1.3 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 55,
+					"Anchor": "Player",
+					"Offset": [ -1.6, 0.6, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"Launch": {
 			"Anim": "HeavyAttackCombo11",
@@ -435,12 +818,12 @@
 				"Z": 2.5
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.8,
+				"RadialBlur": 4,
 				"ChromaticAberration": {
 					"Duration": 10
 				},
-				"HitStop": 0
+				"HitStop": 0.03
 			},
 			"Move": {
 				"Distance": 1.2,
@@ -452,7 +835,40 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
 				"StartFrame": 28,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "DustPuff",
+					"On": "Frame",
+					"Frame": 28,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Frame",
+					"Frame": 34.5,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo12": {
 			"Anim": "HeavyAttackCombo12",
@@ -477,12 +893,12 @@
 				"Z": 1
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.8,
+				"RadialBlur": 4,
 				"ChromaticAberration": {
 					"Duration": 10
 				},
-				"HitStop": 0
+				"HitStop": 0.03
 			},
 			"Move": {
 				"Distance": 3,
@@ -494,7 +910,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 16.3,
 				"Num": 2
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo13": {
 			"Anim": "HeavyAttackCombo13",
@@ -522,6 +962,10 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 2,
 				"Num": 0
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
 			}
 		},
 		"HeavyCombo14": {
@@ -547,12 +991,12 @@
 				"Z": 2
 			},
 			"Hit": {
-				"Shake": 1.5,
+				"Shake": 1.8,
 				"RadialBlur": 10,
 				"ChromaticAberration": {
 					"Duration": 20
 				},
-				"HitStop": 0.01
+				"HitStop": 0.02
 			},
 			"Move": {
 				"Distance": 4,
@@ -564,7 +1008,30 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 5,
 				"Num": 3
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Hits": [ 1, 3 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SkillCombo01": {
 			"Anim": "SkillAttackCombo01",
@@ -589,12 +1056,12 @@
 				"Z": 1
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.3,
+				"RadialBlur": 2,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 4
 				},
-				"HitStop": 0
+				"HitStop": 0.015
 			},
 			"Move": {
 				"Distance": 1,
@@ -606,7 +1073,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
 				"StartFrame": 16,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SkillCombo02": {
 			"Anim": "SkillAttackCombo02",
@@ -631,12 +1122,12 @@
 				"Z": 1.25
 			},
 			"Hit": {
-				"Shake": 0.6,
-				"RadialBlur": 5,
+				"Shake": 0.5,
+				"RadialBlur": 3,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 6
 				},
-				"HitStop": 0
+				"HitStop": 0.01
 			},
 			"Move": {
 				"Distance": 2.5,
@@ -648,7 +1139,31 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 13,
 				"Num": 2
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SkillCombo03": {
 			"Anim": "SkillAttackCombo03",
@@ -682,6 +1197,10 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo2SE.wav",
 				"StartFrame": 0,
 				"Num": 0
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
 			}
 		},
 		"SkillCombo04": {
@@ -707,12 +1226,12 @@
 				"Z": 2
 			},
 			"Hit": {
-				"Shake": 1.5,
-				"RadialBlur": 10,
+				"Shake": 2.0,
+				"RadialBlur": 12,
 				"ChromaticAberration": {
-					"Duration": 20
+					"Duration": 25
 				},
-				"HitStop": 0.02
+				"HitStop": 0.08
 			},
 			"Move": {
 				"Distance": 10,
@@ -724,7 +1243,130 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 22.5,
 				"Num": 1
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
+		},
+		"SpecialApproach": {
+			"Anim": "Idle",
+			"Type": "light",
+			"Knockdown": false,
+			"StartFrame": 0,
+			"BlendTime": 0,
+			"AnimSpeed": 1,
+			"EnableCnt": 2,
+			"InputStart": 2,
+			"CancelableFrame": 2,
+			"WaitHitEnd": true,
+			"HitStartFrame": 0,
+			"HitFrame": 0,
+			"HitCount": 0,
+			"HitInterval": 0,
+			"Damage": 0,
+			"KnockBackSpeed": 0,
+			"BoxSize": {
+				"X": 0,
+				"Y": 0,
+				"Z": 0
+			},
+			"Camera": {
+				"Space": "Player",
+				"Pos": {
+					"X": 0,
+					"Y": 1.5,
+					"Z": 3.0
+				},
+				"LookHeight": 1.2,
+				"GoTime": 0.001,
+				"BackTime": 1.0
 			}
+		},
+		"SpecialIgnite": {
+			"Anim": "LightAttackCombo01",
+			"Type": "light",
+			"Knockdown": false,
+			"StartFrame": 0,
+			"BlendTime": 3,
+			"AnimSpeed": 0.8,
+			"EnableCnt": 45.5,
+			"InputStart": 45.5,
+			"CancelableFrame": 45.5,
+			"WaitHitEnd": true,
+			"HitStartFrame": 0,
+			"HitFrame": 0,
+			"HitCount": 0,
+			"HitInterval": 0,
+			"Damage": 0,
+			"KnockBackSpeed": 0,
+			"BoxSize": {
+				"X": 0,
+				"Y": 0,
+				"Z": 0
+			},
+			"Camera": {
+				"Space": "Player",
+				"LookHeight": 1.2
+			},
+			"SE": {
+				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
+				"StartFrame": 15.6,
+				"Num": 1
+			},
+			"Trail": {
+				"Tip": [ 1, 0.95, 0.6, 1 ],
+				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlame",
+					"On": "Frame",
+					"Frame": 6,
+					"Until": 34,
+					"Every": 2,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlameLarge",
+					"On": "Frame",
+					"Frame": 12,
+					"Until": 24,
+					"Every": 2,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordEmber",
+					"On": "Frame",
+					"Frame": 8,
+					"Until": 40,
+					"Every": 3,
+					"Anchor": "Tip"
+				}
+			]
 		},
 		"Special": {
 			"Anim": "SpecialAttack1",
@@ -733,35 +1375,154 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 87,
+			"EnableCnt": 120,
 			"InputStart": 36,
 			"CancelableFrame": 2,
 			"WaitHitEnd": true,
-			"HitStartFrame": 72,
+			"HitStartFrame": 100,
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
 			"Damage": 40,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
-				"X": 5,
-				"Y": 1,
-				"Z": 5
+				"X": 7,
+				"Y": 2,
+				"Z": 7
 			},
 			"Hit": {
 				"Shake": 10,
-				"RadialBlur": 90,
+				"RadialBlur": 15,
 				"ChromaticAberration": {
 					"Duration": 90,
-					"Strength": 0.15
+					"Strength": 0.1
 				},
-				"HitStop": 0.15
+				"HitStop": 0.05
+			},
+			"Camera": {
+				"Space": "Player",
+				"Orbit": {
+					"Degrees": 180,
+					"Radius": 6.5,
+					"Height": 3.8,
+					"EndFrame": 95
+				},
+				"LookHeight": 1.2
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/SpecialAttackSE.wav",
 				"StartFrame": 2,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 0.95, 0.6, 1 ],
+				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "SwordFlame",
+					"On": "Frame",
+					"Frame": 55,
+					"Until": 120,
+					"Every": 4,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SwordEmber",
+					"On": "Frame",
+					"Frame": 22,
+					"Until": 100,
+					"Every": 4,
+					"Anchor": "Tip"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "FireBurst",
+					"On": "Frame",
+					"Frame": 100,
+					"Offset": [ 0.0, -1.0, 2.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFlash",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 1.0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFire",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionSparks",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.5, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionSmoke",
+					"On": "Frame",
+					"Frame": 101,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionRing",
+					"On": "Frame",
+					"Frame": 100,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionRing",
+					"On": "Frame",
+					"Frame": 106,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ExplosionFire",
+					"On": "Frame",
+					"Frame": 106,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"Special2": {
 			"Anim": "SpecialAttack2",
@@ -770,13 +1531,13 @@
 			"StartFrame": 2,
 			"BlendTime": 5,
 			"AnimSpeed": 1,
-			"EnableCnt": 72,
+			"EnableCnt": 75,
 			"InputStart": 36,
 			"CancelableFrame": 2,
 			"WaitHitEnd": true,
 			"HitStartFrame": 7,
 			"HitFrame": 3,
-			"HitCount": 6,
+			"HitCount": 7,
 			"HitInterval": 10,
 			"Damage": 5,
 			"KnockBackSpeed": 0.35,
@@ -785,11 +1546,16 @@
 				"Y": 1,
 				"Z": 5
 			},
+			"EarlyBoxSize": {
+				"X": 3,
+				"Y": 1,
+				"Z": 3
+			},
 			"Hit": {
-				"Shake": 8,
-				"RadialBlur": 30,
+				"Shake": 2,
+				"RadialBlur": 15,
 				"ChromaticAberration": {
-					"Duration": 45,
+					"Duration": 30,
 					"Strength": 0.05
 				},
 				"HitStop": 0.01
@@ -839,14 +1605,14 @@
 				}
 			],
 			"Camera": {
-				"Space": "Camera",
+				"Space": "Player",
 				"Pos": {
 					"X": 0,
-					"Y": 2,
-					"Z": 0
+					"Y": 4,
+					"Z": -5
 				},
-				"Look": "Keep",
-				"Pitch": 10,
+				"Look": "Fixed",
+				"LookHeight": 1.2,
 				"GoTime": 0.3,
 				"BackTime": 0.5
 			},
@@ -854,7 +1620,100 @@
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 2,
 				"Num": 5
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 0.95, 0.6, 1 ],
+				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Frame",
+					"Frame": 7,
+					"Until": 67,
+					"Every": 10,
+					"Anchor": "Player",
+					"Offset": [ 0, 0.05, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderGroundMark",
+					"On": "Frame",
+					"Frame": 67,
+					"Anchor": "Player",
+					"Offset": [ 0, 0, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSlash",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 0, 2.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ -0.5, 0.8, 1.5 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 1.6, 1.2, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ 1.2, 0.4, 1.3 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "ThunderSpark",
+					"On": "Frame",
+					"Frame": 65,
+					"Anchor": "Player",
+					"Offset": [ -1.6, 0.6, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashRandomHorizontal",
+					"On": "Frame",
+					"Frame": 7,
+					"Until": 67,
+					"Every": 5,
+					"Anchor": "Player"
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "SlashRandomVertical",
+					"On": "Frame",
+					"Frame": 9,
+					"Until": 67,
+					"Every": 5,
+					"Anchor": "Player"
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"Finisher": {
 			"Anim": "SpecialAttack1",
@@ -879,19 +1738,42 @@
 				"Z": 6
 			},
 			"Hit": {
-				"Shake": 8,
-				"RadialBlur": 30,
+				"Shake": 6,
+				"RadialBlur": 40,
 				"ChromaticAberration": {
-					"Duration": 90,
-					"Strength": 0.05
+					"Duration": 60,
+					"Strength": 0.1
 				},
-				"HitStop": 0.05
+				"HitStop": 0.12
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
 				"StartFrame": 45,
 				"Num": 1
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.7 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "ShockRing",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Name": "HitFlash",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"Flurry": {
 			"Anim": "FlurryAttack",
@@ -940,12 +1822,12 @@
 				"Z": 2.5
 			},
 			"Hit": {
-				"Shake": 0.7,
-				"RadialBlur": 5,
+				"Shake": 0.6,
+				"RadialBlur": 3,
 				"ChromaticAberration": {
-					"Duration": 10
+					"Duration": 6
 				},
-				"HitStop": 0
+				"HitStop": 0.01
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
@@ -960,14 +1842,39 @@
 				"RadiusMax": 2.4,
 				"HeightMin": 0.4,
 				"HeightMax": 2.0
-			}
+			},
+			"Trail": {
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		}
 	},
 	"Nodes": {
 		"Start": {
 			"Next": {
 				"Weak": "LightCombo01",
-				"Strong": "SkillCombo01"
+				"Strong": "SkillCombo01",
+				"Special": "SpecialApproach"
 			}
 		},
 		"LightCombo01": {
@@ -1086,6 +1993,14 @@
 		},
 		"SkillCombo04": {
 			"Attack": "SkillCombo04"
+		},
+		"SpecialApproach": {
+			"Attack": "SpecialApproach",
+			"Auto": "SpecialIgnite"
+		},
+		"SpecialIgnite": {
+			"Attack": "SpecialIgnite",
+			"Auto": "Special"
 		},
 		"Special": {
 			"Attack": "Special"

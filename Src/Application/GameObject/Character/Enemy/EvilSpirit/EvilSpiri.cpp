@@ -20,6 +20,8 @@ void EvilSpirit::Init()
 	//m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
 	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 
+	m_isMove = false;
+
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
 }
@@ -43,6 +45,7 @@ void EvilSpirit::Update()
 		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
 		if (m_lodTier != LodTier::Near && !m_isAttack)
 		{
+			m_isMove = false;
 			// アニメーションの再生
 			PlayAnimation("Idle", true, 5);
 			m_attackFrame -= (dt * 0.2f);
@@ -72,11 +75,6 @@ void EvilSpirit::Update()
 	UpdateAttackHit();
 
 	EnemyBase::Update();
-
-	if (GetAsyncKeyState('Y') & 0x8000)
-	{
-		OnHit(m_dir, false, 0, 20);
-	}
 
 	// ====================================================
 	// 行列
@@ -113,7 +111,7 @@ void EvilSpirit::ChaseTarget()
 		const float Dist = targetDistance.Length();
 		const float SearchMaxDistance = 15.0f;
 
-		if (targetDistance.Length() < SearchMaxDistance)
+		if (Dist < SearchMaxDistance)
 		{
 			UpdateRotate();
 		}
@@ -206,6 +204,8 @@ void EvilSpirit::ChaseTarget()
 				}
 				else
 				{
+					m_isMove = false;
+
 					// 取れなかった敵は、ばらばらのタイミングで再挑戦させる
 					m_attackFrame = kAttackFrame * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
 					PlayAnimation("Idle", true, 5);
@@ -213,6 +213,8 @@ void EvilSpirit::ChaseTarget()
 			}
 			else
 			{
+				m_isMove = false;
+
 				PlayAnimation("Idle", true, 5);
 			}
 		}

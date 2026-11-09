@@ -17,6 +17,8 @@
 
 #include "../../../../GameSystem/FrustumCuller/FrustumCuller.h"
 
+#include "../../../../main.h"
+
 namespace
 {
 	// 敵(ボス・雑魚共通)の刀のオフセット
@@ -86,12 +88,7 @@ void EnemyManager::PreUpdate()
 
 	while (it != m_enemyList.end())
 	{
-		// ボスの死亡演出が終わったらクリア(従来の「ボスが消えたらクリア」と同じタイミング)
-		if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
-		{
-			m_waveCnt = waveClear;
-		}
-		if ((*it)->IsExpired())	// IsExpired() ・・・ 無効ならtrue
+		if ((*it)->IsExpired() && (*it) != m_spBoss)	// IsExpired() ・・・ 無効ならtrue
 		{
 			// 無効なオブジェクトをリストから削除
 			it = m_enemyList.erase(it);
@@ -100,6 +97,12 @@ void EnemyManager::PreUpdate()
 		{
 			++it;	// 次の要素へイテレータを進める
 		}
+	}
+
+	// ボスの死亡演出が終わったらクリア(従来の「ボスが消えたらクリア」と同じタイミング)
+	if (m_waveCnt != waveClear && m_spBoss && m_spBoss->IsDeadFinished())
+	{
+		m_waveCnt = waveClear;
 	}
 
 	// ボスのHPが0になったら、全員をノックダウンさせる(一度だけ)
@@ -177,6 +180,14 @@ void EnemyManager::Update()
 		{
 			_enemy->SetKnockOutCntFlg(false);
 			++m_knockOutNum;
+		}
+	}
+
+	if (GetAsyncKeyState('Y') & 0x8000)
+	{
+		for (auto& _enemy : m_enemyList)
+		{
+			_enemy->OnHit(Math::Vector3::Zero, false, 0, 20);
 		}
 	}
 }
@@ -465,6 +476,47 @@ void EnemyManager::BuildInstanceBatches()
 	auto  spPlayer = m_wpPlayer.lock();
 	const Math::Vector3 _playerPos = !spPlayer ? Math::Vector3::Zero : spPlayer->GetPos();
 
+	// ====================================================
+	// カメラとプレイヤーの間にいる敵を、少し透けさせる(技でカメラが固定されている間だけ)
+	// ====================================================
+	{
+		constexpr float kFadeMax = 0.6f;			// 透けさせる最大の割合(1.0で完全に消える)
+		constexpr float kFadeTime = 0.25f;			// 透け切るまでの秒数
+		constexpr float kFadeRadius = 2.5f;			// カメラ→プレイヤーの線から、この距離以内の敵を透けさせる
+		constexpr float kFadeNearPlayer = 1.0f;		// プレイヤーの手前この距離までを対象にする(隣の敵は透けさせない)
+
+		const bool _isFade = spPlayer && spPlayer->IsCameraFixed();
+		const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
+
+		Math::Vector3 _toPlayer = _playerPos + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+		const float _length = _toPlayer.Length();
+		const bool _isValid = _isFade && _length > 0.001f;
+		if (_isValid) { _toPlayer /= _length; }
+
+		const float _step = kFadeMax / kFadeTime * Application::Instance().GetDeltaTime();
+
+		for (auto& _enemy : m_enemyList)
+		{
+			float _target = 0.0f;
+
+			if (_isValid)
+			{
+				const Math::Vector3 _v = _enemy->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+				const float _along = _v.Dot(_toPlayer);	// カメラからプレイヤー方向への距離
+
+				if (_along > 0.0f && _along < _length - kFadeNearPlayer)
+				{
+					const float _side = (_v - _toPlayer * _along).Length();	// 線からの距離
+					if (_side < kFadeRadius) { _target = kFadeMax; }
+				}
+			}
+
+			float _now = _enemy->GetCameraFadeRate();
+			_now += std::clamp(_target - _now, -_step, _step);
+			_enemy->SetCameraFadeRate(_now);
+		}
+	}
+
 	m_candidates.clear();
 	for (auto& _enemy : m_enemyList)
 	{
@@ -498,7 +550,7 @@ void EnemyManager::BuildInstanceBatches()
 		// カリングには、敵自身のモデルデータの大きさを使う(LODで判定が揺れないように)
 		const auto& _spOwnData = _spModelWork->GetData();
 		if (!_spOwnData) continue;
-		
+
 		std::shared_ptr<KdModelData>	_spMeshData = nullptr;
 		UINT							_batchIndex = 0;
 		bool							_isBoss = false;

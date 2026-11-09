@@ -57,6 +57,14 @@ struct CameraFixData
 
 	float			goTime = 0.3f;			// 固定位置へ移る時間(秒)
 	float			backTime = 0.5f;		// 元へ戻る時間(秒)
+
+	// 周回(Orbit): 前の技のカメラ固定を引き継ぎ、プレイヤーの周りをまわりながら距離を変える
+	bool  isOrbit = false;
+	float orbitDegrees = 180.0f;	// 回る角度(度)。符号で回る向きが変わる
+	float orbitRadius = 6.0f;		// 周回の終わりでの、プレイヤーからの水平距離
+	float orbitHeight = 2.5f;		// 周回の終わりでの、足元からの高さ
+	float orbitEndFrame = 0.0f;		// この経過フレームで周回を止める
+	bool isFixedLook = false;   // 開始時のプレイヤー位置を見たまま、追わない
 };
 
 // 技1つ分のデータ(JSONの "Attacks" の1要素)
@@ -92,6 +100,8 @@ struct AttackData
 	int							damage = 0;
 	float						knockBackSpeed = 0.2f;
 	Math::Vector3				boxSize = Math::Vector3::Zero;
+	Math::Vector3				earlyBoxSize = {};
+	bool						isEarlyBox = false;
 
 	// 攻撃中の移動(複数区間を指定できる。空なら動かない)
 	std::vector<MoveSegment>	moves;
@@ -113,6 +123,13 @@ struct AttackData
 	// 斬撃エフェクト(乱撃用。任意)
 	bool						isSlashEffect = false;
 	Attack::SlashEffectParam	slash;
+
+	// 剣の軌跡の色(JSONの "Trail")。a は不透明度。指定が無ければ既定(白→青)
+	Math::Color					trailTip = Math::Color(1.0f, 1.0f, 1.0f, 1.0f);
+	Math::Color					trailBase = Math::Color(0.25f, 0.6f, 1.0f, 0.35f);
+
+	// 技ごとのエフェクト(JSONの "Fx"。配列で複数指定できる)
+	std::vector<Attack::FxParam>	fx;
 };
 
 // 技のつながりの1か所(JSONの "Nodes" の1要素)

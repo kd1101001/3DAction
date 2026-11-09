@@ -18,6 +18,8 @@ public:
 	{
 		m_isRotate = isRotate;
 		m_isRotateStop = false;
+		m_isMovieWorld = false;	// 固定されたままのカメラを解く
+		m_isRoteByMouse = true;
 		m_movieDeg =
 		{
 			0,
@@ -80,6 +82,8 @@ private:
 	Math::Vector3 m_localOffset = {};
 
 	const Math::Vector3 m_rightUp = { 0.015f,0.015f,0.0f };
+
+	Math::Vector3 m_shakeLocal = {};
 
 	bool  m_isShaking = false;
 	float m_shakeStrength = 1.0f;

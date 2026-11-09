@@ -22,6 +22,12 @@ void TPSCamera::Init()
 	m_DegAng = m_DefaultDegAng;
 	m_isMovie = false;
 
+	// 技のカメラ固定の途中でシーンが変わっても、前の状態を持ち越さない
+	m_isMovieWorld = false;
+	m_isRoteByMouse = true;
+	m_localOffset = Math::Vector3::Zero;
+	m_shakeLocal = Math::Vector3::Zero;
+
 	m_isRotateStop = false;
 	m_isShaking = false;
 }
@@ -47,6 +53,8 @@ void TPSCamera::PostUpdate()
 	{
 		Math::Matrix _view = DirectX::XMMatrixLookAtLH(m_moviePos, m_movieLookAt, Math::Vector3::Up);
 		m_mWorld = _view.Invert();
+		// 揺れを、カメラの右・上方向へ足す
+		m_mWorld.Translation(m_mWorld.Translation() + m_mWorld.Right() * m_shakeLocal.x + m_mWorld.Up() * m_shakeLocal.y);
 		return;
 	}
 
@@ -234,12 +242,14 @@ void TPSCamera::ScreenShake()
 	float shakeOffset = amplitude * decay * wave;
 
 	m_localPos = m_LocalPos + m_localOffset + m_rightUp * shakeOffset * m_shakeStrength;
+	m_shakeLocal = m_rightUp * shakeOffset * m_shakeStrength;
 
 	m_elapsedTime += Application::Instance().GetDeltaTime(); // フレームごとの時間経過を加算
 
 	if (decay <= 0.0f)
 	{
 		m_localPos = m_LocalPos + m_localOffset;
+		m_shakeLocal = Math::Vector3::Zero;
 		m_isShaking = false;
 	}
 }

@@ -174,7 +174,7 @@ void EnemyBase::Update()
 }
 
 void EnemyBase::PostUpdate()
-{	
+{
 	if (m_pos.y <= 0)
 	{
 		m_pos.y = 0;
@@ -224,67 +224,61 @@ void EnemyBase::PostUpdate()
 	sphere.m_sphere.Radius = m_BumpRadius;
 	sphere.m_sphere.Center.y += m_BumpRadius;
 	sphere.m_type = KdCollider::TypeBump;
-	std::list<KdCollider::CollisionResult>retBumpList;
 
-	// ====================================================
-	// デバッグワイヤー表示処理
-	// ====================================================
-	//m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
+	// Near の敵だけキャッシュを更新する
+	const bool _isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
+	const bool _isNeedBump = m_isMove || _isKnockingBack;
 
 	// ====================================================
 	// 全オブジェクトではなく、周囲のグリッドから絞り込んだ相手とだけ判定
 	// ====================================================
-	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
-
-	// スフィアに当たったオブジェクト情報を格納するリスト
-	retBumpList = {};
-	for (auto& wpObj : m_nearByBumpCache)
+	if (_isNeedBump || m_lodTier == LodTier::Near)
 	{
-		// 相手が既に消滅していればlock()はnullptrを返す)
-		std::shared_ptr<KdGameObject> obj = wpObj.lock();
-		if (!obj) continue;
-
-		// 自分自身は除外する
-		if (obj.get() == this) continue;
-
-		// 当たり判定
-		obj->Intersects(sphere, &retBumpList);
+		SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
 	}
 
-	for (auto& ret : retBumpList)
+	if (_isNeedBump)
 	{
-		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
-		bool isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
-		float overlapThreshold = isKnockingBack ? m_KnockBackOverlapThreshold : 0.01f;
+		std::list<KdCollider::CollisionResult> _retBumpList;
 
-		// めり込んでいない場合、敵同士の当たり判定をしない
-		// 多少のめり込みは許容
-		if (ret.m_overlapDistance < overlapThreshold) continue;
-
-		// 静止中の敵は押し返しをしない
-		if (!m_isMove && !isKnockingBack) continue;
-
-		HitBump(ret);
-	}
-
-	sphere.m_type = KdCollider::TypeBumpObject;
-	std::list<KdCollider::CollisionResult>retBumpObjList;
-
-	if ((m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
-	{
-		for (auto& mapObj : MapEditor::Instance().GetBumpMapObject())
+		for (auto& wpObj : m_nearByBumpCache)
 		{
-			mapObj->Intersects(sphere, &retBumpObjList);
+			std::shared_ptr<KdGameObject> obj = wpObj.lock();
+			if (!obj) continue;
+			if (obj.get() == this) continue;
+
+			obj->Intersects(sphere, &_retBumpList);
+		}
+
+		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
+		const float _overlapThreshold = _isKnockingBack ? m_KnockBackOverlapThreshold : 0.01f;
+
+		for (auto& ret : _retBumpList)
+		{
+			if (ret.m_overlapDistance < _overlapThreshold) continue;
+
+			HitBump(ret);
 		}
 	}
 
-	for (auto&& ret : retBumpObjList)
+	if (_isNeedBump && (m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
 	{
-		if (ret.m_overlapDistance < 0.01f) continue;
+		sphere.m_type = KdCollider::TypeBumpObject;
+		std::list<KdCollider::CollisionResult> _retBumpObjList;
 
-		float resolveRaito = 0.5f;
+		for (auto& mapObj : MapEditor::Instance().GetBumpMapObject())
+		{
+			mapObj->Intersects(sphere, &_retBumpObjList);
+		}
 
-		m_pos += ret.m_hitNDir * ret.m_overlapDistance * resolveRaito;
+		for (auto&& ret : _retBumpObjList)
+		{
+			if (ret.m_overlapDistance < 0.01f) continue;
+
+			constexpr float _resolveRatio = 0.5f;
+
+			m_pos += ret.m_hitNDir * ret.m_overlapDistance * _resolveRatio;
+		}
 	}
 }
 
@@ -347,6 +341,13 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		else
 		{
 			Die();
+
+			// 攻撃中に倒された場合は、攻撃を打ち切って通常の吹き飛びへ
+			if (m_isAttack)
+			{
+				CancelAttack();
+				m_isAttack = false;
+			}
 		}
 	}
 
@@ -413,37 +414,8 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	}
 
 	// ====================================================
-	// ヒットエフェクト
+	// ヒットエフェクトは、技のデータ(ComboData.json の Fx)に従って Attack 側で出す
 	// ====================================================
-
-	// 火花はスケルトンの有無に関係なく出す(returnより前に置く)
-	{
-		// 胸の高さで、体の表面より少し手前に出す
-		Math::Vector3 sparkPos = m_pos + Math::Vector3(0.0f, 0.1f, 0.0f);
-
-		// 向き＝プレイヤー側へ、少し上向き
-		SpriteEffectManager::Instance().Play("Spark", sparkPos, _hitDir);
-	}
-
-
-	if (!m_spModel) return;
-
-	// 背骨のノードを取得する
-	const KdModelWork::Node* pSpine = m_spModel->FindWorkNode(m_spineName);
-
-	if (!pSpine) return;
-
-	// 背骨のワールド座標を計算する
-	Math::Matrix mSpineWorld = pSpine->m_worldTransform * m_mWorld;
-
-	// エフェクトの生成
-	m_wpHitEffect = KdEffekseerManager::GetInstance().Play
-	(
-		"Hit/Enemy/HitEffect.efkefc",
-		mSpineWorld.Translation(),
-		0.1f
-	);
-
 	m_isHitAttack = true;
 }
 
@@ -451,7 +423,8 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 {
 	UpdateMeshLod(_distSqFromPlayer);
 
-	static const nlohmann::json frame = m_json["ProcessFrame"];
+	static const int _midFrame = m_json["ProcessFrame"]["Mid"];
+	static const int _farFrame = m_json["ProcessFrame"]["Far"];
 	m_frameCount = _frameCount;
 
 	if (_distSqFromPlayer < m_MidDistSq)
@@ -462,12 +435,12 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 	else if (_distSqFromPlayer < m_FarDistSq)
 	{
 		m_lodTier = LodTier::Mid;
-		m_isDoFullUpdateThisFrame = (_frameCount % frame["Mid"]) == 0;
+		m_isDoFullUpdateThisFrame = (_frameCount % _midFrame) == 0;
 	}
 	else
 	{
 		m_lodTier = LodTier::Far;
-		m_isDoFullUpdateThisFrame = (_frameCount % frame["Far"]) == 0;
+		m_isDoFullUpdateThisFrame = (_frameCount % _farFrame) == 0;
 	}
 }
 
@@ -498,11 +471,11 @@ void EnemyBase::HitBump(KdCollider::CollisionResult& _ret)
 	_ret.m_hitDir.Normalize();
 
 	// 補正係数をかけて一気に解決しない
-	const float resolveRaito = 0.2f;
+	constexpr float _resolveRatio = 0.2f;
 
 	// めり込んだ分だけ、押し返す
 	// 座標 += 当たった方向 * ( めり込み距離 * 補正係数 )
-	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * resolveRaito);
+	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * _resolveRatio);
 }
 
 void EnemyBase::StartForcedKnockDown()
@@ -701,8 +674,8 @@ void EnemyBase::FlurryHitPos()
 	m_pos +=
 	{
 		KdRandom::GetFloat(-0.1f, 0.1f),
-		KdRandom::GetFloat(-0.1f, 0.1f),
-		KdRandom::GetFloat(-0.1f, 0.1f),
+			KdRandom::GetFloat(-0.1f, 0.1f),
+			KdRandom::GetFloat(-0.1f, 0.1f),
 	};
 }
 

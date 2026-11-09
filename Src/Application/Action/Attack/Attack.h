@@ -49,6 +49,37 @@ public:
 		float heightMax = 2.0f;
 	};
 
+	// 技ごとのエフェクト1つ分(ComboData.json の "Fx" の1要素)
+	struct FxParam
+	{
+		enum class Kind { Sprite, Effekseer, Decal };
+		// Frame … 技の開始からのフレームで出す / Hit … 当たった瞬間に出す
+		enum class Trigger { Frame, Hit };
+		// Player … プレイヤーの足元 / Tip … 刀の先 / Root … 刀の根本(向きは根本→先端) / Enemy … 当たった敵(Frameでは足元になる)
+		enum class Anchor { Player, Tip, Root, Enemy };
+
+		Kind			kind = Kind::Sprite;
+		std::string		name = "";		// Sprite … SpriteEffectData.json の名前 / Effekseer … efkefcのパス / Decal … テクスチャ名
+		Trigger			trigger = Trigger::Hit;
+		float			frame = 0.0f;	// Frame のとき(実時間に変換済み)
+		std::vector<int> hits;			// Hit のとき、何発目で出すか(1始まり。-1は最後の1発。空なら毎回)
+		Anchor			anchor = Anchor::Enemy;
+		Math::Vector3	offset = Math::Vector3::Zero;	// 基準からのずらし(プレイヤーの 右・上・前)
+		float			scale = 1.0f;	// Effekseer と Decal の大きさ(Spriteはプリセット側で決まる)
+		float yaw = 0.0f;
+		enum class RotationMode { Preset, Fixed, Range };
+
+		RotationMode rotationMode = RotationMode::Preset;	// Preset … 指定なし(プリセットの値)
+		float rotation = 0.0f;			// Fixed … 角度 / Range … 最小
+		float rotationMax = 0.0f;		// Range … 最大
+		std::vector<std::string> names;	// 空でなければ、出すたびにランダムで1つ選ぶ(nameより優先)
+
+		// Effekseer を刀に追従させる(Anchor が Tip / Root のとき。向きは常に根本→先端)
+		bool  isFollow = false;
+		float stopFrame = -1.0f;	// Follow のとき、この経過フレーム(実時間に変換済み)で止める。負なら攻撃が終わるまで
+		Math::Vector3 axis = Math::Vector3::Up;	// Follow のとき、刃に沿わせたいエフェクト側の軸(ローカル)
+	};
+
 	enum AttackState
 	{
 		none,
@@ -66,7 +97,7 @@ public:
 	AttackType GetType()const { return m_type; }
 
 	Attack() {}
-	~Attack() {}
+	~Attack() { StopFollowFx(); }
 
 	void Init();
 	void Update();
@@ -157,6 +188,24 @@ public:
 
 	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
 
+	// 技ごとのエフェクトを設定する(Frame指定と Hit指定に振り分ける)
+	void SetFx(const std::vector<FxParam>& fxList)
+	{
+		m_frameFx.clear();
+		m_hitFx.clear();
+		m_nextFrameFx = 0;
+		m_isFxSet = true;
+
+		for (const FxParam& fx : fxList)
+		{
+			(fx.trigger == FxParam::Trigger::Frame ? m_frameFx : m_hitFx).push_back(fx);
+		}
+
+		// フレームの早い順に並べる(Updateで先頭から順に出していく)
+		std::stable_sort(m_frameFx.begin(), m_frameFx.end(),
+			[](const FxParam& a, const FxParam& b) { return a.frame < b.frame; });
+	}
+
 	// ヒット演出を技のデータで指定する(呼ばなければ、従来どおり種類と最終段で決める。ボスなど)
 	void SetHitEffect(const HitEffectParam& param)
 	{
@@ -185,6 +234,8 @@ public:
 	// ボックスの中心位置のオフセットを直接指定する(指定すると、Forwardに基づく自動計算を使わない)
 	// 中心は「SetMatrixの行列の位置 + オフセット」になる。行列の平行移動が0なら、ワールド座標の中心になる
 	void SetBoxOffset(const Math::Vector3& _offset) { m_customBoxOffset = _offset; m_isCustomBoxOffset = true; }
+
+	void SetEarlyBoxSize(const Math::Vector3& size) { m_earlyBoxSize = size; m_isEarlyBox = true; }
 
 	void SetTarget(const std::shared_ptr<KdGameObject>& target)
 	{
@@ -219,6 +270,8 @@ private:
 	void OnHit(const std::shared_ptr<KdGameObject>& obj);
 	// 乱撃：プレイヤーの周りに斬撃を出す
 	void PlaySlashEffects();
+	// 技ごとのエフェクトを1つ出す(enemyPos … Enemy基準の位置 / dir … 向き)
+	void PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir);
 
 	// この攻撃インスタンスで既にヒットさせた相手を記録する
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
@@ -253,6 +306,8 @@ private:
 
 	// ボックス当たり判定のサイズ
 	Math::Vector3 m_boxSize = {};
+	Math::Vector3 m_earlyBoxSize = {};
+	bool m_isEarlyBox = false;
 
 	Math::Matrix m_mBoxWorld = Math::Matrix::Identity;
 	Math::Matrix m_mPlayerWorld = Math::Matrix::Identity;
@@ -331,4 +386,23 @@ private:
 	// 乱撃エフェクト
 	SlashEffectParam m_slashEffect;
 	int m_nextWindowEffectIndex = 0;   // 次に斬撃を出す区間のインデックス
+
+	// 技ごとのエフェクト
+	std::vector<FxParam> m_frameFx;		// フレーム指定(早い順)
+
+	// 刀に追従しているエフェクト(Follow)。毎フレーム、刀の位置と向きに合わせる
+	struct FollowFx
+	{
+		std::weak_ptr<KdEffekseerObject> wpEfk;
+		FxParam fx;
+	};
+	std::vector<FollowFx> m_followFx;
+	void UpdateFollowFx();
+	void StopFollowFx();
+	std::vector<FxParam> m_hitFx;		// ヒット時
+	int m_nextFrameFx = 0;				// 次に出すフレーム指定のエフェクト
+	int m_hitFxEnemyCount = 0;			// このフレームに、ヒット時エフェクトを出した敵の数
+	bool m_isFxSet = false;				// SetFxで技のデータが渡されたか(プレイヤーの技だけ。ボスなどは渡さない)
+	// 1フレームに、ヒット時エフェクトを出す敵の数の上限(密集時の負荷対策)
+	static constexpr int kMaxHitFxEnemies = 4;
 };
