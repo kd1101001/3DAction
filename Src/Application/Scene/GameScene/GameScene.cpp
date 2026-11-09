@@ -75,8 +75,8 @@ void GameScene::Event()
 {
 	// 向き＝プレイヤー側へ、少し上向き
 	Math::Vector3 _cherryBlossomPos = m_spTPSCamera->GetPos();
-	_cherryBlossomPos += {KdRandom::GetFloat(-20, 20), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-20, 20)};
-	Math::Vector3 _cherryBlossomDir= { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
+	_cherryBlossomPos += {KdRandom::GetFloat(-30, 30), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-30, 30)};
+	Math::Vector3 _cherryBlossomDir = { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
 	SpriteEffectManager::Instance().Play("CherryBlossom", _cherryBlossomPos, _cherryBlossomDir);
 
 	static bool startFlg = false;
@@ -260,13 +260,6 @@ void GameScene::Init()
 	// =================================================
 	KdEffekseerManager::GetInstance().SetCamera(m_spTPSCamera->GetCamera());
 
-	// =================================================
-	// 「ターゲット情報」をセットする
-	// =================================================
-	for (auto& mapObj : MapEditor::Instance().GetMapObject())
-	{
-		m_spTPSCamera->RegistHitObject(mapObj);
-	}
 }
 
 void GameScene::EnterMenu()
@@ -560,9 +553,9 @@ void GameScene::Enter()
 
 	// マップイベントの準備：前回の途中状態を元に戻して、対象を集め直す
 	m_isMapEvent = false;
-	m_isMapEventMovie    = false;
+	m_isMapEventMovie = false;
 	m_isMapEventRotating = false;
-	m_isMapEventRotated  = false;
+	m_isMapEventRotated = false;
 	m_wpMapObjects = MapEditor::Instance().FindEventMapObjects();
 	m_mapEventStep = 0;
 
@@ -581,6 +574,16 @@ void GameScene::Enter()
 	{
 		m_spTPSCamera->Init();
 		m_spTPSCamera->SetRotateByMouse(false);
+
+		// =================================================
+		// 地面などの当たり判定対象を登録し直す
+		// (コンストラクタの時点ではマップが空のため、Enterで登録する)
+		// =================================================
+		m_spTPSCamera->ClearHitObject();
+		for (auto& mapObj : MapEditor::Instance().GetMapObject())
+		{
+			m_spTPSCamera->RegistHitObject(mapObj);
+		}
 	}
 
 	if (m_spArrowManager)
