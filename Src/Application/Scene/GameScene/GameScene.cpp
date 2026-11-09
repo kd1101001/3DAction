@@ -222,6 +222,7 @@ void GameScene::Event()
 		if (m_spPlayer)
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
+			m_spGameUI->SetHitCount(m_spPlayer->GetHitCount());
 		}
 	}
 

@@ -24,6 +24,9 @@ public:
 
 	void SetPlayerHP(int hp) { m_playerHP = hp; }
 
+	// 連続ヒット数
+	void SetHitCount(int hitCount);
+
 	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
 	void SetMovieHold(bool isHold) { m_isHold = isHold; }
 

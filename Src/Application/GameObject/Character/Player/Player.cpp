@@ -93,6 +93,17 @@ void Player::Update()
 	// 攻撃処理
 	UpdateAttack();
 
+	// 連続ヒット数: 最後のヒットから一定時間たったら0に戻す
+	if (m_hitTimer > 0.0f)
+	{
+		m_hitTimer -= _dt;
+		if (m_hitTimer <= 0.0f)
+		{
+			m_hitTimer = 0.0f;
+			m_hitCount = 0;
+		}
+	}
+
 	// コンボの進行(次の技へ移るか、終わるか)
 	if (m_combo.IsActive())
 	{
@@ -751,6 +762,10 @@ void Player::HandleAttackInput(ComboInput _input)
 	const AttackData* _pAttack = m_combo.Start(_input);
 	if (!_pAttack) return;
 
+	// 新しいコンボの始まり: ヒット数は0から数え直す
+	m_hitCount = 0;
+	m_hitTimer = 0.0f;
+
 	m_moveEase.add = 0.01f;
 	m_moveEase.mul = 1.04f;
 
@@ -792,6 +807,9 @@ void Player::StartAttack(const AttackData& _data)
 
 	// 技ごとのエフェクト(フレーム指定・ヒット時)。ヒット時の指定が無い技には、既定のヒットエフェクトが出る
 	m_spAttack->SetFx(_data.fx);
+
+	// 敵に当たるたびにヒット数を増やす
+	m_spAttack->SetOnHit([this]() { AddHitCount(); });
 
 	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
 	if (_data.isCamera)
@@ -848,6 +866,12 @@ void Player::EndCombo()
 	m_attackMoves.clear();
 	m_animSpeed = kDefaultAnimSpeed;
 	PlayAnimation("Idle", true, 5);
+}
+
+void Player::AddHitCount()
+{
+	++m_hitCount;
+	m_hitTimer = kHitKeepFrame;
 }
 
 void Player::UpdateRotateDir()
@@ -1031,7 +1055,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 		}
 		return;
 	}
-	
+
 	auto _spCamera = m_wpCamera.lock();
 	if (!_spCamera) return;
 

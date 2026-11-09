@@ -188,6 +188,9 @@ public:
 
 	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
 
+	// 敵に当たるたびに呼ばれる関数を設定する(ヒット数のカウント用。1体ヒットさせるごとに1回呼ばれる)
+	void SetOnHit(const std::function<void()>& onHit) { m_onHit = onHit; }
+
 	// 技ごとのエフェクトを設定する(Frame指定と Hit指定に振り分ける)
 	void SetFx(const std::vector<FxParam>& fxList)
 	{
@@ -272,6 +275,9 @@ private:
 	void PlaySlashEffects();
 	// 技ごとのエフェクトを1つ出す(enemyPos … Enemy基準の位置 / dir … 向き)
 	void PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir);
+
+	// ヒット時に呼ぶ関数(設定されていなければ何もしない)
+	std::function<void()> m_onHit = nullptr;
 
 	// この攻撃インスタンスで既にヒットさせた相手を記録する
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)

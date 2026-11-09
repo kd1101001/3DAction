@@ -114,7 +114,7 @@ void GameUI::Update()
 
 		m_letterAlpha = std::clamp(m_letterAlpha, 0.0f, 1.0f);
 
-		m_isHold?
+		m_isHold ?
 			m_bossMovieNameAlpha += 0.1f * dt :
 			m_bossMovieNameAlpha -= 0.05f * dt;
 
@@ -201,7 +201,7 @@ void GameUI::DrawSprite()
 			{
 				float y;
 				i == 0 ?
-					y =  360 - _letterBoxTex->GetHeight() / 2.0f :
+					y = 360 - _letterBoxTex->GetHeight() / 2.0f :
 					y = -360 + _letterBoxTex->GetHeight() / 2.0f;
 
 				KdShaderManager::Instance().m_spriteShader.DrawTex(_letterBoxTex, 0, y, nullptr, &col);
@@ -216,6 +216,14 @@ void GameUI::DrawSprite()
 		{
 			KdShaderManager::Instance().m_spriteShader.DrawTex(_bossNameTex, 350, 0, nullptr, &col);
 		}
+	}
+}
+
+void GameUI::SetHitCount(int hitCount)
+{
+	if (m_spGameFont)
+	{
+		m_spGameFont->SetHitCount(hitCount);
 	}
 }
 

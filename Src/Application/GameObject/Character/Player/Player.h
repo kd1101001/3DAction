@@ -92,6 +92,9 @@ public:
 
 	bool IsEnemyFade() const { return m_isCameraFix && m_isEnemyFade; }
 
+	// 連続ヒット数(一定時間当てないと0に戻る)
+	int GetHitCount() const { return m_hitCount; }
+
 private:
 
 	void AttackControl();
@@ -268,4 +271,10 @@ private:
 	float m_orbitStartHeight = 0.0f;
 
 	bool m_isEnemyFade = true;	// 固定中、カメラ前の敵を透けさせるか
+
+	// 連続ヒット数
+	void AddHitCount();
+	int   m_hitCount = 0;
+	float m_hitTimer = 0.0f;	// 残りフレーム。0になるとヒット数を0に戻す
+	static constexpr float kHitKeepFrame = 150.0f;	// 最後のヒットから、ヒット数を保つフレーム数(60fpsで2.5秒)
 };
