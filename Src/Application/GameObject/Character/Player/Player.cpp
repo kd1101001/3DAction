@@ -1103,6 +1103,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 	_spCamera->SetMovieWorld(_from.pos, _from.lookAt, m_cameraDegAng);
 
 	m_isCameraFix = true;
+	m_isEnemyFade = _data.isEnemyFade;
 	m_isCameraOrbit = false;
 	if (_data.isOrbit) StartCameraOrbit(_data, _to.pos);   // 切り替え先から周回を始める
 }

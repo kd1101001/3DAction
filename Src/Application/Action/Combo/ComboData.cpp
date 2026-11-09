@@ -210,6 +210,7 @@ namespace
 			out.camera.lookHeight = _c.value("LookHeight", out.camera.lookHeight);
 			out.camera.goTime = _c.value("GoTime", out.camera.goTime);
 			out.camera.backTime = _c.value("BackTime", out.camera.backTime);
+			out.camera.isEnemyFade = _c.value("EnemyFade", true);
 
 			if (_c.contains("Orbit"))
 			{

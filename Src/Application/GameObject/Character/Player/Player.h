@@ -90,6 +90,8 @@ public:
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
 
+	bool IsEnemyFade() const { return m_isCameraFix && m_isEnemyFade; }
+
 private:
 
 	void AttackControl();
@@ -264,4 +266,6 @@ private:
 	float m_orbitStartAngle = 0.0f;
 	float m_orbitStartRadius = 0.0f;
 	float m_orbitStartHeight = 0.0f;
+
+	bool m_isEnemyFade = true;	// 固定中、カメラ前の敵を透けさせるか
 };

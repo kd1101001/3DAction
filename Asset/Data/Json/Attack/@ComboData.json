@@ -1605,6 +1605,7 @@
 				}
 			],
 			"Camera": {
+				"EnemyFade": false,
 				"Space": "Player",
 				"Pos": {
 					"X": 0,
