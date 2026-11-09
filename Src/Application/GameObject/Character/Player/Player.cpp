@@ -868,6 +868,18 @@ void Player::EndCombo()
 	PlayAnimation("Idle", true, 5);
 }
 
+bool Player::CanAttackInput(ComboInput input) const
+{
+	if (m_isAttackLock || m_isDefeated || m_isTitle || !m_spComboData) return false;
+
+	// コンボ中は今のノード、そうでなければ最初のノードから、次につながるか
+	const ComboNode* _pNode = m_combo.IsActive()
+		? m_combo.GetCurrentNode()
+		: m_spComboData->GetNode(ComboData::kStartNode);
+
+	return _pNode && _pNode->next[(int)input] >= 0;
+}
+
 void Player::AddHitCount()
 {
 	++m_hitCount;

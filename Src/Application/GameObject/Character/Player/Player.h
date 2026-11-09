@@ -95,6 +95,12 @@ public:
 	// 連続ヒット数(一定時間当てないと0に戻る)
 	int GetHitCount() const { return m_hitCount; }
 
+	// 攻撃ボタンの案内用
+	//   今そのボタンを押すと、次の技へつながるか(コンボ中は今のノード、それ以外はStartノードから)
+	bool CanAttackInput(ComboInput input) const;
+	//   今そのボタンを押しているか
+	bool IsAttackKeyDown(ComboInput input) const { return m_isPrevAttackKey[(int)input]; }
+
 private:
 
 	void AttackControl();

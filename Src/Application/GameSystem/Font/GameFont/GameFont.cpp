@@ -17,6 +17,25 @@ void GameFont::Init()
 
 	m_hitCount = 0;
 	m_hitSize = kHitSizeBase;
+
+	// 攻撃ボタンの画像
+	// アイコン(斬撃の絵)は弱・強・必殺の3枚、入力表示(マウス・Fキー)は押せる/押せないの2枚ずつ
+	static const char* kIconName[kButtonNum] = { "AttackWeakTex", "AttackStrongTex", "AttackSpecialTex" };
+	static const char* kBadgeName[kButtonNum][2] =
+	{
+		{ "AttackKeyLeftClickReadyTex", "AttackKeyLeftClickTex" },
+		{ "AttackKeyRightClickReadyTex", "AttackKeyRightClickTex" },
+		{ "AttackKeyFReadyTex",          "AttackKeyFTex" },
+	};
+	for (int n = 0; n < kButtonNum; ++n)
+	{
+		m_spButtonIconTex[n] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kIconName[n]));
+		for (int s = 0; s < 2; ++s)
+		{
+			m_spButtonBadgeTex[n][s] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kBadgeName[n][s]));
+		}
+		m_buttonSize[n] = kButtonSizeBase;
+	}
 }
 
 void GameFont::SetHitCount(int hitCount)
@@ -30,6 +49,20 @@ void GameFont::SetHitCount(int hitCount)
 	m_hitCount = hitCount;
 }
 
+void GameFont::SetAttackGuide(int index, bool canInput, bool isDown)
+{
+	if (index < 0 || index >= kButtonNum) return;
+
+	// 押した瞬間だけ、文字を大きくする
+	if (isDown && !m_isButtonDown[index])
+	{
+		m_buttonSize[index] = kButtonSizePop;
+	}
+
+	m_isButtonDown[index] = isDown;
+	m_isButtonEnable[index] = canInput;
+}
+
 void GameFont::Update()
 {
 	const float _dt = Application::Instance().GetDeltaTime() * 60;
@@ -40,6 +73,12 @@ void GameFont::Update()
 		m_isAct = false;
 		m_koMoveY = 2.0f;
 		m_sizeAdd = kSizeAdd;
+	}
+
+	// 攻撃ボタンの文字を、通常の大きさへ戻す
+	for (int n = 0; n < kButtonNum; ++n)
+	{
+		m_buttonSize[n] = std::max(kButtonSizeBase, m_buttonSize[n] - kButtonSizeDecay * _dt);
 	}
 
 	// ヒット数の数字を、通常の大きさへ戻す
@@ -97,7 +136,7 @@ void GameFont::DrawSprite()
 	// ==========================================
 	if (m_hitCount > 0)
 	{
-		_pos = { 550 , -300 };
+		_pos = { kHitPosX, kHitPosY };
 		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &kWhiteColor, 1.0f, "HIT");
 		_digit = 0;
 		int _hitCount = m_hitCount;
@@ -110,6 +149,54 @@ void GameFont::DrawSprite()
 		}
 		_pos.x -= 55 + (18 * _digit);
 		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &kWhiteColor, m_hitSize, "%d", m_hitCount);
+	}
+
+	// ==========================================
+	// 
+	// 攻撃ボタンの案内(弱・強・必殺)
+	// 次につながるボタンは明るく、つながらないボタンは暗く出す
+	// 
+	// ==========================================
+	static const char* kKeyName[kButtonNum] = { "L-CLICK", "R-CLICK", "F" };
+	static const char* kActionName[kButtonNum] = { "WEAK", "STRONG", "SPECIAL" };
+
+	for (int n = 0; n < kButtonNum; ++n)
+	{
+		// 画像があれば画像で出す
+		// アイコンは押せないとき暗くし、入力表示は押せる/押せないで画像を切り替える
+		const std::shared_ptr<KdTexture>& _spIcon = m_spButtonIconTex[n];
+		if (_spIcon)
+		{
+			const float _scale = kButtonScale * m_buttonSize[n];
+			const Math::Color _iconColor = m_isButtonEnable[n]
+				? kWhiteColor : Math::Color(kIconDimRate, kIconDimRate, kIconDimRate, 1.0f);
+
+			KdShaderManager::Instance().m_spriteShader.DrawTex(
+				_spIcon, kButtonPosX[n], kButtonPosY,
+				_spIcon->GetWidth() * _scale, _spIcon->GetHeight() * _scale,
+				nullptr, &_iconColor, Math::Vector2(0.5f, 0.5f));
+
+			// 入力表示(アイコンの右下に重ねる)
+			const std::shared_ptr<KdTexture>& _spBadge = m_spButtonBadgeTex[n][m_isButtonEnable[n] ? 0 : 1];
+			if (_spBadge)
+			{
+				KdShaderManager::Instance().m_spriteShader.DrawTex(
+					_spBadge,
+					kButtonPosX[n] + kBadgeOffsetX * _scale, kButtonPosY + kBadgeOffsetY * _scale,
+					_spBadge->GetWidth() * _scale, _spBadge->GetHeight() * _scale,
+					nullptr, nullptr, Math::Vector2(0.5f, 0.5f));
+			}
+			continue;
+		}
+
+		// 画像が無いときは文字で出す
+		const Math::Color _color = m_isButtonEnable[n] ? kWhiteColor : Math::Color(1.0f, 1.0f, 1.0f, 0.3f);
+
+		_pos = { kButtonPosX[n], kButtonPosY + 14.0f };
+		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &_color, 0.4f, "%s", kKeyName[n]);
+
+		_pos = { kButtonPosX[n], kButtonPosY - 14.0f };
+		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &_color, 0.8f * m_buttonSize[n], "%s", kActionName[n]);
 	}
 
 }

@@ -227,6 +227,14 @@ void GameUI::SetHitCount(int hitCount)
 	}
 }
 
+void GameUI::SetAttackGuide(int index, bool canInput, bool isDown)
+{
+	if (m_spGameFont)
+	{
+		m_spGameFont->SetAttackGuide(index, canInput, isDown);
+	}
+}
+
 void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 {
 	if (!enemyManager) return;

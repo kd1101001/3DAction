@@ -223,6 +223,10 @@ void GameScene::Event()
 		{
 			m_spGameUI->SetPlayerHP(m_spPlayer->GetHP());
 			m_spGameUI->SetHitCount(m_spPlayer->GetHitCount());
+			for (int n = 0; n < (int)ComboInput::Count; ++n)
+			{
+				m_spGameUI->SetAttackGuide(n, m_spPlayer->CanAttackInput((ComboInput)n), m_spPlayer->IsAttackKeyDown((ComboInput)n));
+			}
 		}
 	}
 

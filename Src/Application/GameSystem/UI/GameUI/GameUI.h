@@ -27,6 +27,9 @@ public:
 	// 連続ヒット数
 	void SetHitCount(int hitCount);
 
+	// 攻撃ボタンの案内(index: 0=弱 1=強 2=必殺)
+	void SetAttackGuide(int index, bool canInput, bool isDown);
+
 	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
 	void SetMovieHold(bool isHold) { m_isHold = isHold; }
 
