@@ -67,8 +67,12 @@ public:
 		Math::Vector3	offset = Math::Vector3::Zero;	// 基準からのずらし(プレイヤーの 右・上・前)
 		float			scale = 1.0f;	// Effekseer と Decal の大きさ(Spriteはプリセット側で決まる)
 		float yaw = 0.0f;
-		bool  isRotation = false;   // Rotationが指定されたか(Sprite用)
-		float rotation = 0.0f;      // Spriteの画像の回転(度)。指定時はプリセットより優先
+		enum class RotationMode { Preset, Fixed, Range };
+
+		RotationMode rotationMode = RotationMode::Preset;	// Preset … 指定なし(プリセットの値)
+		float rotation = 0.0f;			// Fixed … 角度 / Range … 最小
+		float rotationMax = 0.0f;		// Range … 最大
+		std::vector<std::string> names;	// 空でなければ、出すたびにランダムで1つ選ぶ(nameより優先)
 
 		// Effekseer を刀に追従させる(Anchor が Tip / Root のとき。向きは常に根本→先端)
 		bool  isFollow = false;

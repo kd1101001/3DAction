@@ -269,9 +269,19 @@ namespace
 				Attack::FxParam _fx;
 
 				_fx.name = fxJson.value("Name", std::string(""));
-				if (_fx.name.empty())
+
+				// Names … 複数書くと、出すたびにランダムで1つ選ぶ
+				if (fxJson.contains("Names") && fxJson["Names"].is_array())
 				{
-					LogError(id + " の Fx に Name がありません");
+					for (const auto& nameJson : fxJson["Names"])
+					{
+						_fx.names.push_back(nameJson.get<std::string>());
+					}
+				}
+
+				if (_fx.name.empty() && _fx.names.empty())
+				{
+					LogError(id + " の Fx に Name(または Names)がありません");
 					continue;
 				}
 
@@ -342,8 +352,19 @@ namespace
 
 				if (fxJson.contains("Rotation"))
 				{
-					_fx.isRotation = true;
-					_fx.rotation = fxJson["Rotation"].get<float>();
+					const nlohmann::json& _r = fxJson["Rotation"];
+
+					if (_r.is_array() && _r.size() >= 2)
+					{
+						_fx.rotationMode = Attack::FxParam::RotationMode::Range;
+						_fx.rotation = _r[0].get<float>();
+						_fx.rotationMax = _r[1].get<float>();
+					}
+					else if (_r.is_number())
+					{
+						_fx.rotationMode = Attack::FxParam::RotationMode::Fixed;
+						_fx.rotation = _r.get<float>();
+					}
 				}
 
 				for (float f = _startFrame; f <= _untilFrame + 0.001f; f += _everyFrame)

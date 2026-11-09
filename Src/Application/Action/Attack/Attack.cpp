@@ -624,10 +624,29 @@ void Attack::PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math
 	switch (fx.kind)
 	{
 	case FxParam::Kind::Sprite:
-		SpriteEffectManager::Instance().Play(fx.name, _pos, _dir,
-			fx.isRotation ? std::optional<float>(fx.rotation) : std::nullopt);
-		break;
+	{
+		// 名前: namesがあれば出すたびにランダムで1つ
+		const std::string& _name = fx.names.empty()
+			? fx.name
+			: fx.names[KdRandom::GetInt(0, (int)fx.names.size() - 1)];
 
+		// 角度
+		std::optional<float> _rotationDeg = std::nullopt;
+		switch (fx.rotationMode)
+		{
+		case FxParam::RotationMode::Fixed:
+			_rotationDeg = fx.rotation;
+			break;
+		case FxParam::RotationMode::Range:
+			_rotationDeg = KdRandom::GetFloat(std::min(fx.rotation, fx.rotationMax), std::max(fx.rotation, fx.rotationMax));
+			break;
+		default:
+			break;
+		}
+
+		SpriteEffectManager::Instance().Play(_name, _pos, dir, _rotationDeg);
+		break;
+	}
 	case FxParam::Kind::Effekseer:
 	{
 		std::weak_ptr<KdEffekseerObject> _wpEfk = KdEffekseerManager::GetInstance().Play(fx.name, _pos, fx.scale);

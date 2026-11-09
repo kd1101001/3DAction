@@ -76,7 +76,12 @@
 					"Frame": 14,
 					"Anchor": "Player",
 					"Offset": [ 0.8, 1.0, 1.7 ],
-					"Rotation": -60
+					"Rotation": -30
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -149,6 +154,11 @@
 					"Anchor": "Player",
 					"Offset": [ 0.9, 1.1, 1.6 ],
 					"Rotation": 30
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -245,6 +255,11 @@
 					"Anchor": "Player",
 					"Offset": [ -0.7, 1.0, 1.7 ],
 					"Rotation": 45
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -291,7 +306,7 @@
 			},
 			"Trail": {
 				"Tip": [ 1, 1, 1, 1 ],
-				"Base": [ 0.35, 0.7, 1.0, 0.6 ]
+				"Base": [ 0.25, 0.6, 1.0, 0.6 ]
 			},
 			"Fx": [
 				{
@@ -349,6 +364,11 @@
 					"Anchor": "Player",
 					"Offset": [ 1.0, 1.0, 2.2 ],
 					"Rotation": 45
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -396,7 +416,27 @@
 			"Trail": {
 				"Tip": [ 1, 1, 1, 1 ],
 				"Base": [ 0.25, 0.6, 1.0, 0.35 ]
-			}
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"LightCombo13": {
 			"Anim": "LightAttackCombo13",
@@ -479,8 +519,28 @@
 			},
 			"Trail": {
 				"Tip": [ 1, 1, 1, 1 ],
-				"Base": [ 0.35, 0.7, 1.0, 0.6 ]
-			}
+				"Base": [ 0.25, 0.6, 1.0, 0.6 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo01": {
 			"Anim": "HeavyAttackCombo01",
@@ -524,9 +584,29 @@
 				"Num": 3
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.65, 0.2, 0.4 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo02": {
 			"Anim": "HeavyAttackCombo02",
@@ -570,9 +650,29 @@
 				"Num": 1
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.65, 0.2, 0.4 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo03": {
 			"Anim": "HeavyAttackCombo03",
@@ -616,8 +716,8 @@
 				"Num": 1
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.55, 0.1, 0.65 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
 			},
 			"Fx": [
 				{
@@ -687,6 +787,11 @@
 					"Frame": 55,
 					"Anchor": "Player",
 					"Offset": [ -1.6, 0.6, -1.2 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -733,7 +838,7 @@
 			},
 			"Trail": {
 				"Tip": [ 1, 1, 1, 1 ],
-				"Base": [ 0.4, 1.0, 0.8, 0.45 ]
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
 			},
 			"Fx": [
 				{
@@ -757,6 +862,11 @@
 					"Name": "HitFlash",
 					"On": "Hit",
 					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -802,9 +912,29 @@
 				"Num": 2
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.65, 0.2, 0.4 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"HeavyCombo13": {
 			"Anim": "HeavyAttackCombo13",
@@ -834,8 +964,8 @@
 				"Num": 0
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.65, 0.2, 0.4 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.4 ]
 			}
 		},
 		"HeavyCombo14": {
@@ -880,8 +1010,8 @@
 				"Num": 3
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.8, 1 ],
-				"Base": [ 1.0, 0.55, 0.1, 0.65 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
 			},
 			"Fx": [
 				{
@@ -895,6 +1025,11 @@
 					"Name": "HitFlash",
 					"On": "Hit",
 					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -940,9 +1075,29 @@
 				"Num": 1
 			},
 			"Trail": {
-				"Tip": [ 1, 1, 0.75, 1 ],
-				"Base": [ 0.45, 0.5, 1.0, 0.45 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SkillCombo02": {
 			"Anim": "SkillAttackCombo02",
@@ -986,9 +1141,29 @@
 				"Num": 2
 			},
 			"Trail": {
-				"Tip": [ 1, 1, 0.75, 1 ],
-				"Base": [ 0.45, 0.5, 1.0, 0.45 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SkillCombo03": {
 			"Anim": "SkillAttackCombo03",
@@ -1024,8 +1199,8 @@
 				"Num": 0
 			},
 			"Trail": {
-				"Tip": [ 1, 1, 0.75, 1 ],
-				"Base": [ 0.45, 0.5, 1.0, 0.45 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
 			}
 		},
 		"SkillCombo04": {
@@ -1070,9 +1245,29 @@
 				"Num": 1
 			},
 			"Trail": {
-				"Tip": [ 1, 1, 0.85, 1 ],
-				"Base": [ 0.5, 0.45, 1.0, 0.65 ]
-			}
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.65 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		},
 		"SpecialApproach": {
 			"Anim": "Idle",
@@ -1321,6 +1516,11 @@
 					"Frame": 106,
 					"Anchor": "Player",
 					"Offset": [ 0, 0, 3.0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -1422,8 +1622,8 @@
 				"Num": 5
 			},
 			"Trail": {
-				"Tip": [ 1, 1, 1, 1 ],
-				"Base": [ 0.4, 1.0, 0.8, 0.45 ]
+				"Tip": [ 1, 0.95, 0.6, 1 ],
+				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
 			},
 			"Fx": [
 				{
@@ -1507,6 +1707,11 @@
 					"Until": 67,
 					"Every": 5,
 					"Anchor": "Player"
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -1547,8 +1752,8 @@
 				"Num": 1
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.6, 1 ],
-				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.7 ]
 			},
 			"Fx": [
 				{
@@ -1562,6 +1767,11 @@
 					"Name": "HitFlash",
 					"On": "Hit",
 					"Offset": [ 0, 1.0, 0 ]
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
 				}
 			]
 		},
@@ -1635,8 +1845,28 @@
 			},
 			"Trail": {
 				"Tip": [ 1, 1, 1, 1 ],
-				"Base": [ 0.4, 1.0, 0.8, 0.45 ]
-			}
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
+			},
+			"Fx": [
+				{
+					"Kind": "Sprite",
+					"Name": "Spark",
+					"On": "Hit",
+					"Offset": [ 0, 0.1, 0 ]
+				},
+				{
+					"Kind": "Effekseer",
+					"Name": "Hit/Enemy/HitEffect.efkefc",
+					"On": "Hit",
+					"Offset": [ 0, 1.0, 0 ],
+					"Scale": 0.1
+				},
+				{
+					"Kind": "Sprite",
+					"Names": [ "HitSlashHorizontal", "HitSlashVertical" ],
+					"On": "Hit"
+				}
+			]
 		}
 	},
 	"Nodes": {

@@ -393,7 +393,7 @@ void Player::DrawDebug()
 {
 	if (!m_spAttack) return;
 
-	m_spAttack->DrawDebug();
+	//m_spAttack->DrawDebug();
 }
 
 void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
