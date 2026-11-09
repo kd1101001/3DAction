@@ -235,6 +235,14 @@ void GameUI::SetAttackGuide(int index, bool canInput, bool isDown)
 	}
 }
 
+void GameUI::SetAttackCoolRate(int index, float rate)
+{
+	if (m_spGameFont)
+	{
+		m_spGameFont->SetAttackCoolRate(index, rate);
+	}
+}
+
 void GameUI::SetEnemyManager(const std::shared_ptr<EnemyManager>& enemyManager)
 {
 	if (!enemyManager) return;

@@ -104,6 +104,12 @@ void Player::Update()
 		}
 	}
 
+	// 必殺技のクールタイム
+	if (m_specialCoolTime > 0.0f)
+	{
+		m_specialCoolTime = std::max(0.0f, m_specialCoolTime - _dt);
+	}
+
 	// コンボの進行(次の技へ移るか、終わるか)
 	if (m_combo.IsActive())
 	{
@@ -748,10 +754,14 @@ void Player::UpdateAttack()
 
 void Player::HandleAttackInput(ComboInput _input)
 {
+	// 必殺技はクールタイム中は出せない
+	if (_input == ComboInput::Special && m_specialCoolTime > 0.0f) return;
+
 	// ---- コンボ中：先行入力として覚える ----
 	if (m_combo.IsActive())
 	{
 		m_combo.PushInput(_input);
+		if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 		return;
 	}
 
@@ -761,6 +771,9 @@ void Player::HandleAttackInput(ComboInput _input)
 
 	const AttackData* _pAttack = m_combo.Start(_input);
 	if (!_pAttack) return;
+
+	// 必殺技を始めたら、クールタイムを始める
+	if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 
 	// 新しいコンボの始まり: ヒット数は0から数え直す
 	m_hitCount = 0;
@@ -871,6 +884,8 @@ void Player::EndCombo()
 bool Player::CanAttackInput(ComboInput input) const
 {
 	if (m_isAttackLock || m_isDefeated || m_isTitle || !m_spComboData) return false;
+
+	if (input == ComboInput::Special && m_specialCoolTime > 0.0f) return false;
 
 	// コンボ中は今のノード、そうでなければ最初のノードから、次につながるか
 	const ComboNode* _pNode = m_combo.IsActive()

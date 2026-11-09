@@ -20,6 +20,9 @@ public:
 	//   isDown   … 今そのボタンを押しているか(押した瞬間に、少し大きくする)
 	void SetAttackGuide(int index, bool canInput, bool isDown);
 
+	// クールタイムの残り(index: 0=弱 1=強 2=必殺)。1=使った直後 0=使える。暗い部分が上から減っていく
+	void SetAttackCoolRate(int index, float rate);
+
 private:
 
 	Math::Vector2 m_koPos = {};
@@ -44,6 +47,7 @@ private:
 	static constexpr int kButtonNum = 3;
 	bool  m_isButtonEnable[kButtonNum] = {};
 	bool  m_isButtonDown[kButtonNum] = {};
+	float m_buttonCoolRate[kButtonNum] = {};	// クールタイムの残りの割合(0〜1)
 	float m_buttonSize[kButtonNum] = { 1.0f, 1.0f, 1.0f };
 	static constexpr float kButtonSizeBase = 1.0f;	// 通常の大きさ(倍率)
 	static constexpr float kButtonSizePop = 1.2f;	// 押した瞬間の大きさ(倍率)
@@ -64,6 +68,8 @@ private:
 
 	// アイコン画像(斬撃の絵)。読み込めなかったときは文字で出す
 	std::shared_ptr<KdTexture> m_spButtonIconTex[kButtonNum] = {};
+	// クールタイム中にかぶせる黒い画像(アイコンと同じ大きさ)。無いボタンは nullptr
+	std::shared_ptr<KdTexture> m_spButtonCoolTex[kButtonNum] = {};
 	// 入力表示の画像(0=押せる 1=押せない)
 	std::shared_ptr<KdTexture> m_spButtonBadgeTex[kButtonNum][2] = {};
 

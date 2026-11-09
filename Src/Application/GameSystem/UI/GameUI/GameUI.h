@@ -30,6 +30,9 @@ public:
 	// 攻撃ボタンの案内(index: 0=弱 1=強 2=必殺)
 	void SetAttackGuide(int index, bool canInput, bool isDown);
 
+	// 攻撃ボタンのクールタイムの残り(1=使った直後 0=使える)
+	void SetAttackCoolRate(int index, float rate);
+
 	void SetBossMovie(bool isMovie, bool isGo) { m_isBossMovie = isMovie;m_isGo = isGo; }
 	void SetMovieHold(bool isHold) { m_isHold = isHold; }
 

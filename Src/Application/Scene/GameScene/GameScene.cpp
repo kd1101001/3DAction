@@ -227,6 +227,7 @@ void GameScene::Event()
 			{
 				m_spGameUI->SetAttackGuide(n, m_spPlayer->CanAttackInput((ComboInput)n), m_spPlayer->IsAttackKeyDown((ComboInput)n));
 			}
+			m_spGameUI->SetAttackCoolRate(2, m_spPlayer->GetSpecialCoolRate());
 		}
 	}
 

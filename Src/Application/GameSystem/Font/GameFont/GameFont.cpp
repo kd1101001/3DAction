@@ -21,6 +21,8 @@ void GameFont::Init()
 	// 攻撃ボタンの画像
 	// アイコン(斬撃の絵)は弱・強・必殺の3枚、入力表示(マウス・Fキー)は押せる/押せないの2枚ずつ
 	static const char* kIconName[kButtonNum] = { "AttackWeakTex", "AttackStrongTex", "AttackSpecialTex" };
+	// クールタイム中にかぶせる黒い画像(クールタイムがあるボタンだけ。弱・強は無し)
+	static const char* kCoolName[kButtonNum] = { nullptr, nullptr, "AttackSpecialCoolTex" };
 	static const char* kBadgeName[kButtonNum][2] =
 	{
 		{ "AttackKeyLeftClickReadyTex", "AttackKeyLeftClickTex" },
@@ -30,6 +32,10 @@ void GameFont::Init()
 	for (int n = 0; n < kButtonNum; ++n)
 	{
 		m_spButtonIconTex[n] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kIconName[n]));
+		if (kCoolName[n])
+		{
+			m_spButtonCoolTex[n] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kCoolName[n]));
+		}
 		for (int s = 0; s < 2; ++s)
 		{
 			m_spButtonBadgeTex[n][s] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kBadgeName[n][s]));
@@ -61,6 +67,13 @@ void GameFont::SetAttackGuide(int index, bool canInput, bool isDown)
 
 	m_isButtonDown[index] = isDown;
 	m_isButtonEnable[index] = canInput;
+}
+
+void GameFont::SetAttackCoolRate(int index, float rate)
+{
+	if (index < 0 || index >= kButtonNum) return;
+
+	m_buttonCoolRate[index] = std::clamp(rate, 0.0f, 1.0f);
 }
 
 void GameFont::Update()
@@ -168,13 +181,45 @@ void GameFont::DrawSprite()
 		if (_spIcon)
 		{
 			const float _scale = kButtonScale * m_buttonSize[n];
-			const Math::Color _iconColor = m_isButtonEnable[n]
+			// クールタイム中は、黒い画像で暗く見せるので、アイコン自体は明るいまま描く
+			const bool _isCooling = m_buttonCoolRate[n] > 0.0f && m_spButtonCoolTex[n];
+			const Math::Color _iconColor = (m_isButtonEnable[n] || _isCooling)
 				? kWhiteColor : Math::Color(kIconDimRate, kIconDimRate, kIconDimRate, 1.0f);
 
 			KdShaderManager::Instance().m_spriteShader.DrawTex(
 				_spIcon, kButtonPosX[n], kButtonPosY,
 				_spIcon->GetWidth() * _scale, _spIcon->GetHeight() * _scale,
 				nullptr, &_iconColor, Math::Vector2(0.5f, 0.5f));
+
+			// クールタイム中: 黒い画像を、上から削っていく(暗い部分が上から減る)
+			// 画像は縮めず、使う範囲(srcRect)の開始位置を上から下へずらす。形は変わらない
+			// pivot の y を 0 にすると、指定した y が画像の「下端」になるので、下端はアイコンの下端に固定しておく
+			if (m_buttonCoolRate[n] > 0.0f && m_spButtonCoolTex[n])
+			{
+				const std::shared_ptr<KdTexture>& _spCool = m_spButtonCoolTex[n];
+				const long _coolW = (long)_spCool->GetWidth();
+				const long _coolH = (long)_spCool->GetHeight();
+
+				// 残っている黒い部分の高さ(画像のピクセル数)
+				const long _remainPixel = (long)std::lround(_coolH * m_buttonCoolRate[n]);
+
+				if (_remainPixel > 0)
+				{
+					// 画像の下側だけを使う(上から _coolH - _remainPixel ぶん削る)
+					Math::Rectangle _srcRect;
+					_srcRect.x = 0;
+					_srcRect.y = _coolH - _remainPixel;
+					_srcRect.width = _coolW;
+					_srcRect.height = _remainPixel;
+
+					// DrawTex の座標・サイズは int のため、四捨五入してから渡す
+					KdShaderManager::Instance().m_spriteShader.DrawTex(
+						_spCool,
+						(int)std::lround(kButtonPosX[n]), (int)std::lround(kButtonPosY - _coolH * _scale * 0.5f),
+						(int)std::lround(_coolW * _scale), (int)std::lround(_remainPixel * _scale),
+						&_srcRect, nullptr, Math::Vector2(0.5f, 0.0f));
+				}
+			}
 
 			// 入力表示(アイコンの右下に重ねる)
 			const std::shared_ptr<KdTexture>& _spBadge = m_spButtonBadgeTex[n][m_isButtonEnable[n] ? 0 : 1];
