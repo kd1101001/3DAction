@@ -480,7 +480,7 @@ void EnemyManager::BuildInstanceBatches()
 	// カメラとプレイヤーの間にいる敵を、少し透けさせる(技でカメラが固定されている間だけ)
 	// ====================================================
 	{
-		constexpr float kFadeMax = 0.6f;			// 透けさせる最大の割合(1.0で完全に消える)
+		constexpr float kFadeMax = 0.75f;			// 透けさせる最大の割合(1.0で完全に消える)
 		constexpr float kFadeTime = 0.25f;			// 透け切るまでの秒数
 		constexpr float kFadeRadius = 4.0f;			// カメラ→プレイヤーの線から、この距離以内の敵を透けさせる
 		constexpr float kFadeNearPlayer = 0.3f;		// プレイヤーの手前この距離までを対象にする(隣の敵は透けさせない)

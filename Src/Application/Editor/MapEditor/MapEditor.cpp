@@ -422,7 +422,7 @@ void MapEditor::GuiProcess()
 				spObj->SetObjectName(nameBuf);
 			}
 
-			anyActivated			|= ImGui::IsItemActivated();
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			//===========================================================
@@ -435,16 +435,16 @@ void MapEditor::GuiProcess()
 
 			bool changed = false;
 
-			changed					|= ImGui::DragFloat3(U8("座標"), t, 0.1f);
-			anyActivated			|= ImGui::IsItemActivated();
+			changed |= ImGui::DragFloat3(U8("座標"), t, 0.1f);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			changed					|= ImGui::DragFloat3(U8("回転"), r, 1.0f);
-			anyActivated			|= ImGui::IsItemActivated();
+			changed |= ImGui::DragFloat3(U8("回転"), r, 1.0f);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			changed					|= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
-			anyActivated			|= ImGui::IsItemActivated();
+			changed |= ImGui::DragFloat3(U8("スケール"), s, 0.01f);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			float moveRotY = spObj->GetMoveRotY();
@@ -452,7 +452,7 @@ void MapEditor::GuiProcess()
 			{
 				spObj->SetMoveRotY(moveRotY);
 			}
-			anyActivated			|= ImGui::IsItemActivated();
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			int eventId = spObj->GetEventId();
@@ -460,7 +460,7 @@ void MapEditor::GuiProcess()
 			{
 				spObj->SetEventId(eventId);
 			}
-			anyActivated			|= ImGui::IsItemActivated();
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			if (anyActivated)
@@ -482,46 +482,46 @@ void MapEditor::GuiProcess()
 			//===========================================================
 			ImGui::Text(U8("当たり判定タイプ"));
 
-			UINT flags		= spObj->GetHitType();
-			bool ground		= flags & KdCollider::TypeGround;
-			bool bump		= flags & KdCollider::TypeBump;
-			bool bumpObj	= flags & KdCollider::TypeBumpObject;
-			bool damage		= flags & KdCollider::TypeDamage;
+			UINT flags = spObj->GetHitType();
+			bool ground = flags & KdCollider::TypeGround;
+			bool bump = flags & KdCollider::TypeBump;
+			bool bumpObj = flags & KdCollider::TypeBumpObject;
+			bool damage = flags & KdCollider::TypeDamage;
 			bool damageLine = flags & KdCollider::TypeDamageLine;
-			bool sight		= flags & KdCollider::TypeSight;
-			bool event		= flags & KdCollider::TypeEvent;
+			bool sight = flags & KdCollider::TypeSight;
+			bool event = flags & KdCollider::TypeEvent;
 
 			bool flagChanged = false;
 
-			flagChanged				|= ImGui::Checkbox(U8("地形 　 "), &ground);
-			anyActivated			|= ImGui::IsItemActivated();
+			flagChanged |= ImGui::Checkbox(U8("地形 　 "), &ground);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 			ImGui::SameLine();
 
-			flagChanged				|= ImGui::Checkbox(U8("衝突"), &bump);
-			anyActivated			|= ImGui::IsItemActivated();
+			flagChanged |= ImGui::Checkbox(U8("衝突"), &bump);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			flagChanged				|= ImGui::Checkbox(U8("マップ衝突"), &bumpObj);
-			anyActivated			|= ImGui::IsItemActivated();
+			flagChanged |= ImGui::Checkbox(U8("マップ衝突"), &bumpObj);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
-			flagChanged				|= ImGui::Checkbox(U8("攻撃(球)"), &damage);
-			anyActivated			|= ImGui::IsItemActivated();
-			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
-			ImGui::SameLine();
-
-			flagChanged				|= ImGui::Checkbox(U8("攻撃(線)"), &damageLine);
-			anyActivated			|= ImGui::IsItemActivated();
-			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
-
-			flagChanged				|= ImGui::Checkbox(U8("視界 　 "), &sight);
-			anyActivated			|= ImGui::IsItemActivated();
+			flagChanged |= ImGui::Checkbox(U8("攻撃(球)"), &damage);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 			ImGui::SameLine();
 
-			flagChanged				|= ImGui::Checkbox(U8("イベント"), &event);
-			anyActivated			|= ImGui::IsItemActivated();
+			flagChanged |= ImGui::Checkbox(U8("攻撃(線)"), &damageLine);
+			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
+			flagChanged |= ImGui::Checkbox(U8("視界 　 "), &sight);
+			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+			ImGui::SameLine();
+
+			flagChanged |= ImGui::Checkbox(U8("イベント"), &event);
+			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			if (flagChanged)
@@ -654,10 +654,10 @@ void MapEditor::GuiProcess()
 		//===========================================================
 		// Ctrlキー押下時のスナップ値
 		//===========================================================
-		bool  isSnapEnable		= ImGui::GetIO().KeyCtrl;
-		float translateSnap[3]	= { 0.1f, 0.1f, 0.1f };
-		float rotateSnap[3]		= { 5.0f, 5.0f, 5.0f };
-		float scaleSnap[3]		= { 0.1f, 0.1f, 0.1f };
+		bool  isSnapEnable = ImGui::GetIO().KeyCtrl;
+		float translateSnap[3] = { 0.1f, 0.1f, 0.1f };
+		float rotateSnap[3] = { 5.0f, 5.0f, 5.0f };
+		float scaleSnap[3] = { 0.1f, 0.1f, 0.1f };
 
 		const float* snapPtr = nullptr;
 		if (isSnapEnable)
@@ -725,7 +725,7 @@ void MapEditor::GuiProcess()
 			}
 			pivotPos /= (float)m_selectedIndices.size();
 
-			m_gizmoPivotMatrix	  = Math::Matrix::CreateTranslation(pivotPos);
+			m_gizmoPivotMatrix = Math::Matrix::CreateTranslation(pivotPos);
 			m_gizmoDragStartPivot = m_gizmoPivotMatrix;
 
 			m_gizmoDragStartMatrices.clear();
@@ -765,7 +765,7 @@ void MapEditor::GuiProcess()
 			}
 		}
 	}
-	
+
 	// ログウィンドウ
 	m_uqLog->Draw("Log Window");
 
@@ -814,11 +814,11 @@ void MapEditor::SaveJson(const std::string& path)
 		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
 
 		nlohmann::json objJson;
-		objJson["name"]		= spObj->GetObjectName();
-		objJson["asset"]	= spObj->GetFileName();
+		objJson["name"] = spObj->GetObjectName();
+		objJson["asset"] = spObj->GetFileName();
 
-		objJson["pos"]	 = { ToJsonNumber(t[0]), ToJsonNumber(t[1]), ToJsonNumber(t[2]) };
-		objJson["rot"]	 = { ToJsonNumber(r[0]), ToJsonNumber(r[1]), ToJsonNumber(r[2]) };
+		objJson["pos"] = { ToJsonNumber(t[0]), ToJsonNumber(t[1]), ToJsonNumber(t[2]) };
+		objJson["rot"] = { ToJsonNumber(r[0]), ToJsonNumber(r[1]), ToJsonNumber(r[2]) };
 		objJson["scale"] = { ToJsonNumber(s[0]), ToJsonNumber(s[1]), ToJsonNumber(s[2]) };
 
 		objJson["collisionType"] = spObj->GetHitType();
@@ -1056,8 +1056,8 @@ void MapEditor::PickObjectUnderCursor()
 	}
 	else
 	{
-		if (ctrlHeld)	{ ToggleSelect(hitIndex); }   // Ctrl+クリック：追加/除外
-		else			{ SelectOnly(hitIndex); }     // 通常クリック：単一選択に切り替え
+		if (ctrlHeld) { ToggleSelect(hitIndex); }   // Ctrl+クリック：追加/除外
+		else { SelectOnly(hitIndex); }     // 通常クリック：単一選択に切り替え
 	}
 }
 
@@ -1130,12 +1130,12 @@ void MapEditor::CopySelectedObjects()
 		auto&& obj = m_mapObjects[idx];
 
 		ObjectState state;
-		state.fileName		= obj->GetFileName();
-		state.objectName	= obj->GetObjectName();
-		state.worldMatrix	= obj->GetMatrix();
+		state.fileName = obj->GetFileName();
+		state.objectName = obj->GetObjectName();
+		state.worldMatrix = obj->GetMatrix();
 		state.collisionType = obj->GetHitType();
-		state.moveRotY		= obj->GetMoveRotY();
-		state.eventId		= obj->GetEventId();
+		state.moveRotY = obj->GetMoveRotY();
+		state.eventId = obj->GetEventId();
 		m_clipboard.push_back(state);
 	}
 
@@ -1176,7 +1176,7 @@ void MapEditor::PasteClipboard()
 
 		SceneManager::Instance().AddObject(spObj);
 	}
-	
+
 	// 貼り付けたオブジェクトをまとめて選択状態にする(位置調整をすぐ続けられるように)
 	m_selectedIndices = newIndices;
 
@@ -1232,12 +1232,12 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 	for (auto&& obj : m_mapObjects)
 	{
 		ObjectState state;
-		state.fileName		= obj->GetFileName();
-		state.objectName	= obj->GetObjectName();
-		state.worldMatrix	= obj->GetMatrix();
+		state.fileName = obj->GetFileName();
+		state.objectName = obj->GetObjectName();
+		state.worldMatrix = obj->GetMatrix();
 		state.collisionType = obj->GetHitType();
-		state.moveRotY		= obj->GetMoveRotY();
-		state.eventId		= obj->GetEventId();
+		state.moveRotY = obj->GetMoveRotY();
+		state.eventId = obj->GetEventId();
 		snapshot.push_back(state);
 	}
 
@@ -1350,10 +1350,14 @@ void MapEditor::ScanAssetFolder()
 
 		if (ext != ".gltf") { continue; }
 
+		// LOD用のモデル(Xxx_LOD1 / Xxx_LOD2)は、配置するものではないので一覧に出さない
+		const std::string stem = entry.path().stem().string();
+		if (stem.find("_LOD") != std::string::npos) { continue; }
+
 		AssetEntry asset;
 		asset.fileName = entry.path().stem().string();
 		asset.filePath = entry.path().string();
-		asset.spModel  = KdAssets::Instance().m_modeldatas.GetData(asset.filePath);
+		asset.spModel = KdAssets::Instance().m_modeldatas.GetData(asset.filePath);
 
 		m_assetEntries.push_back(asset);
 	}
@@ -1406,8 +1410,8 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 	devContext->OMSetRenderTargets(1, &rtv, dsv);
 
 	D3D11_VIEWPORT vp = {};
-	vp.Width	= (float)size;
-	vp.Height	= (float)size;
+	vp.Width = (float)size;
+	vp.Height = (float)size;
 	vp.MinDepth = 0.0f;
 	vp.MaxDepth = 1.0f;
 	devContext->RSSetViewports(1, &vp);
@@ -1468,13 +1472,13 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 	ID3D11DepthStencilView* backDSV = KdDirect3D::Instance().WorkZBuffer()->WorkDSView();
 	devContext->OMSetRenderTargets(1, &backRTV, backDSV);
 
-	D3D11_VIEWPORT restoreVp =  {};
-	restoreVp.TopLeftX		 =  orgViewport.x;
-	restoreVp.TopLeftY		 =  orgViewport.y;
-	restoreVp.Width			 =  orgViewport.width;
-	restoreVp.Height		 =  orgViewport.height;
-	restoreVp.MinDepth		 =  orgViewport.minDepth;
-	restoreVp.MaxDepth		 =  orgViewport.maxDepth;
+	D3D11_VIEWPORT restoreVp = {};
+	restoreVp.TopLeftX = orgViewport.x;
+	restoreVp.TopLeftY = orgViewport.y;
+	restoreVp.Width = orgViewport.width;
+	restoreVp.Height = orgViewport.height;
+	restoreVp.MinDepth = orgViewport.minDepth;
+	restoreVp.MaxDepth = orgViewport.maxDepth;
 	devContext->RSSetViewports(1, &restoreVp);
 
 	KdShaderManager::Instance().WriteCBCamera(prevCamWorld, prevCameraCB.mProj);
@@ -1556,17 +1560,23 @@ void MapEditor::DrawLitMDInstanced()
 
 	FrustumCuller& culler = FrustumCuller::Instance();
 
+	// LODの切り替えに使うカメラ位置(エディタを使っている間は、いつも元のモデルで描く)
+	const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
+
 	for (auto& mapObj : m_mapObjects)
 	{
 		auto model = mapObj->GetModel();
 		if (!model) continue;
 
-		// 視錐台に全くかかっていないオブジェクトは、描画リストに入れない
+		// 視錐台に全くかかっていないオブジェクトは、描画リストに入れない(範囲は元のモデルで判定)
 		if (!culler.IsModelVisibleOBB(model, mapObj->GetMatrix())) continue;
 
-		KdModelData* pKey = model.get();
+		// 距離に合ったLODのモデルを選ぶ。同じモデル同士が、そのまま1つのまとまりになる
+		const std::shared_ptr<KdModelData> drawModel = m_isExpired ? mapObj->GetDrawModel(_camPos) : model;
 
-		uniqueModel[pKey] = model;
+		KdModelData* pKey = drawModel.get();
+
+		uniqueModel[pKey] = drawModel;
 		batchWorlds[pKey].push_back(mapObj->GetMatrix());
 
 		if (mapObj->GetFileName() == m_groundPath)
@@ -1615,9 +1625,12 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 		// 影の範囲に全くかかっていないオブジェクトは、描画リストに入れない
 		if (!_culler.IsModelShadowVisibleOBB(model, mapObj->GetMatrix())) continue;
 
-		KdModelData* pKey = model.get();
+		// 影は、細かい形が見えにくいので、一番軽いLODで描く(エディタを使っている間は元のモデル)
+		const std::shared_ptr<KdModelData> shadowModel = m_isExpired ? mapObj->GetShadowModel() : model;
 
-		uniqueModel[pKey] = model;
+		KdModelData* pKey = shadowModel.get();
+
+		uniqueModel[pKey] = shadowModel;
 		batchWorlds[pKey].push_back(mapObj->GetMatrix());
 	}
 

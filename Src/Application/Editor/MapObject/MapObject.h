@@ -17,6 +17,13 @@ public:
 
 	const std::string& GetFileName() const { return m_fileName; }
 
+	// ---- LOD(遠くで使う軽いモデル) ----
+	// 「Xxx.gltf」に対して「Xxx_LOD1.gltf」「Xxx_LOD2.gltf」が同じ場所にあれば自動で読み込む
+	// 描画に使うモデルを、カメラとの距離から選ぶ(切り替わりの境目は少し余裕を持たせる)
+	std::shared_ptr<KdModelData> GetDrawModel(const Math::Vector3& camPos);
+	// 影を描くときに使うモデル(あれば一番軽いもの)
+	std::shared_ptr<KdModelData> GetShadowModel() const;
+
 	// モデルを取得
 	std::shared_ptr<KdModelData> GetModel() const
 	{
@@ -49,6 +56,16 @@ private:
 	std::string  m_objectName; // 識別用の名前
 	std::shared_ptr<KdModelData> m_spModel = nullptr;
 
+	// LODのモデル(0=LOD1 1=LOD2)。無ければ nullptr
+	static constexpr int kLodNum = 2;
+	std::shared_ptr<KdModelData> m_spLodModels[kLodNum] = {};
+	// この距離(m)より遠ざかると、そのLODに切り替える
+	static constexpr float kLodDistance[kLodNum] = { 60.0f, 140.0f };
+	// 切り替わりの境目で行き来しないよう、戻るときだけ距離に掛ける余裕
+	static constexpr float kLodHysteresis = 0.9f;
+	int m_lodLevel = 0;	// 今のLOD(0=元のモデル 1=LOD1 2=LOD2)
+
+	void LoadLodModels();
 
 	bool m_isSelected = false; // エディタ上での選択状態
 
