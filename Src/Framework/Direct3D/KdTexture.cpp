@@ -1,6 +1,62 @@
-﻿#include "Framework/KdFramework.h"
+﻿#include "KdTexture.h"
+#include "KdBinaryCacheUtil.h"
 
-#include "KdTexture.h"
+namespace
+{
+	//----------------------------------------------------------
+	// DDSキャッシュ機能の有効/無効
+	//----------------------------------------------------------
+	// true  : .kdtcache.dds(またはUSE_DEDICATED_DDS_CACHE_FOLDER時は.ddscache内)を
+	//         生成・利用する(既定)
+	// false : DDSキャッシュ機能自体を無効化する。既存のキャッシュファイルが
+	//         あっても読みに行かず、新規生成もしない
+	//         (従来通り毎回WICデコード+ミップ生成を行う)
+	constexpr bool ENABLE_DDS_CACHE = true;
+
+	//----------------------------------------------------------
+	// DDSキャッシュの保存場所設定
+	//----------------------------------------------------------
+	// true  : 元ファイルと同じフォルダの下に専用サブフォルダ(DDS_CACHE_FOLDER_NAME)を
+	//         作り、その中へキャッシュをまとめる
+	//         例) Asset/Textures/Player/.ddscache/Hair.png.dds
+	// false : 元ファイルと同じ場所へ "<元ファイル名>.kdtcache.dds" として保存する(既定)
+	//         例) Asset/Textures/Player/Hair.png.kdtcache.dds
+	constexpr bool USE_DEDICATED_DDS_CACHE_FOLDER = false;
+
+	// USE_DEDICATED_DDS_CACHE_FOLDER = true の時に使うサブフォルダ名
+	constexpr const char* DDS_CACHE_FOLDER_NAME = ".ddscache";
+
+	bool CanUseBlockCompression(const DirectX::TexMetadata& metadata)
+	{
+		return metadata.width % 4 == 0 && metadata.height % 4 == 0;
+	}
+
+	// 画像の最高解像度ミップを実際に走査し、透明度が使われているかを判定する。
+	// PNG等はアルファチャンネルを持っていても実際は全ピクセル不透明(255)なだけの
+	// ケースが多く、そのままだとBC3(8bit/pixel)を選んでしまい無駄に容量を食う。
+	// 実際に使われている場合だけBC3にし、それ以外はBC1(4bit/pixel)にする
+	bool HasMeaningfulAlpha(const DirectX::Image& baseImage)
+	{
+		bool hasAlpha = false;
+
+		DirectX::EvaluateImage(baseImage,
+			[&](const DirectX::XMVECTOR* pixels, size_t width, size_t)
+			{
+				if (hasAlpha) { return; }	// 既に見つかっていれば以降の行は見ない
+
+				for (size_t x = 0; x < width; ++x)
+				{
+					if (DirectX::XMVectorGetW(pixels[x]) < 0.999f)
+					{
+						hasAlpha = true;
+						return;
+					}
+				}
+			});
+
+		return hasAlpha;
+	}
+}
 
 
 // 2D画像(resource)リソースから、最適なビューを作成する
@@ -202,6 +258,30 @@ ID3D11Texture2D* KdTexture::WorkResource() const
 	return tex2D;
 }
 
+std::string KdTexture::GetDdsCachePath(std::string_view filename)
+{
+	if (!USE_DEDICATED_DDS_CACHE_FOLDER)
+	{
+		return std::string(filename) + ".kdtcache.dds";
+	}
+
+	// 専用サブフォルダへ集約する場合:
+	// "Asset/Textures/Player/Hair.png" → "Asset/Textures/Player/.ddscache/Hair.png.dds"
+	const std::filesystem::path srcPath(filename);
+	const std::filesystem::path cacheDir = srcPath.parent_path() / DDS_CACHE_FOLDER_NAME;
+
+	return (cacheDir / (srcPath.filename().string() + ".dds")).string();
+}
+
+bool KdTexture::ExistsSourceOrDdsCache(std::string_view filename)
+{
+	std::error_code ec;
+
+	if (std::filesystem::exists(filename, ec) && !ec) { return true; }
+
+	return std::filesystem::exists(GetDdsCachePath(filename), ec) && !ec;
+}
+
 bool KdTexture::Load(std::string_view filename, bool renderTarget, bool depthStencil, bool generateMipmap)
 {
 	Release();
@@ -228,51 +308,157 @@ bool KdTexture::Load(std::string_view filename, bool renderTarget, bool depthSte
 
 	bool bLoaded = false;
 
-	// WIC画像読み込み
-	//  WIC_FLAGS_ALL_FRAMES … gifアニメなどの複数フレームを読み込んでくれる
-	if (SUCCEEDED(DirectX::LoadFromWICFile(wFilename.c_str(), DirectX::WIC_FLAGS_ALL_FRAMES, &meta, image)))
-	{
-		bLoaded = true;
-	}
+	//------------------------------------
+	// DDSキャッシュ(ミップ生成済み)があれば、そこから直接読み込む
+	// (RenderTarget/DepthStencil用の動的テクスチャは対象外。
+	//  元がDDSファイルの場合はそのままDDS読込されるため対象外)
+	//------------------------------------
+	// KdBinaryCache::IsDiskCacheEnabled() は実行中のスイッチ。無効の間は
+	// 読み込みも保存も行わず、毎回WICデコード+ミップ生成の経路になる
+	// (キャッシュ無しのロード時間を測るため)
+	const bool useDdsCache = ENABLE_DDS_CACHE && KdBinaryCache::IsDiskCacheEnabled()
+		&& generateMipmap && !renderTarget && !depthStencil;
+	std::string ddsCachePath;
 
-	// DDS画像読み込み
-	if (bLoaded == false) {
-		if (SUCCEEDED(DirectX::LoadFromDDSFile(wFilename.c_str(), DirectX::DDS_FLAGS_NONE, &meta, image)))
+	if (useDdsCache)
+	{
+		const std::string srcPath = std::string(filename);
+		ddsCachePath = GetDdsCachePath(filename);
+
+		std::error_code ec;
+		if (std::filesystem::exists(ddsCachePath, ec) && !ec)
 		{
-			bLoaded = true;
+			// 元画像が無い場合(配布物のようにキャッシュだけを置いた状態)は、
+			// 比較する相手が居ないためキャッシュをそのまま使う
+			bool cacheIsUsable = !std::filesystem::exists(srcPath, ec) || ec;
+
+			if (!cacheIsUsable)
+			{
+				const auto srcTime = std::filesystem::last_write_time(srcPath, ec);
+				if (!ec)
+				{
+					const auto cacheTime = std::filesystem::last_write_time(ddsCachePath, ec);
+					cacheIsUsable = !ec && cacheTime >= srcTime;
+				}
+			}
+
+			if (cacheIsUsable)
+			{
+				std::vector<uint8_t> ddsBytes;
+				if (KdBinaryCache::LoadCompressedFile(ddsCachePath, ddsBytes) &&
+					SUCCEEDED(DirectX::LoadFromDDSMemory(ddsBytes.data(), ddsBytes.size(), DirectX::DDS_FLAGS_NONE, &meta, image)) &&
+					(!DirectX::IsCompressed(meta.format) || CanUseBlockCompression(meta)))
+				{
+					bLoaded = true;
+				}
+			}
 		}
 	}
 
-	// TGA画像読み込み
-	if (bLoaded == false) {
-		if (SUCCEEDED(DirectX::LoadFromTGAFile(wFilename.c_str(), &meta, image)))
+	// キャッシュから読めなかった場合は元ファイルから通常ロードする
+	bool loadedFromSourceImage = false;
+
+	if (!bLoaded)
+	{
+		// WIC画像読み込み
+		//  WIC_FLAGS_ALL_FRAMES … gifアニメなどの複数フレームを読み込んでくれる
+		if (SUCCEEDED(DirectX::LoadFromWICFile(wFilename.c_str(), DirectX::WIC_FLAGS_ALL_FRAMES, &meta, image)))
 		{
 			bLoaded = true;
+			loadedFromSourceImage = true;
 		}
-	}
 
-	// HDR画像読み込み
-	if (bLoaded == false) {
-		if (SUCCEEDED(DirectX::LoadFromHDRFile(wFilename.c_str(), &meta, image)))
-		{
-			bLoaded = true;
+		// DDS画像読み込み
+		if (bLoaded == false) {
+			if (SUCCEEDED(DirectX::LoadFromDDSFile(wFilename.c_str(), DirectX::DDS_FLAGS_NONE, &meta, image)))
+			{
+				bLoaded = true;
+			}
 		}
-	}
 
-	// 読み込み失敗
-	if (bLoaded == false)
-	{
-		return false;
-	}
+		// TGA画像読み込み
+		if (bLoaded == false) {
+			if (SUCCEEDED(DirectX::LoadFromTGAFile(wFilename.c_str(), &meta, image)))
+			{
+				bLoaded = true;
+				loadedFromSourceImage = true;
+			}
+		}
 
-	// ミップマップ生成
-	if (meta.mipLevels == 1 && generateMipmap)
-	{
-		DirectX::ScratchImage mipChain;
-		if (SUCCEEDED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mipChain)))
+		// HDR画像読み込み
+		if (bLoaded == false) {
+			if (SUCCEEDED(DirectX::LoadFromHDRFile(wFilename.c_str(), &meta, image)))
+			{
+				bLoaded = true;
+				loadedFromSourceImage = true;
+			}
+		}
+
+		// 読み込み失敗
+		if (bLoaded == false)
 		{
-			image.Release();
-			image = std::move(mipChain);
+			return false;
+		}
+
+		// ミップマップ生成
+		if (meta.mipLevels == 1 && generateMipmap)
+		{
+			DirectX::ScratchImage mipChain;
+			if (SUCCEEDED(DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::TEX_FILTER_DEFAULT, 0, mipChain)))
+			{
+				image.Release();
+				image = std::move(mipChain);
+			}
+		}
+
+		// ブロック圧縮(BC)する。無圧縮(RGBA8等)のままDDS保存すると
+		// 元のPNG等より容量が大きくなってしまう(ミップ分も加算されるため)。
+		// BC圧縮すればディスク容量・VRAM使用量・ロード速度の全てが改善する
+		// (圧縮自体はキャッシュ生成時の1回だけなのでコストは許容できる)。
+		// フォーマット上アルファチャンネルを持っていても実際は不透明なだけの
+		// PNG等が多いため、最高解像度ミップを実走査して本当に使われている
+		// 場合だけBC3(8bit/pixel)にし、それ以外はBC1(4bit/pixel)にする
+		if (useDdsCache && CanUseBlockCompression(image.GetMetadata()))
+		{
+			const bool needsAlpha =
+				DirectX::HasAlpha(image.GetMetadata().format) &&
+				HasMeaningfulAlpha(image.GetImages()[0]);
+
+			const DXGI_FORMAT compressFormat = needsAlpha
+				? (DirectX::IsSRGB(image.GetMetadata().format) ? DXGI_FORMAT_BC3_UNORM_SRGB : DXGI_FORMAT_BC3_UNORM)
+				: (DirectX::IsSRGB(image.GetMetadata().format) ? DXGI_FORMAT_BC1_UNORM_SRGB : DXGI_FORMAT_BC1_UNORM);
+
+			DirectX::ScratchImage compressed;
+			if (SUCCEEDED(DirectX::Compress(image.GetImages(), image.GetImageCount(), image.GetMetadata(),
+				compressFormat, DirectX::TEX_COMPRESS_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, compressed)))
+			{
+				image = std::move(compressed);
+			}
+			// 圧縮に失敗しても致命的ではない(無圧縮のまま使う)ため戻り値は見ない
+		}
+
+		// 次回以降のために、ミップ生成済みの画像をDDSキャッシュへ保存する
+		// (失敗しても致命的ではないため、戻り値は見ずに継続する)
+		if (useDdsCache && loadedFromSourceImage)
+		{
+			if (USE_DEDICATED_DDS_CACHE_FOLDER)
+			{
+				// 専用サブフォルダを使う設定の場合、保存前にフォルダを作成しておく
+				std::error_code ec;
+				std::filesystem::create_directories(
+					std::filesystem::path(ddsCachePath).parent_path(), ec);
+			}
+
+			// 一旦メモリ上にDDSを作り(BC圧縮済みデータそのもの)、
+			// それをさらに汎用圧縮してからファイルへ保存する
+			DirectX::Blob ddsBlob;
+			if (SUCCEEDED(DirectX::SaveToDDSMemory(image.GetImages(), image.GetImageCount(), image.GetMetadata(), DirectX::DDS_FLAGS_NONE, ddsBlob)))
+			{
+				const uint8_t* p = static_cast<const uint8_t*>(ddsBlob.GetBufferPointer());
+				std::vector<uint8_t> ddsBytes(p, p + ddsBlob.GetBufferSize());
+
+				KdBinaryCache::SaveCompressedFile(ddsCachePath, ddsBytes);
+			}
 		}
 	}
 
@@ -338,7 +524,7 @@ bool KdTexture::Create(ID3D11Texture2D* pTexture2D)
 
 }
 
-bool KdTexture::Create(const D3D11_TEXTURE2D_DESC & desc, const D3D11_SUBRESOURCE_DATA * fillData)
+bool KdTexture::Create(const D3D11_TEXTURE2D_DESC& desc, const D3D11_SUBRESOURCE_DATA* fillData)
 {
 	Release();
 
@@ -377,7 +563,7 @@ void SetTextureInfo(D3D11_TEXTURE2D_DESC& rDesc, int w, int h, DXGI_FORMAT forma
 	rDesc.MiscFlags = miscFlags;
 }
 
-bool KdTexture::Create(int w, int h, DXGI_FORMAT format, UINT arrayCnt, const D3D11_SUBRESOURCE_DATA * fillData)
+bool KdTexture::Create(int w, int h, DXGI_FORMAT format, UINT arrayCnt, const D3D11_SUBRESOURCE_DATA* fillData)
 {
 	Release();
 
@@ -408,7 +594,7 @@ bool KdTexture::CreateRenderTarget(int w, int h, DXGI_FORMAT format, UINT arrayC
 	D3D11_TEXTURE2D_DESC desc = {};
 
 	SetTextureInfo(desc, w, h, format, arrayCnt, 0);
-	
+
 	desc.Usage = D3D11_USAGE_DEFAULT;
 	desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
 	desc.CPUAccessFlags = 0;
