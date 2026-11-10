@@ -93,6 +93,23 @@ void Player::Update()
 	// 攻撃処理
 	UpdateAttack();
 
+	// 連続ヒット数: 最後のヒットから一定時間たったら0に戻す
+	if (m_hitTimer > 0.0f)
+	{
+		m_hitTimer -= _dt;
+		if (m_hitTimer <= 0.0f)
+		{
+			m_hitTimer = 0.0f;
+			m_hitCount = 0;
+		}
+	}
+
+	// 必殺技のクールタイム
+	if (m_specialCoolTime > 0.0f)
+	{
+		m_specialCoolTime = std::max(0.0f, m_specialCoolTime - _dt);
+	}
+
 	// コンボの進行(次の技へ移るか、終わるか)
 	if (m_combo.IsActive())
 	{
@@ -737,10 +754,14 @@ void Player::UpdateAttack()
 
 void Player::HandleAttackInput(ComboInput _input)
 {
+	// 必殺技はクールタイム中は出せない
+	if (_input == ComboInput::Special && m_specialCoolTime > 0.0f) return;
+
 	// ---- コンボ中：先行入力として覚える ----
 	if (m_combo.IsActive())
 	{
 		m_combo.PushInput(_input);
+		if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 		return;
 	}
 
@@ -750,6 +771,13 @@ void Player::HandleAttackInput(ComboInput _input)
 
 	const AttackData* _pAttack = m_combo.Start(_input);
 	if (!_pAttack) return;
+
+	// 必殺技を始めたら、クールタイムを始める
+	if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
+
+	// 新しいコンボの始まり: ヒット数は0から数え直す
+	m_hitCount = 0;
+	m_hitTimer = 0.0f;
 
 	m_moveEase.add = 0.01f;
 	m_moveEase.mul = 1.04f;
@@ -792,6 +820,9 @@ void Player::StartAttack(const AttackData& _data)
 
 	// 技ごとのエフェクト(フレーム指定・ヒット時)。ヒット時の指定が無い技には、既定のヒットエフェクトが出る
 	m_spAttack->SetFx(_data.fx);
+
+	// 敵に当たるたびにヒット数を増やす
+	m_spAttack->SetOnHit([this]() { AddHitCount(); });
 
 	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
 	if (_data.isCamera)
@@ -848,6 +879,26 @@ void Player::EndCombo()
 	m_attackMoves.clear();
 	m_animSpeed = kDefaultAnimSpeed;
 	PlayAnimation("Idle", true, 5);
+}
+
+bool Player::CanAttackInput(ComboInput input) const
+{
+	if (m_isAttackLock || m_isDefeated || m_isTitle || !m_spComboData) return false;
+
+	if (input == ComboInput::Special && m_specialCoolTime > 0.0f) return false;
+
+	// コンボ中は今のノード、そうでなければ最初のノードから、次につながるか
+	const ComboNode* _pNode = m_combo.IsActive()
+		? m_combo.GetCurrentNode()
+		: m_spComboData->GetNode(ComboData::kStartNode);
+
+	return _pNode && _pNode->next[(int)input] >= 0;
+}
+
+void Player::AddHitCount()
+{
+	++m_hitCount;
+	m_hitTimer = kHitKeepFrame;
 }
 
 void Player::UpdateRotateDir()
@@ -1031,7 +1082,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 		}
 		return;
 	}
-	
+
 	auto _spCamera = m_wpCamera.lock();
 	if (!_spCamera) return;
 
@@ -1103,6 +1154,7 @@ void Player::StartCameraFix(const CameraFixData& _data)
 	_spCamera->SetMovieWorld(_from.pos, _from.lookAt, m_cameraDegAng);
 
 	m_isCameraFix = true;
+	m_isEnemyFade = _data.isEnemyFade;
 	m_isCameraOrbit = false;
 	if (_data.isOrbit) StartCameraOrbit(_data, _to.pos);   // 切り替え先から周回を始める
 }

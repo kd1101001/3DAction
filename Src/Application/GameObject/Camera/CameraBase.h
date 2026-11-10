@@ -44,6 +44,11 @@ public:
 		m_wpHitObjectList.push_back(object);
 	}
 
+	void ClearHitObject()
+	{
+		m_wpHitObjectList.clear();
+	}
+
 protected:
 	// カメラ回転用角度
 	Math::Vector3								m_DegAng		= Math::Vector3::Zero;

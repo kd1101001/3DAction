@@ -90,6 +90,20 @@ public:
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
 
+	bool IsEnemyFade() const { return m_isCameraFix && m_isEnemyFade; }
+
+	// 連続ヒット数(一定時間当てないと0に戻る)
+	int GetHitCount() const { return m_hitCount; }
+
+	// 攻撃ボタンの案内用
+	//   今そのボタンを押すと、次の技へつながるか(コンボ中は今のノード、それ以外はStartノードから)
+	bool CanAttackInput(ComboInput input) const;
+	//   今そのボタンを押しているか
+	bool IsAttackKeyDown(ComboInput input) const { return m_isPrevAttackKey[(int)input]; }
+
+	// 必殺技のクールタイムの残りの割合(1=使った直後 0=使える)
+	float GetSpecialCoolRate() const { return m_specialCoolTime / kSpecialCoolFrame; }
+
 private:
 
 	void AttackControl();
@@ -264,4 +278,15 @@ private:
 	float m_orbitStartAngle = 0.0f;
 	float m_orbitStartRadius = 0.0f;
 	float m_orbitStartHeight = 0.0f;
+
+	bool m_isEnemyFade = true;	// 固定中、カメラ前の敵を透けさせるか
+
+	// 連続ヒット数
+	void AddHitCount();
+	int   m_hitCount = 0;
+	float m_hitTimer = 0.0f;	// 残りフレーム。0になるとヒット数を0に戻す
+	static constexpr float kHitKeepFrame = 150.0f;	// 最後のヒットから、ヒット数を保つフレーム数(60fpsで2.5秒)
+
+	float m_specialCoolTime = 0.0f;	// 必殺技の残りクールタイム(フレーム)
+	static constexpr float kSpecialCoolFrame = 600.0f;	// 必殺技のクールタイム(60fpsで10秒)
 };

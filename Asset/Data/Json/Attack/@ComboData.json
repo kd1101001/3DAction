@@ -1308,7 +1308,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 2,
 			"AnimSpeed": 0.8,
 			"EnableCnt": 45.5,
 			"InputStart": 45.5,
@@ -1605,6 +1605,7 @@
 				}
 			],
 			"Camera": {
+				"EnemyFade": false,
 				"Space": "Player",
 				"Pos": {
 					"X": 0,

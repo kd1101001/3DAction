@@ -452,6 +452,9 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 	// ヒット済みとして記録
 	m_hitObjects.insert(obj.get());
 
+	// ヒット数のカウントなど
+	if (m_onHit) { m_onHit(); }
+
 	// ====================================================
 	// 技ごとのエフェクト(ヒット時)：何発目かで出すものを選ぶ
 	// ====================================================
@@ -510,34 +513,6 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 		}
 		return;
 	}
-
-	//if (!m_wpCamera.expired())
-	//{
-	//	if (m_type == special || m_type == finish)
-	//	{
-	//		m_wpCamera.lock()->TriggerShake(10.0f);
-	//		Application::Instance().StartHitStop(0.1f);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(90);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(90, 0.15f);
-	//		return;
-	//	}
-	//	if (isLastCombo)
-	//	{
-	//		m_wpCamera.lock()->TriggerShake(1.5f);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(10);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(20);
-	//	}
-	//	else
-	//	{
-	//		m_wpCamera.lock()->TriggerShake(0.6f);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(5);
-	//		KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(10);
-	//	}
-	//}
-
-	//SpriteEffectManager::Instance().Play("SlashArc", m_pos, Math::Vector3(0.0f, 0.1f, 0.0f));
-	//SpriteEffectManager::Instance().Play("ShockRing", m_playerPos, Math::Vector3(0.0f, 0.0f, 0.0f));
-	//SpriteEffectManager::Instance().Play("HitFlash", m_pos, Math::Vector3(KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-1, 1)));
 }
 
 void Attack::PlaySlashEffects()

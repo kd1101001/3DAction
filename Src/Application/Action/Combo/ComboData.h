@@ -65,6 +65,7 @@ struct CameraFixData
 	float orbitHeight = 2.5f;		// 周回の終わりでの、足元からの高さ
 	float orbitEndFrame = 0.0f;		// この経過フレームで周回を止める
 	bool isFixedLook = false;   // 開始時のプレイヤー位置を見たまま、追わない
+	bool isEnemyFade = true;	// 技の間、カメラの前の敵を透けさせるか
 };
 
 // 技1つ分のデータ(JSONの "Attacks" の1要素)

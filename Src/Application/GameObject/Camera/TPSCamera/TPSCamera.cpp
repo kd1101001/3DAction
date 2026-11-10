@@ -100,25 +100,69 @@ void TPSCamera::PostUpdate()
 
 	m_mWorld = m_mLocalPos * m_mRotation * _targetMat;
 
-	// ↓めり込み防止の為の座標補正計算↓
+	// ↓壁(障害物)に埋まらないための座標補正↓
+	// プレイヤーからカメラへレイを飛ばし、壁に当たったらその手前までカメラを引き寄せる
+	if (_spTarget)
+	{
+		constexpr float kWallMargin = 0.3f;		// 壁からカメラを離す距離(m)
+		constexpr float kMinDistance = 0.4f;	// プレイヤーに寄せすぎない最短距離(m)
+
+		Math::Vector3 _origin = _spTarget->GetPos();
+		_origin.y += 1.0f;	// プレイヤーの胸あたりから見る
+
+		Math::Vector3 _toCam = m_mWorld.Translation() - _origin;
+		const float _camDist = _toCam.Length();
+
+		if (_camDist > 0.001f)
+		{
+			_toCam /= _camDist;
+
+			KdCollider::RayInfo _wallRay;
+			_wallRay.m_pos = _origin;
+			_wallRay.m_dir = _toCam;
+			_wallRay.m_range = _camDist + kWallMargin;	// カメラの少し後ろの壁も拾う
+			_wallRay.m_type = KdCollider::TypeBumpObject;
+
+			// 一番プレイヤーに近い壁を探す
+			float _nearest = FLT_MAX;
+			for (std::weak_ptr<KdGameObject> wpGameObj : m_wpHitObjectList)
+			{
+				std::shared_ptr<KdGameObject> spGameObj = wpGameObj.lock();
+				if (!spGameObj) { continue; }
+
+				std::list<KdCollider::CollisionResult> _retList;
+				spGameObj->Intersects(_wallRay, &_retList);
+
+				for (auto& ret : _retList)
+				{
+					const float _hitDist = (ret.m_hitPos - _origin).Length();
+					_nearest = std::min(_nearest, _hitDist);
+				}
+			}
+
+			if (_nearest < FLT_MAX)
+			{
+				const float _newDist = std::max(_nearest - kWallMargin, kMinDistance);
+				if (_newDist < _camDist)
+				{
+					SetPos(_origin + _toCam * _newDist);
+				}
+			}
+		}
+	}
+
+	// ↓地面に埋まらないための座標補正↓
 	// ①当たり判定(レイ判定)用の情報作成
 	KdCollider::RayInfo rayGroundInfo;
-	KdCollider::RayInfo rayBumpInfo;
 
 	// レイの発射位置を設定
 	rayGroundInfo.m_pos = GetPos();
-	rayBumpInfo.m_pos = _spTarget->GetPos();
-	rayBumpInfo.m_pos.y += 0.5f;
 
 	// レイの発射方向を設定
 	rayGroundInfo.m_dir = Math::Vector3::Down;
-	Math::Vector3 srcDir = _spTarget->GetPos() - m_mWorld.Translation();
-	srcDir.Normalize();
-	rayBumpInfo.m_dir = srcDir;
 
 	// レイの長さを設定
 	rayGroundInfo.m_range = 100.f;
-	rayBumpInfo.m_range = 100.f;
 
 	if (_spTarget)
 	{
@@ -131,7 +175,6 @@ void TPSCamera::PostUpdate()
 
 	// 当たり判定をしたいタイプを設定
 	rayGroundInfo.m_type = KdCollider::TypeGround;
-	rayBumpInfo.m_type = KdCollider::TypeBumpObject;
 
 	// ②HIT判定対象オブジェクトに総当たり
 	for (std::weak_ptr<KdGameObject> wpGameObj : m_wpHitObjectList)
@@ -140,9 +183,7 @@ void TPSCamera::PostUpdate()
 		if (spGameObj)
 		{
 			std::list<KdCollider::CollisionResult> retRayList;
-			std::list<KdCollider::CollisionResult> retRayBumpList;
 			spGameObj->Intersects(rayGroundInfo, &retRayList);
-			spGameObj->Intersects(rayBumpInfo, &retRayBumpList);
 
 			// ③ 結果を使って座標を補完する
 			// レイに当たったリストから一番近いオブジェクトを検出
