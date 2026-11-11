@@ -83,11 +83,12 @@ void TPSCamera::PostUpdate()
 	{
 		if (!m_isRotateStop)
 		{
-			m_movieDeg.x += 0.3f * (Application::Instance().GetDeltaTime() * 60);
-			m_movieDeg.y += (Application::Instance().GetDeltaTime() * 60);
+			const float _dt = Application::Instance().GetDeltaTime() * 60;
+			m_movieDeg.x += 0.3f * _dt;
+			m_movieDeg.y += _dt;
 
 			Math::Vector3 add = { 0.0f, 0.0015f, -0.1f };
-			m_localPos += add * (Application::Instance().GetDeltaTime() * 60);
+			m_localPos += add * _dt;
 
 			m_localOffset = m_localPos - m_LocalPos;
 		}

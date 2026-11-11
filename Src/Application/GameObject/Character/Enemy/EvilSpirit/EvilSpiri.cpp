@@ -6,6 +6,8 @@
 
 #include "../EnemyManager/EnemyManager.h"
 
+#include "../../../../Editor/MapEditor/MapEditor.h"
+
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
 #include "../../../../main.h"
@@ -28,6 +30,9 @@ void EvilSpirit::Init()
 
 void EvilSpirit::Update()
 {
+	// マップエディターを開いている間は動かさない
+	if (!MapEditor::Instance().IsExpired()) return;
+
 	// デルタタイム
 	const float dt = Application::Instance().GetDeltaTime() * 60;
 
@@ -92,7 +97,7 @@ void EvilSpirit::ChaseTarget()
 	const float _dt = Application::Instance().GetDeltaTime() * 60;
 	if (auto player = m_wpTarget.lock())
 	{
-		if(player->IsDefeated())
+		if (player->IsDefeated())
 		{
 			return;
 		}

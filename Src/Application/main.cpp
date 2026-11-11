@@ -12,7 +12,7 @@
 // エントリーポイント
 // アプリケーションはこの関数から進行する
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
-int WINAPI WinMain(_In_ HINSTANCE, _In_opt_  HINSTANCE, _In_ LPSTR , _In_ int)
+int WINAPI WinMain(_In_ HINSTANCE, _In_opt_  HINSTANCE, _In_ LPSTR, _In_ int)
 {
 	// メモリリークを知らせる
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);
@@ -269,7 +269,7 @@ bool Application::Init(int w, int h)
 	// 全マネージャー初期化後に Enter する
 	//===================================================================
 	SceneManager::Instance().Start();
-	
+
 	//===================================================================
 	// ゲーム固有の初期化
 	//===================================================================
@@ -335,8 +335,8 @@ void Application::Execute()
 
 		if (GetAsyncKeyState(VK_ESCAPE) && !m_isEditorMode)
 		{
-//			if (MessageBoxA(m_window.GetWndHandle(), "本当にゲームを終了しますか？",
-//				"終了確認", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+			//			if (MessageBoxA(m_window.GetWndHandle(), "本当にゲームを終了しますか？",
+			//				"終了確認", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
 			{
 				End();
 			}
@@ -432,6 +432,15 @@ void Application::Release()
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void Application::DrawCursor()
 {
+	// マップエディターを開いている間は、Windows標準のカーソルを使う
+	if (!MapEditor::Instance().IsExpired())
+	{
+		// カウンタが正になるまで増やす
+		while (ShowCursor(TRUE) < 0) {}
+
+		return;
+	}
+
 	// エディタ中はWindowsのカーソルを使う
 	if (m_isEditorMode)
 	{
@@ -451,8 +460,8 @@ void Application::DrawCursor()
 
 	std::shared_ptr<KdTexture> _spTex =
 		GetAsyncKeyState(VK_LBUTTON) & 0x8000 ?
-			m_wpCursorTex[1].lock() :
-			m_wpCursorTex[0].lock();
+		m_wpCursorTex[1].lock() :
+		m_wpCursorTex[0].lock();
 
 	if (!_spTex) return;
 

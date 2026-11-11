@@ -18,7 +18,7 @@ void FormationEditor::Init()
 void FormationEditor::SaveJson(const std::string& path)
 {
 	nlohmann::json _root;
-	_root["Version"]	= 1;
+	_root["Version"] = 1;
 	_root["Placements"] = m_placements;
 
 	// --- ファイルの書き込み ---
@@ -56,7 +56,7 @@ void FormationEditor::LoadJson(const std::string& path)
 		return;
 	}
 
-	m_placements	= std::move(_loaded);
+	m_placements = std::move(_loaded);
 	m_selectedIndex = -1;
 }
 
@@ -93,7 +93,7 @@ void FormationEditor::DrawGui()
 				m_placements[i].id, m_placements[i].wave + 1, m_placements[i].spawnNum);
 
 			ImGui::PushID(i);
-			if (ImGui::Selectable(_label, i == m_selectedIndex)) { m_selectedIndex = i; }
+			if (ImGui::Selectable(_label, i == m_selectedIndex)) { m_selectedIndex = i; m_isSelectionChanged = true; }
 			ImGui::PopID();
 		}
 
@@ -106,9 +106,9 @@ void FormationEditor::DrawGui()
 
 			ImGui::Text(U8("ID：%d"), _p.id);
 
-			const char* _typeNames[]	= { U8("一列"), U8("円形"), U8("まばら") };
-			int			_type			= (int)_p.type;
-			bool		_isChanged		= false;
+			const char* _typeNames[] = { U8("一列"), U8("円形"), U8("まばら"), U8("四角形") };
+			int			_type = (int)_p.type;
+			bool		_isChanged = false;
 
 			if (ImGui::Combo(U8("種別"), &_type, _typeNames, IM_ARRAYSIZE(_typeNames)))
 			{
@@ -116,9 +116,40 @@ void FormationEditor::DrawGui()
 				_isChanged = true;
 			}
 			_isChanged |= ImGui::DragFloat3(U8("座標"), &_p.pos.x, 0.1f);
-			_isChanged |= ImGui::DragFloat(U8("向きY"), &_p.angY, 1.0f, 0.0f, 360.0f);
+			_isChanged |= ImGui::DragFloat(U8("配置の角度Y"), &_p.angY, 1.0f, 0.0f, 360.0f);
 			_isChanged |= ImGui::DragInt(U8("数"), &_p.spawnNum, 1.0f, 1, 1000);
-			_isChanged |= ImGui::InputInt(U8("Seed"), &_p.seed);
+
+			// 四角形のときだけ、横の数を編集する(縦の数は 数 ÷ 横 で自動)
+			if (_p.type == FormationType::Rect)
+			{
+				_isChanged |= ImGui::DragInt(U8("横の数"), &_p.columns, 0.2f, 1, 100);
+				_p.columns = std::max(1, _p.columns);
+
+				const int _cols = std::clamp(_p.columns, 1, std::max(1, _p.spawnNum));
+				ImGui::Text(U8("縦の数：%d"), (_p.spawnNum + _cols - 1) / _cols);
+			}
+
+			// 敵の向き
+			const char* _facingNames[] = { U8("配置の角度と同じ"), U8("固定"), };
+			int			_facing = (int)_p.facingMode;
+			if (ImGui::Combo(U8("敵の向き"), &_facing, _facingNames, IM_ARRAYSIZE(_facingNames)))
+			{
+				_p.facingMode = (FacingMode)_facing;
+				_isChanged = true;
+			}
+			if (_p.facingMode == FacingMode::Fixed)
+			{
+				_isChanged |= ImGui::DragFloat(U8("敵の向きY"), &_p.enemyAngY, 1.0f, 0.0f, 360.0f);
+			}
+
+			// まばらのときだけ、散らばり方と範囲を編集する
+			if (_p.type == FormationType::Sparse)
+			{
+				_isChanged |= ImGui::InputInt(U8("配置パターン"), &_p.seed);
+				_isChanged |= ImGui::DragFloat(U8("散らばる範囲(半径)"), &_p.sparseRadius, 0.1f, 1.0f, 200.0f);
+				ImGui::TextDisabled(U8("※範囲が狭すぎる場合は、自動で広がります"));
+			}
+
 
 			const char* _waveNames[] = { U8("ウェーブ1"), U8("ウェーブ2"), U8("ウェーブ3") };
 			ImGui::Combo(U8("ウェーブ"), &_p.wave, _waveNames, IM_ARRAYSIZE(_waveNames));
@@ -140,7 +171,7 @@ void FormationEditor::DrawDebug()
 
 	for (int i = 0; i < (int)m_debugShapes.size(); ++i)
 	{
-		const auto&			_shape = m_debugShapes[i];
+		const auto& _shape = m_debugShapes[i];
 		const Math::Color	_color = (i == m_selectedIndex) ? kWhiteColor : kRedColor;
 
 		if (_shape.m_isBox)
@@ -165,12 +196,42 @@ void FormationEditor::DrawLitMDInstanced()
 	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemyModel, m_previewWorlds);
 }
 
+void FormationEditor::DrawGizmo(const Math::Matrix& view, const Math::Matrix& proj)
+{
+	if (!HasSelection()) return;
+
+	auto& _p = m_placements[m_selectedIndex];
+
+	// 配置の座標を原点とする行列(移動のみ)
+	Math::Matrix _world = Math::Matrix::CreateTranslation(_p.pos);
+
+	// Ctrlキー押下中は 0.1 刻み(マップオブジェクトと同じ)
+	const float		_snap[3] = { 0.1f, 0.1f, 0.1f };
+	const float* _pSnap = ImGui::GetIO().KeyCtrl ? _snap : nullptr;
+
+	ImGuizmo::SetOrthographic(false);
+
+	if (ImGuizmo::Manipulate(
+		&view.m[0][0],
+		&proj.m[0][0],
+		ImGuizmo::TRANSLATE,
+		ImGuizmo::WORLD,
+		&_world.m[0][0],
+		nullptr,
+		_pSnap))
+	{
+		_p.pos = _world.Translation();
+		m_isShapeDirty = true;
+	}
+}
+
 void FormationEditor::AddPlacement()
 {
 	FormationPlacement _placement;
 	_placement.id = GetNextId();
 	m_placements.push_back(_placement);
 	m_selectedIndex = (int)m_placements.size() - 1;
+	m_isSelectionChanged = true;
 }
 
 void FormationEditor::DeleteSelected()
@@ -223,7 +284,7 @@ void FormationEditor::RebuildCache()
 	for (const auto& placement : m_placements)
 	{
 		FormationPlacement _local = placement;
-		_local.pos	= Math::Vector3::Zero;
+		_local.pos = Math::Vector3::Zero;
 		_local.angY = 0.0f;
 
 		DebugShape _shape;
@@ -231,12 +292,16 @@ void FormationEditor::RebuildCache()
 
 		if (!_positions.empty())
 		{
-			Math::Vector3	_min		= _positions.front();
-			Math::Vector3	_max		= _positions.front();
-			float			_maxDist	= 0.0f;
+			Math::Vector3	_min = _positions.front();
+			Math::Vector3	_max = _positions.front();
+			float			_maxDist = 0.0f;
 
 			const Math::Matrix _rot = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(placement.angY));
 			const Math::Matrix _trans = Math::Matrix::CreateTranslation(placement.pos);
+
+			// 敵モデルの向き(配置の角度とは別)
+			const Math::Matrix _enemyRot = Math::Matrix::CreateRotationY(
+				DirectX::XMConvertToRadians(FormationGenerator::GetEnemyAngY(placement)));
 
 			for (const auto& pos : _positions)
 			{
@@ -244,11 +309,12 @@ void FormationEditor::RebuildCache()
 				_max = Math::Vector3::Max(_max, pos);
 				_maxDist = std::max(_maxDist, pos.Length());
 
-				// 配置内の位置 → 回転 → 配置の座標、の順。ゲーム側の生成位置と同じ結果になる
-				m_previewWorlds.push_back(Math::Matrix::CreateTranslation(pos) * _rot * _trans);
+				// 位置は 配置内の位置 → 配置の回転 → 配置の座標。モデルの向きは敵の向きで別に回す
+				const Math::Vector3 _worldPos = Math::Vector3::Transform(pos, _rot) + placement.pos;
+				m_previewWorlds.push_back(_enemyRot * Math::Matrix::CreateTranslation(_worldPos));
 			}
 
-			if (placement.type == FormationType::Line)
+			if (placement.type == FormationType::Line || placement.type == FormationType::Rect)
 			{
 				Math::Vector3 _center = (_min + _max) * 0.5f;
 				_center.y += kEnemyHalfHeight;	// 地面に立たせる

@@ -175,7 +175,7 @@ protected:
 	// 探索範囲カウント
 	int m_searchRangeCnt = 0;
 
-	const float m_MoveSpeed = 0.1f;
+	const float m_MoveSpeed = 0.15f;
 
 	// 移動開始時の速度
 	float m_moveStartSpeed = 0.0f;

@@ -1,56 +1,327 @@
 {
 	"Placements": [
 		{
-			"AngY": 90.0,
-			"Count": 30,
+			"AngY": 180.0,
+			"Columns": 5,
+			"Count": 50,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
 			"Id": 0,
 			"Pos": [
-				-10.0,
+				-55.0,
 				0.0,
-				52.0
+				-1.091672420501709
 			],
+			"Radius": 10.0,
 			"Seed": 0,
-			"Type": "Circle",
+			"Type": "Sparse",
 			"Wave": 0
 		},
 		{
-			"AngY": 270.0,
-			"Count": 200,
+			"AngY": 180.0,
+			"Columns": 3,
+			"Count": 12,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
 			"Id": 1,
 			"Pos": [
-				-54.0,
+				-39.39290237426758,
 				0.0,
-				0.0
+				-47.11833190917969
 			],
+			"Radius": 7.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 0.0,
+			"Columns": 5,
+			"Count": 16,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 2,
+			"Pos": [
+				-23.968481063842773,
+				0.0,
+				-14.906652450561523
+			],
+			"Radius": 6.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 45.0,
+			"Columns": 7,
+			"Count": 50,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 3,
+			"Pos": [
+				-14.947437286376953,
+				0.0,
+				55.77592468261719
+			],
+			"Radius": 3.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 0.0,
+			"Columns": 5,
+			"Count": 10,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 4,
+			"Pos": [
+				-24.13772201538086,
+				0.0,
+				9.641122817993164
+			],
+			"Radius": 6.0,
+			"Seed": 5,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 0.0,
+			"Columns": 5,
+			"Count": 15,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 5,
+			"Pos": [
+				-23.943653106689453,
+				0.0,
+				30.073749542236328
+			],
+			"Radius": 6.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 5,
+			"Count": 10,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 6,
+			"Pos": [
+				-9.878149032592773,
+				0.0,
+				-46.239498138427734
+			],
+			"Radius": 8.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 180.0,
+			"Columns": 4,
+			"Count": 30,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 7,
+			"Pos": [
+				8.443078994750977,
+				0.0,
+				-46.16642761230469
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Type": "Rect",
+			"Wave": 1
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 5,
+			"Count": 12,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 8,
+			"Pos": [
+				-25.058259963989258,
+				0.0,
+				-64.16975402832031
+			],
+			"Radius": 6.0,
+			"Seed": 2,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 5,
+			"Count": 13,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 9,
+			"Pos": [
+				-3.495835304260254,
+				0.0,
+				-62.72608947753906
+			],
+			"Radius": 10.0,
 			"Seed": 0,
 			"Type": "Circle",
 			"Wave": 1
 		},
 		{
-			"AngY": 90.0,
-			"Count": 500,
-			"Id": 2,
+			"AngY": 180.0,
+			"Columns": 5,
+			"Count": 14,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 10,
 			"Pos": [
-				54.0,
+				-72.15227508544922,
 				0.0,
-				-25.0
+				-61.64567947387695
 			],
+			"Radius": 10.0,
 			"Seed": 0,
 			"Type": "Circle",
-			"Wave": 2
+			"Wave": 1
 		},
 		{
 			"AngY": 0.0,
-			"Count": 5,
-			"Id": 3,
+			"Columns": 5,
+			"Count": 7,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 11,
 			"Pos": [
-				-25.899999618530273,
+				-56.7891845703125,
 				0.0,
-				52.0
+				-49.95429992675781
 			],
+			"Radius": 7.0,
+			"Seed": 0,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 180.0,
+			"Columns": 8,
+			"Count": 70,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 12,
+			"Pos": [
+				0.0,
+				0.0,
+				23.813013076782227
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Type": "Rect",
+			"Wave": 1
+		},
+		{
+			"AngY": 270.0,
+			"Columns": 5,
+			"Count": 6,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 13,
+			"Pos": [
+				-6.013744354248047,
+				0.0,
+				-14.756692886352539
+			],
+			"Radius": 10.0,
+			"Seed": 5,
+			"Type": "Circle",
+			"Wave": 1
+		},
+		{
+			"AngY": 270.0,
+			"Columns": 5,
+			"Count": 14,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 14,
+			"Pos": [
+				-39.72903823852539,
+				0.0,
+				46.98821258544922
+			],
+			"Radius": 10.0,
 			"Seed": 0,
 			"Type": "Circle",
-			"Wave": 0
+			"Wave": 1
+		},
+		{
+			"AngY": 180.0,
+			"Columns": 5,
+			"Count": 7,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 15,
+			"Pos": [
+				-55.916465759277344,
+				0.0,
+				50.736656188964844
+			],
+			"Radius": 7.0,
+			"Seed": -6,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 26,
+			"Count": 400,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 16,
+			"Pos": [
+				48.48454666137695,
+				0.0,
+				-18.5970516204834
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Type": "Rect",
+			"Wave": 2
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 8,
+			"Count": 50,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 17,
+			"Pos": [
+				69.52741241455078,
+				0.0,
+				-0.457805871963501
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Type": "Rect",
+			"Wave": 2
+		},
+		{
+			"AngY": 90.0,
+			"Columns": 8,
+			"Count": 50,
+			"EnemyAngY": 0.0,
+			"FacingMode": "Formation",
+			"Id": 18,
+			"Pos": [
+				69.43115997314453,
+				0.0,
+				-36.62239456176758
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Type": "Rect",
+			"Wave": 2
 		}
 	],
 	"Version": 1

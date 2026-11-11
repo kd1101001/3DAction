@@ -101,7 +101,7 @@ private:
 	// ムービーフラグ
 	bool m_isMovie = false;
 	// 通常時の角度
-	const Math::Vector3 m_DefaultDegAng = { 10.0f, 90.0f, 0.0f };
+	const Math::Vector3 m_DefaultDegAng = { 10.0f, 180.0f, 0.0f };
 
 	bool m_isMovieWorld = false;
 	Math::Vector3 m_moviePos = {};

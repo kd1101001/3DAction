@@ -41,7 +41,7 @@ namespace
 namespace
 {
 	// メニュー中のカメラ: プレイヤーの背中のドアップ
-	const CameraMovie::Pose kCloseUpPose = { Math::Vector3(0.75f, 1.0f, -1.35f), Math::Vector3(0.0f, 90.0f, 0.0f) };
+	const CameraMovie::Pose kCloseUpPose = { Math::Vector3(0.75f, 1.0f, -1.35f), Math::Vector3(0.0f, 180.0f, 0.0f) };
 
 	// 演出の長さ(秒)
 	constexpr float kMovieTime = 2.0f;
@@ -63,9 +63,9 @@ namespace
 	constexpr float kMapEventFrame = 120.0f;
 
 	// マップイベントの演出
-	constexpr float kMapEventCamDist = 3.0f;	// 対象からカメラまでの水平距離
-	constexpr float kMapEventCamHeight = 2.0f;	// カメラの高さ
-	constexpr float kMapEventLookY = 1.0f;	// 注視点の高さ
+	constexpr float kMapEventCamDist = 10.0f;	// 対象からカメラまでの水平距離
+	constexpr float kMapEventCamHeight = 4.0f;	// カメラの高さ
+	constexpr float kMapEventLookY = 2.0f;	// 注視点の高さ
 	constexpr float kMapEventGoTime = 1.5f;	// 行き(秒)
 	constexpr float kMapEventHoldTime = 2.5f;	// 止まる時間(秒) ※回転(120フレーム=2秒)より長くする
 	constexpr float kMapEventBackTime = 1.5f;	// 帰り(秒)
@@ -602,7 +602,7 @@ void GameScene::Enter()
 	// =================================================
 	m_spPlayer = std::make_shared<Player>();
 	m_spPlayer->Init();
-	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 90, isMenu);
+	m_spPlayer->SetParam(Math::Vector3(-70, 0, 50), 180, isMenu);
 	m_objList.push_back(m_spPlayer);
 
 	// =================================================

@@ -40,6 +40,9 @@ void Boss::Init()
 
 void Boss::Update()
 {
+	// マップエディターを開いている間は動かさない
+	if (!MapEditor::Instance().IsExpired()) return;
+
 	// ノックダウンは追跡・攻撃より優先する
 	if (m_isForcedKnockDown)
 	{
@@ -816,19 +819,20 @@ void Boss::AttackManager()
 	// 通常攻撃
 	if (m_isPlayerAhead)
 	{
-		m_isAttack = true;
-		m_attackType = eAttack;
+		UINT _attackType = eAttack;
 
 		++m_attackCnt;
 
 		if (m_attackCnt > 3)
 		{
-			m_attackType = eForwardAttack;
+			_attackType = eForwardAttack;
 		}
 		else if (m_attackCnt > 2)
 		{
-			m_attackType = eRotationAttack;
+			_attackType = eRotationAttack;
 		}
+
+		BeginAttack(_attackType);
 
 		return;
 	}
@@ -843,8 +847,7 @@ void Boss::AttackManager()
 
 		if (m_attackFrame > kAttackFrame)
 		{
-			m_isAttack = true;
-			m_attackType = eRotationAttack;
+			BeginAttack(eRotationAttack);
 		}
 
 		return;
@@ -860,12 +863,35 @@ void Boss::AttackManager()
 
 		if (m_attackFrame > kAttackFrame)
 		{
-			m_isAttack = true;
-			m_attackType = eForwardAttack;
+			BeginAttack(eForwardAttack);
 		}
 
 		return;
 	}
+}
+
+void Boss::BeginAttack(UINT attackType)
+{
+	// 攻撃を優先する: のけぞり(ノックバック)と転倒を打ち切ってから、攻撃を始める
+	// 打ち切らないと、攻撃の再生と転倒の復帰(StandUp)のアニメーションが取り合いになり、固まる
+	if (m_spKnockBack)
+	{
+		m_spKnockBack->SetExpired(true);
+		m_spKnockBack = nullptr;
+	}
+
+	m_isKnockDown = false;
+	m_isDustEffect = false;
+	m_isHitAttack = false;
+
+	// 吹き飛びで上へ向かっていた勢いは止める(以降は通常の落下)
+	if (m_gravity < 0.0f)
+	{
+		m_gravity = 0.0f;
+	}
+
+	m_isAttack = true;
+	m_attackType = attackType;
 }
 
 void Boss::UpdateMist()

@@ -40,6 +40,9 @@ void Player::Init()
 
 void Player::Update()
 {
+	// マップエディターを開いている間は動かさない
+	if (!MapEditor::Instance().IsExpired()) return;
+
 	const float _dt = Application::Instance().GetDeltaTime() * 60;
 
 	if (!m_spModel) return;
