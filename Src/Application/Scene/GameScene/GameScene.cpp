@@ -236,6 +236,13 @@ void GameScene::Event()
 	{
 		m_spPlayer->SetIsTitle(true);
 	}
+
+	// リザルトが出たら、すぐにマウスを自由にする(ボタンが出るのを待たない)
+	if (m_spResultUI && m_spTPSCamera)
+	{
+		m_spTPSCamera->SetRotateByMouse(false);
+		m_spTPSCamera->SetMovieMouseLock(false);
+	}
 }
 
 void GameScene::Init()
@@ -281,6 +288,9 @@ void GameScene::EnterMenu()
 	m_objList.push_back(m_spTitleUI);
 
 	m_spTPSCamera->SetMoviePose(kCloseUpPose.localPos, kCloseUpPose.degAng);
+
+	// タイトルはマウスでボタンを押すので、マウスを固定しない
+	m_spTPSCamera->SetMovieMouseLock(false);
 }
 
 void GameScene::StartGame()
@@ -307,6 +317,9 @@ void GameScene::StartMovie()
 {
 	// マウスを非表示
 	Application::Instance().SetCursorVisible(false);
+
+	// 開始演出の間は、マウスを中央に固定する
+	m_spTPSCamera->SetMovieMouseLock(true);
 
 	m_isMenu = false;
 	m_isStarting = false;

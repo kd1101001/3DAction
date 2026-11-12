@@ -58,6 +58,10 @@ public:
 		m_DegAng = degAng;
 	}
 
+	// ムービー中にマウスを画面中央へ固定するか
+	// (タイトルのように、ムービー用のカメラでもマウスを使う画面では false にする)
+	void SetMovieMouseLock(bool isLock) { m_isMovieMouseLock = isLock; }
+
 	// ムービー終了: 現在の角度のまま通常のTPSカメラへ戻す
 	void EndMovie();
 
@@ -102,6 +106,9 @@ private:
 	bool m_isMovie = false;
 	// 通常時の角度
 	const Math::Vector3 m_DefaultDegAng = { 10.0f, 180.0f, 0.0f };
+
+	// ムービー中にマウスを中央へ固定するか
+	bool m_isMovieMouseLock = true;
 
 	bool m_isMovieWorld = false;
 	Math::Vector3 m_moviePos = {};

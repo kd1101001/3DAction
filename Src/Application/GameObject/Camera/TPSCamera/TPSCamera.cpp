@@ -25,6 +25,7 @@ void TPSCamera::Init()
 	// 技のカメラ固定の途中でシーンが変わっても、前の状態を持ち越さない
 	m_isMovieWorld = false;
 	m_isRoteByMouse = true;
+	m_isMovieMouseLock = true;
 	m_localOffset = Math::Vector3::Zero;
 	m_shakeLocal = Math::Vector3::Zero;
 
@@ -47,6 +48,12 @@ void TPSCamera::PostUpdate()
 	// エディターデバッグ
 	// ==================================================
 	if (!MapEditor::Instance().IsExpired()) { return; }
+
+	// ムービー中も、マウスは画面中央に固定する(別のウィンドウへ出ていかないように)
+	if ((m_isMovieWorld || m_isMovie) && m_isMovieMouseLock)
+	{
+		LockMouseToCenter();
+	}
 
 	// ワールド指定のムービー中は、位置と注視点からそのまま行列を作る
 	if (m_isMovieWorld)
@@ -241,7 +248,11 @@ void TPSCamera::EndMovie()
 	m_localPos = m_LocalPos;
 
 	// マウス回転の基準位置に戻す(開始時にカメラが飛ばないように)
-	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+	// 別のウィンドウを触っているときは、マウスを動かさない
+	if (IsGameWindowActive())
+	{
+		SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+	}
 }
 
 void TPSCamera::GetNormalPose(Math::Vector3& pos, Math::Vector3& lookAt)
