@@ -1044,6 +1044,9 @@ void Player::UpdateAttackMove()
 	// 経過フレームはコンボ側が数えている
 	const float _elapsed = m_combo.GetElapsedFrame();
 
+	// 今フレームの移動量(区間ごとの移動をまとめる)
+	Math::Vector3 _moveVec = Math::Vector3::Zero;
+
 	for (ActiveMove& _move : m_attackMoves)
 	{
 		// 開始〜終了フレームの間の進行度(0〜1)
@@ -1069,8 +1072,102 @@ void Player::UpdateAttackMove()
 		}
 
 		// 差分だけ動かす(壁に押し戻された位置から続きを動けるよう、絶対座標は上書きしない)
-		m_pos += _move.dir * _move.distance * (_eased - _move.prevEased);
+		_moveVec += _move.dir * _move.distance * (_eased - _move.prevEased);
 		_move.prevEased = _eased;
+	}
+
+	// 動かない(または移動量がほぼ0)なら、何もしない
+	if (_moveVec.LengthSquared() < 0.000001f) return;
+
+	// 壁の手前までに制限してから動かす(高速移動で壁を貫通しないように)
+	m_pos += LimitMoveByWall(_moveVec);
+
+	// 斜めに当たったときなど、壁に残ったわずかなめり込みを完全に押し出す
+	ResolveWallCollision(1.0f);
+}
+
+// ===========================================================================
+// 移動する方向へレイを1本飛ばし、壁に当たったら移動量を制限する
+// PostUpdateの壁判定は「動いた後の位置」だけを調べるため、1フレームの移動量が大きいと
+// 壁を飛び越えたり、壁の向こう側へ押し出されたりする。
+// ===========================================================================
+Math::Vector3 Player::LimitMoveByWall(const Math::Vector3& moveVec) const
+{
+	// 水平方向の移動だけを調べる(高さは、重力と地面判定に任せる)
+	Math::Vector3 _horizontal = moveVec;
+	_horizontal.y = 0.0f;
+
+	const float _length = _horizontal.Length();
+	if (_length < 0.0001f) return moveVec;
+
+	const Math::Vector3 _dir = _horizontal / _length;
+
+	// 壁の判定に使っている球の中心の高さから、移動する方向へレイを飛ばす
+	const Math::Vector3 _rayStart = m_pos + Math::Vector3(0.0f, m_BumpRadius, 0.0f);
+
+	// 球の半径ぶん手前で止めたいので、レイは「移動量 + 半径」まで伸ばす
+	const float _range = _length + m_BumpRadius;
+
+	// レイの情報を作る(タイプ・レイの始点・方向・長さ)
+	KdCollider::RayInfo _ray(KdCollider::TypeBumpObject, _rayStart, _dir, _range);
+
+	std::list<KdCollider::CollisionResult> _retList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!mapObj) continue;
+
+		mapObj->Intersects(_ray, &_retList);
+	}
+
+	// 一番近い壁までの距離(当たらなければ _range のまま)
+	float _nearest = _range;
+	for (auto& ret : _retList)
+	{
+		// 重なり量 = レイの長さ - 当たるまでの距離
+		const float _hitDist = _range - ret.m_overlapDistance;
+		_nearest = std::min(_nearest, _hitDist);
+	}
+
+	// 壁に当たらなければ、そのまま動く
+	if (_nearest >= _range) return moveVec;
+
+	// 壁の手前(球の半径ぶん手前)まで動く
+	const float _allowed = std::max(0.0f, _nearest - m_BumpRadius);
+
+	// 水平方向だけ短くする(高さの移動量はそのまま)
+	Math::Vector3 _limited = _dir * _allowed;
+	_limited.y = moveVec.y;
+
+	return _limited;
+}
+
+// ===========================================================================
+// 壁(マップオブジェクト)へのめり込みを押し出す
+// PostUpdateの壁判定と同じ判定。押し出す割合だけを引数にしている
+// ===========================================================================
+void Player::ResolveWallCollision(float resolveRatio)
+{
+	KdCollider::SphereInfo _sphere;
+	_sphere.m_sphere.Radius = m_BumpRadius;
+	_sphere.m_sphere.Center = m_pos;
+	_sphere.m_sphere.Center.y += m_BumpRadius;
+	_sphere.m_type = KdCollider::TypeBumpObject;
+
+	std::list<KdCollider::CollisionResult> _retList;
+	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!mapObj) continue;
+
+		mapObj->Intersects(_sphere, &_retList);
+	}
+
+	for (auto& ret : _retList)
+	{
+		// 少しのめり込みは処理しない
+		if (ret.m_overlapDistance < 0.01f) continue;
+
+		// 当たった面から押し返す
+		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * resolveRatio);
 	}
 }
 

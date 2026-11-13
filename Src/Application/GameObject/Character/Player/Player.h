@@ -252,6 +252,13 @@ private:
 	void LoadAttackMove(const AttackData& _data);   // 段の開始時に呼ぶ
 	void UpdateAttackMove();
 
+	// 1フレームの移動量を、壁の手前までに制限する(高速移動で壁を貫通しないように)
+	Math::Vector3 LimitMoveByWall(const Math::Vector3& moveVec) const;
+
+	// 壁(マップオブジェクト)へのめり込みを押し出す
+	//   resolveRatio : 1回でどれだけ解決するか(1.0で完全に押し出す)
+	void ResolveWallCollision(float resolveRatio);
+
 	// ブレンドタイムの既定値(JSONに設定が無い場合に使う)
 	static constexpr float kDefaultBlendTime = 5.0f;
 	// アニメーション速度の既定値(JSONに設定が無い場合に使う)
