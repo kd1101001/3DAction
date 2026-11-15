@@ -301,6 +301,7 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h" />
+    <ClInclude Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.h" />
     <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h" />
@@ -333,7 +334,6 @@
     <ClInclude Include="Src\Framework\Effekseer\KdEffekseerManager.h" />
     <ClInclude Include="Src\Framework\Font\KdFont.h" />
     <ClInclude Include="Src\Framework\GameObject\AnimationObject\AnimationObject.h" />
-    <ClInclude Include="Src\Framework\GameObject\Component\Component.h" />
     <ClInclude Include="Src\Framework\GameObject\KdGameObject.h" />
     <ClInclude Include="Src\Framework\GameObject\KdGameObjectFactory.h" />
     <ClInclude Include="Src\Framework\ImGuizmo\ImGuizmo.h" />
@@ -400,6 +400,7 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\TriggerBox\TriggerBox.cpp" />
     <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp" />
@@ -434,7 +435,6 @@
     <ClCompile Include="Src\Framework\Effekseer\KdEffekseerManager.cpp" />
     <ClCompile Include="Src\Framework\Font\KdFont.cpp" />
     <ClCompile Include="Src\Framework\GameObject\AnimationObject\AnimationObject.cpp" />
-    <ClCompile Include="Src\Framework\GameObject\Component\Component.cpp" />
     <ClCompile Include="Src\Framework\GameObject\KdGameObject.cpp" />
     <ClCompile Include="Src\Framework\GameObject\KdGameObjectFactory.cpp" />
     <ClCompile Include="Src\Framework\ImGuizmo\ImGuizmo.cpp" />

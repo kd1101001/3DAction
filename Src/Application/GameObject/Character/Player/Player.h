@@ -5,6 +5,7 @@
 #include "../../../GameSystem/CoolTimer/CoolTimer.h"
 #include "../../../Action/Combo/ComboController.h"
 #include "../../Camera/CameraMovie/CameraMovie.h"
+#include "PlayerInput/PlayerInput.h"
 
 class TPSCamera;
 class Attack;
@@ -14,7 +15,7 @@ class Player : public AnimationObject
 {
 public:
 	Player() {}
-	~Player()							override {}
+	~Player()							override;
 
 	void Init()							override;
 	void Update()						override;
@@ -23,7 +24,7 @@ public:
 	void DrawSprite()					override;
 	void GenerateDepthMapFromLight()	override;
 	void DrawDebug()					override;
-	void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
+	void OnHit(int dmg)					override;
 
 	void Control();
 
@@ -49,7 +50,7 @@ public:
 	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	// 前方方向の取得
-	inline const Math::Vector3& GetForWardDir()const { return m_mWorld.Forward(); }
+	Math::Vector3 GetForwardDir()const { return m_mWorld.Forward(); }
 
 	// 攻撃のタイプ
 	int GetAttackType()const;
@@ -62,8 +63,6 @@ public:
 
 	// 攻撃が生成されているか
 	bool GetAttack()const;
-
-	bool IsSpecialAttack()const { return m_isSpecialAttack; }
 
 	// 技でカメラが固定されている間(必殺技の演出中。戻っている間も含む)
 	bool IsCameraFixed() const { return m_isCameraFix; }
@@ -121,9 +120,6 @@ private:
 	// 敵の当たり判定用の半径
 	static constexpr float m_BumpRadius = 0.7f;
 
-	// 敵を押しているかどうか
-	bool m_isPushingEnemy = false;
-
 	// 敵を押している間の速度倍率(1.0で通常、0.5なら半分)
 	static constexpr float m_pushingSpeedScale = 0.5f;
 
@@ -166,10 +162,8 @@ private:
 	float m_move = 0.0f;
 
 	// クールタイム最大値
-	const int m_AttackCoolTimeMax = 40;
-	// クールタイム
-	int m_attackCoolTime = 0;
-
+	static constexpr int ATTACK_COOL_TIME_MAX = 40;
+	CoolTimer m_attackCoolTime{};
 
 	// 攻撃のタイプ
 	int m_attackType = 0;
@@ -183,8 +177,6 @@ private:
 
 	// 移動中かどうか
 	bool m_isMove = false;
-	// 移動中のキー入力かどうか
-	bool m_isMoveKey = false;
 	// 移動開始時の速度
 	float m_moveStartSpeed = 0.0f;
 
@@ -194,7 +186,6 @@ private:
 	// 攻撃しているかどうか
 	bool m_isAttack = false;
 
-	bool m_isSpecialAttack = false;
 
 	// 必殺技の演出後にカメラの座標、回転を戻すフラグ
 	bool m_isChangeCam = false;
@@ -253,7 +244,7 @@ private:
 	void UpdateAttackMove();
 
 	// 1フレームの移動量を、壁の手前までに制限する(高速移動で壁を貫通しないように)
-	Math::Vector3 LimitMoveByWall(const Math::Vector3& moveVec) const;
+	Math::Vector3 LimitAttackMoveByWall(const Math::Vector3& moveVec) const;
 
 	// 壁(マップオブジェクト)へのめり込みを押し出す
 	//   resolveRatio : 1回でどれだけ解決するか(1.0で完全に押し出す)
@@ -296,4 +287,8 @@ private:
 
 	float m_specialCoolTime = 0.0f;	// 必殺技の残りクールタイム(フレーム)
 	static constexpr float kSpecialCoolFrame = 600.0f;	// 必殺技のクールタイム(60fpsで10秒)
+
+	static constexpr AnimationInfo m_IdleAnimInfo = { "Idle", true, 5.0f, 0.0f, 0.0f };
+
+	PlayerInput m_playerInput;
 };

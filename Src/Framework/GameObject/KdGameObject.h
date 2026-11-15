@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "Component/Component.h"
-
 // ゲーム上に存在するすべてのオブジェクトの基底となるクラス
 class KdGameObject : public std::enable_shared_from_this<KdGameObject>
 {
@@ -43,7 +41,7 @@ public:
 
 	// ヒット関数
 	virtual void OnHit(){}
-	virtual void OnHit(const Math::Vector3& _hitDir) {}
+	virtual void OnHit(int dmg) {}
 	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) {}
 
 	virtual void SetAsset(const std::string&) {}
