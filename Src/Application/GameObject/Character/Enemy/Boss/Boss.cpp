@@ -40,6 +40,9 @@ void Boss::Init()
 
 void Boss::Update()
 {
+	// マップエディターを開いている間は動かさない
+	if (!MapEditor::Instance().IsExpired()) return;
+
 	// ノックダウンは追跡・攻撃より優先する
 	if (m_isForcedKnockDown)
 	{
@@ -355,6 +358,9 @@ void Boss::ChaseTarget()
 			isShouldMove = true;
 		}
 
+		// デルタタイムを60FPS換算に変換しておく(フレーム依存の速度計算用)
+		const float _dt = Application::Instance().GetDeltaTime() * 60;
+
 		if (isShouldMove)
 		{
 			m_isMove = true;
@@ -371,8 +377,8 @@ void Boss::ChaseTarget()
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 3.0f)
 			{
-				m_moveStartSpeed += 0.01f * (Application::Instance().GetDeltaTime() * 60);
-				m_moveStartSpeed *= std::pow(1.05f, (Application::Instance().GetDeltaTime() * 60));
+				m_moveStartSpeed += 0.01f * _dt;
+				m_moveStartSpeed *= std::pow(1.05f, _dt);
 				// 移動開始時の速度が1.0fを超えないように制限
 				if (m_moveStartSpeed > 1.0f)
 				{
@@ -401,7 +407,7 @@ void Boss::ChaseTarget()
 			approachScale = std::max(0.0f, std::min(1.0f, t));
 		}
 
-		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * (Application::Instance().GetDeltaTime() * 60);
+		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * _dt;
 	}
 }
 
@@ -816,35 +822,37 @@ void Boss::AttackManager()
 	// 通常攻撃
 	if (m_isPlayerAhead)
 	{
-		m_isAttack = true;
-		m_attackType = eAttack;
+		UINT _attackType = eAttack;
 
 		++m_attackCnt;
 
 		if (m_attackCnt > 3)
 		{
-			m_attackType = eForwardAttack;
+			_attackType = eForwardAttack;
 		}
 		else if (m_attackCnt > 2)
 		{
-			m_attackType = eRotationAttack;
+			_attackType = eRotationAttack;
 		}
+
+		BeginAttack(_attackType);
 
 		return;
 	}
+
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
 
 	// 回転攻撃
 	if (m_targetDistance < kRotationAttackDistance)
 	{
 		if (!m_isKnockDown)
 		{
-			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+			m_attackFrame += _dt;
 		}
 
 		if (m_attackFrame > kAttackFrame)
 		{
-			m_isAttack = true;
-			m_attackType = eRotationAttack;
+			BeginAttack(eRotationAttack);
 		}
 
 		return;
@@ -855,17 +863,40 @@ void Boss::AttackManager()
 	{
 		if (!m_isKnockDown)
 		{
-			m_attackFrame += Application::Instance().GetDeltaTime() * 60;
+			m_attackFrame += _dt;
 		}
 
 		if (m_attackFrame > kAttackFrame)
 		{
-			m_isAttack = true;
-			m_attackType = eForwardAttack;
+			BeginAttack(eForwardAttack);
 		}
 
 		return;
 	}
+}
+
+void Boss::BeginAttack(UINT attackType)
+{
+	// 攻撃を優先する: のけぞり(ノックバック)と転倒を打ち切ってから、攻撃を始める
+	// 打ち切らないと、攻撃の再生と転倒の復帰(StandUp)のアニメーションが取り合いになり、固まる
+	if (m_spKnockBack)
+	{
+		m_spKnockBack->SetExpired(true);
+		m_spKnockBack = nullptr;
+	}
+
+	m_isKnockDown = false;
+	m_isDustEffect = false;
+	m_isHitAttack = false;
+
+	// 吹き飛びで上へ向かっていた勢いは止める(以降は通常の落下)
+	if (m_gravity < 0.0f)
+	{
+		m_gravity = 0.0f;
+	}
+
+	m_isAttack = true;
+	m_attackType = attackType;
 }
 
 void Boss::UpdateMist()

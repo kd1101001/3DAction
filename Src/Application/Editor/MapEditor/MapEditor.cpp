@@ -181,6 +181,9 @@ void MapEditor::GuiProcess()
 		!ImGui::GetIO().WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 	{
 		PickObjectUnderCursor();
+
+		// マップオブジェクトを選んだら、敵の配置の選択は外す(ギズモが重ならないように)
+		if (!m_selectedIndices.empty()) { m_formationEditor.ClearSelection(); }
 	}
 
 	//===========================================================
@@ -642,10 +645,13 @@ void MapEditor::GuiProcess()
 
 	m_formationEditor.DrawGui();
 
+	// 敵の配置を一覧で選んだら、マップオブジェクトの選択は外す
+	if (m_formationEditor.TakeSelectionChanged()) { ClearSelection(); }
+
 	//===========================================================
 	// ImGuizmo表示(選択中オブジェクトがある場合のみ)
 	//===========================================================
-	if (!m_selectedIndices.empty())
+	if (!m_selectedIndices.empty() && !m_formationEditor.HasSelection())
 	{
 		const auto& cb = KdShaderManager::Instance().GetCameraCB();
 
@@ -764,6 +770,13 @@ void MapEditor::GuiProcess()
 				spObj->SetWorldMatrix(newWorld);
 			}
 		}
+	}
+
+	// 敵の配置のギズモ(選択中の配置がある場合のみ)
+	if (m_formationEditor.HasSelection())
+	{
+		const auto& cb = KdShaderManager::Instance().GetCameraCB();
+		m_formationEditor.DrawGizmo(cb.mView, cb.mProj);
 	}
 
 	// ログウィンドウ
@@ -1626,7 +1639,7 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 		if (!_culler.IsModelShadowVisibleOBB(model, mapObj->GetMatrix())) continue;
 
 		// 影は、細かい形が見えにくいので、一番軽いLODで描く(エディタを使っている間は元のモデル)
-		const std::shared_ptr<KdModelData> shadowModel = m_isExpired ? mapObj->GetShadowModel() : model;
+		const std::shared_ptr<KdModelData> shadowModel = model;
 
 		KdModelData* pKey = shadowModel.get();
 

@@ -9,6 +9,7 @@ namespace
 		case FormationType::Line:   return "Line";
 		case FormationType::Circle: return "Circle";
 		case FormationType::Sparse: return "Sparse";
+		case FormationType::Rect:   return "Rect";
 		}
 		return "Circle";
 	}
@@ -17,7 +18,24 @@ namespace
 	{
 		if (name == "Line")   return FormationType::Line;
 		if (name == "Sparse") return FormationType::Sparse;
+		if (name == "Rect")   return FormationType::Rect;
 		return FormationType::Circle;	// 未知の文字列は円にする
+	}
+
+	const char* ToString(FacingMode mode)
+	{
+		switch (mode)
+		{
+		case FacingMode::Formation: return "Formation";
+		case FacingMode::Fixed:     return "Fixed";
+		}
+		return "Formation";
+	}
+
+	FacingMode ToFacingMode(const std::string& name)
+	{
+		if (name == "Fixed") return FacingMode::Fixed;
+		return FacingMode::Formation;	// 未知の文字列は隊形と同じ向きにする
 	}
 }
 
@@ -25,13 +43,17 @@ void to_json(nlohmann::json& json, const FormationPlacement& placement)
 {
 	json =
 	{
-		{ "Id",    placement.id },
-		{ "Type",  ToString(placement.type) },
-		{ "Pos",   { placement.pos.x, placement.pos.y, placement.pos.z } },
-		{ "AngY",  placement.angY },
-		{ "Count", placement.spawnNum },
-		{ "Seed",  placement.seed },
-		{ "Wave",  placement.wave }
+		{ "Id",         placement.id },
+		{ "Type",       ToString(placement.type) },
+		{ "Pos",        { placement.pos.x, placement.pos.y, placement.pos.z } },
+		{ "AngY",       placement.angY },
+		{ "Count",      placement.spawnNum },
+		{ "Seed",       placement.seed },
+		{ "Wave",       placement.wave },
+		{ "Columns",    placement.columns },
+		{ "FacingMode", ToString(placement.facingMode) },
+		{ "EnemyAngY",  placement.enemyAngY },
+		{ "Radius",     placement.sparseRadius }
 	};
 }
 
@@ -43,6 +65,12 @@ void from_json(const nlohmann::json & json, FormationPlacement & placement)
 	placement.spawnNum	= json.value("Count", 1);
 	placement.seed		= json.value("Seed", 0);
 	placement.wave		= json.value("Wave", 0);
+
+	// 新しい項目は、無い場合(古いJson)でも既定値で読める
+	placement.columns		= json.value("Columns", 5);
+	placement.facingMode	= ToFacingMode(json.value("FacingMode", std::string("Formation")));
+	placement.enemyAngY		= json.value("EnemyAngY", 0.0f);
+	placement.sparseRadius	= json.value("Radius", 10.0f);
 
 	if (json.contains("Pos") && json["Pos"].size() == 3)
 	{

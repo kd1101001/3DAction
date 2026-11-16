@@ -3,8 +3,8 @@
 class CameraBase : public KdGameObject
 {
 public:
-	CameraBase()						{}
-	virtual ~CameraBase()	override	{}
+	CameraBase() {}
+	virtual ~CameraBase()	override {}
 
 	void Init()				override;
 	void PreDraw()			override;
@@ -26,9 +26,9 @@ public:
 	const Math::Matrix GetRotationMatrix()const
 	{
 		return Math::Matrix::CreateFromYawPitchRoll(
-		       DirectX::XMConvertToRadians(m_DegAng.y),
-		       DirectX::XMConvertToRadians(m_DegAng.x),
-		       DirectX::XMConvertToRadians(m_DegAng.z));
+			DirectX::XMConvertToRadians(m_DegAng.y),
+			DirectX::XMConvertToRadians(m_DegAng.x),
+			DirectX::XMConvertToRadians(m_DegAng.z));
 	}
 
 	const Math::Vector3& GetDegAng()const { return m_DegAng; }
@@ -36,7 +36,7 @@ public:
 	const Math::Matrix GetRotationYMatrix() const
 	{
 		return Math::Matrix::CreateRotationY(
-			   DirectX::XMConvertToRadians(m_DegAng.y));
+			DirectX::XMConvertToRadians(m_DegAng.y));
 	}
 
 	void RegistHitObject(const std::shared_ptr<KdGameObject>& object)
@@ -51,16 +51,23 @@ public:
 
 protected:
 	// カメラ回転用角度
-	Math::Vector3								m_DegAng		= Math::Vector3::Zero;
+	Math::Vector3								m_DegAng = Math::Vector3::Zero;
 
 	void UpdateRotateByMouse();
 
-	std::shared_ptr<KdCamera>					m_spCamera		= nullptr;
+	// ムービー中など、マウスを画面中央に固定し続ける
+	void LockMouseToCenter();
+
+	// このゲームのウィンドウが、いま一番手前(操作対象)か
+	// 別のウィンドウを触っているときは、マウスを固定しないために使う
+	static bool IsGameWindowActive();
+
+	std::shared_ptr<KdCamera>					m_spCamera = nullptr;
 	std::weak_ptr<KdGameObject>					m_wpTarget;
 	std::vector<std::weak_ptr<KdGameObject>>	m_wpHitObjectList{};
 
-	Math::Matrix								m_mLocalPos		= Math::Matrix::Identity;
-	Math::Matrix								m_mRotation		= Math::Matrix::Identity;
+	Math::Matrix								m_mLocalPos = Math::Matrix::Identity;
+	Math::Matrix								m_mRotation = Math::Matrix::Identity;
 
 	// カメラ回転用マウス座標の差分
 	POINT										m_FixMousePos{};

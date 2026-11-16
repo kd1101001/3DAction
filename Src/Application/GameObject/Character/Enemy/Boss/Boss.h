@@ -54,6 +54,9 @@ private:
 	void RotationAttack();
 	void AttackManager();
 
+	// 攻撃を始める。のけぞり・転倒より攻撃を優先し、それらを打ち切ってから始める
+	void BeginAttack(UINT attackType);
+
 	// 黒い靄を出し続ける(生きている間)
 	void UpdateMist();
 	float m_mistTimer = 0.0f;

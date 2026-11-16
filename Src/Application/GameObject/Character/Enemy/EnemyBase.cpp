@@ -289,7 +289,7 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 
 	auto spPlayer = m_wpTarget.lock();
 
-	m_dir = spPlayer->GetForWardDir();
+	m_dir = spPlayer->GetForwardDir();
 	m_dir.Normalize();
 	m_dir *= -1;
 	UpdateRotate();
@@ -539,7 +539,7 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	if (auto spPlayer = m_wpTarget.lock())
 	{
 		m_spKnockBack->SetPlayerPos(spPlayer->GetPos());
-		m_spKnockBack->SetPlayerForWardDir(spPlayer->GetForWardDir());
+		m_spKnockBack->SetPlayerForWardDir(spPlayer->GetForwardDir());
 
 		// ノックバック速度は、プレイヤーの現在の攻撃(段)から取得する
 		m_spKnockBack->SetSpeed(spPlayer->GetKnockBackSpeed());

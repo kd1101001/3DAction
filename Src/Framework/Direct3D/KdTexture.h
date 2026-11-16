@@ -22,31 +22,31 @@ public:
 	// 画像の高さを取得
 	UINT								GetHeight() const { return m_desc.Height; }
 	// 画像の全情報を取得
-	const D3D11_TEXTURE2D_DESC&			GetInfo() const { return m_desc; }
+	const D3D11_TEXTURE2D_DESC& GetInfo() const { return m_desc; }
 	// ファイルパス取得(Load時のみ)
-	const std::string&					GetFilepath() const { return m_filepath; }
+	const std::string& GetFilepath() const { return m_filepath; }
 
 	// 画像リソースを取得
-	const ID3D11Texture2D*				GetResource() const;
-	ID3D11Texture2D*					WorkResource() const;
+	const ID3D11Texture2D* GetResource() const;
+	ID3D11Texture2D* WorkResource() const;
 
 	// シェーダリソースビュー取得
-	const ID3D11ShaderResourceView*		GetSRView() const { return m_srv; }
-	ID3D11ShaderResourceView*			WorkSRView() const { return m_srv; }	
+	const ID3D11ShaderResourceView* GetSRView() const { return m_srv; }
+	ID3D11ShaderResourceView* WorkSRView() const { return m_srv; }
 	// シェーダリソースビューのアドレス取得
-	const ID3D11ShaderResourceView* const*	GetSRViewAddress() const { return &m_srv; }
-	ID3D11ShaderResourceView* const*		WorkSRViewAddress() const { return &m_srv; }
+	const ID3D11ShaderResourceView* const* GetSRViewAddress() const { return &m_srv; }
+	ID3D11ShaderResourceView* const* WorkSRViewAddress() const { return &m_srv; }
 
 	// レンダーターゲットビュー取得
-	const ID3D11RenderTargetView*		GetRTView() const { return m_rtv; }
-	ID3D11RenderTargetView*				WorkRTView() const { return m_rtv; }
+	const ID3D11RenderTargetView* GetRTView() const { return m_rtv; }
+	ID3D11RenderTargetView* WorkRTView() const { return m_rtv; }
 	// レンダーターゲットビューのアドレス取得
-	const ID3D11RenderTargetView* const*	GetRTViewAddress() const { return &m_rtv; }
-	ID3D11RenderTargetView* const*			WorkRTViewAddress() const { return &m_rtv; }
+	const ID3D11RenderTargetView* const* GetRTViewAddress() const { return &m_rtv; }
+	ID3D11RenderTargetView* const* WorkRTViewAddress() const { return &m_rtv; }
 
 	// 深度ステンシルビュー取得
-	const ID3D11DepthStencilView*		GetDSView() const { return m_dsv; }
-	ID3D11DepthStencilView*				WorkDSView() const { return m_dsv; }
+	const ID3D11DepthStencilView* GetDSView() const { return m_dsv; }
+	ID3D11DepthStencilView* WorkDSView() const { return m_dsv; }
 
 	//====================================================
 	//
@@ -60,6 +60,11 @@ public:
 	// ・depthStencil	… 深度ステンシルビューを生成する(Zバッファにする)
 	// ・generateMipmap	… ミップマップ生成する？
 	bool Load(std::string_view filename, bool renderTarget = false, bool depthStencil = false, bool generateMipmap = true);
+
+	// 読み込める画像が存在するかを返す
+	// 元画像が無くてもDDSキャッシュがあれば Load() は成功するため、
+	// 読み込み前に存在確認をする側はこちらを使う
+	static bool ExistsSourceOrDdsCache(std::string_view filename);
 
 	//====================================================
 	//
@@ -121,7 +126,7 @@ public:
 	KdTexture() {}
 
 	// 
-	KdTexture(std::string_view filename )
+	KdTexture(std::string_view filename)
 	{
 		Load(filename);
 	}
@@ -139,12 +144,23 @@ public:
 
 private:
 
+	//----------------------------------------------------------
+	// DDSキャッシュ
+	// WICデコード+ミップ生成(CPU処理)は毎回コストがかかるため、
+	// 一度生成したミップ済み画像をDDS形式でファイルに保存しておき、
+	// 次回以降はそちらを直接読み込むことでデコード+ミップ生成を省略する
+	//----------------------------------------------------------
+
+	// filename に対応するDDSキャッシュパスを返す(同じフォルダに置く)
+	// (公開しているのは ExistsSourceOrDdsCache() のみ)
+	static std::string GetDdsCachePath(std::string_view filename);
+
 	// シェーダリソースビュー(読み取り用)
-	ID3D11ShaderResourceView*	m_srv = nullptr;
+	ID3D11ShaderResourceView* m_srv = nullptr;
 	// レンダーターゲットビュー(書き込み用)
-	ID3D11RenderTargetView*		m_rtv = nullptr;
+	ID3D11RenderTargetView* m_rtv = nullptr;
 	// 深度ステンシルビュー(Zバッファ用)
-	ID3D11DepthStencilView*		m_dsv = nullptr;
+	ID3D11DepthStencilView* m_dsv = nullptr;
 
 	// 画像情報
 	D3D11_TEXTURE2D_DESC		m_desc = {};

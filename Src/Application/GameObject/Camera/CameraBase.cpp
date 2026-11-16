@@ -28,6 +28,28 @@ void CameraBase::SetTarget(const std::shared_ptr<KdGameObject>& target)
 	m_wpTarget = target;
 }
 
+bool CameraBase::IsGameWindowActive()
+{
+	const HWND _hWnd = GetForegroundWindow();
+	if (!_hWnd) { return false; }
+
+	// 一番手前のウィンドウが、このプログラムのものか
+	DWORD _processId = 0;
+	GetWindowThreadProcessId(_hWnd, &_processId);
+	return _processId == GetCurrentProcessId();
+}
+
+void CameraBase::LockMouseToCenter()
+{
+	// デバッグ用(Shiftを押している間は固定しない)
+	if (GetAsyncKeyState(VK_SHIFT) & 0x8000) { return; }
+
+	// 別のウィンドウを触っているときは固定しない
+	if (!IsGameWindowActive()) { return; }
+
+	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
+}
+
 void CameraBase::UpdateRotateByMouse()
 {
 	// ===================================
@@ -37,6 +59,9 @@ void CameraBase::UpdateRotateByMouse()
 	// ===================================
 	if (GetAsyncKeyState(VK_SHIFT) & 0x8000)return;
 	if (!m_isRoteByMouse) return;
+
+	// 別のウィンドウを触っているときは、回転もマウス固定もしない
+	if (!IsGameWindowActive()) return;
 
 	// マウスでカメラを回転させる処理
 	POINT _nowPos;

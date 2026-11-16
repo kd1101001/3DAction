@@ -16,6 +16,16 @@ public:
 	void DrawDebug();
 	void DrawLitMDInstanced();	// 敵のプレビュー描画
 
+	// ギズモ(選択中の配置を移動する)
+	void DrawGizmo(const Math::Matrix& view, const Math::Matrix& proj);
+
+	// 配置を選択中か
+	bool HasSelection() const { return m_selectedIndex >= 0 && m_selectedIndex < (int)m_placements.size(); }
+	void ClearSelection() { m_selectedIndex = -1; }
+
+	// 一覧などで選択が変わったか(true を返すと、フラグは下ろされる)
+	bool TakeSelectionChanged() { const bool _isChanged = m_isSelectionChanged; m_isSelectionChanged = false; return _isChanged; }
+
 private:
 
 	void AddPlacement();
@@ -50,5 +60,6 @@ private:
 
 	std::vector<DebugShape> m_debugShapes;
 	bool m_isShapeDirty = true;	// 図形の作り直しが必要か
+	bool m_isSelectionChanged = false;	// 選択が変わったか(MapEditor側の選択を外すため)
 
 };

@@ -382,7 +382,7 @@ void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 		_enemy->SetJsonData(m_json);
 		_enemy->Init();
 		_enemy->SetPos(offset);
-		_enemy->SetRotY(placement.angY);
+		_enemy->SetRotY(FormationGenerator::GetEnemyAngY(placement));
 		_enemy->SetHitPoint(_hp);
 
 		if (auto spPlayer = m_wpPlayer.lock())
