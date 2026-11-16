@@ -9,32 +9,18 @@ void AnimationObject::PlayAnimation(const std::string& animName, bool isLoop, fl
 
 	if (!spAnimData) return;
 
-	// Blender のフレーム数 を VisualStudio のフレーム数に変換
-	const float FrameChange = 1 / 24.0f * 60.0f;
+	// Blender のフレーム数 を ゲーム側（60fps）のフレーム数に変換
+	constexpr float kFrameChange = 1 / 24.0f * 60.0f;
 
 	// 変換
-	float _blendTime = blendTime * FrameChange;
-	float _startTime = startTime * FrameChange;
-	float _loopStartTime = loopStartTime * FrameChange;
+	float _blendTime	 = blendTime * kFrameChange;
+	float _startTime	 = startTime * kFrameChange;
+	float _loopStartTime = loopStartTime * kFrameChange;
 
 	m_upAnimator->SetAnimation(spAnimData, isLoop, _blendTime, _startTime, _loopStartTime, isForce);
 }
 
 void AnimationObject::PlayAnimation(const AnimationInfo& animInfo)
 {
-	if (!m_spModel) return;
-
-	const auto& spAnimData = m_spModel->GetAnimation(animInfo.name);
-
-	if (!spAnimData) return;
-
-	// Blender のフレーム数 を VisualStudio のフレーム数に変換
-	const float FrameChange = 1 / 24.0f * 60.0f;
-
-	// 変換
-	float _blendTime	 = animInfo.blendTime * FrameChange;
-	float _startTime	 = animInfo.startTime * FrameChange;
-	float _loopStartTime = animInfo.loopStartTime * FrameChange;
-
-	m_upAnimator->SetAnimation(spAnimData, animInfo.isLoop, _blendTime, _startTime, _loopStartTime, false);
+	PlayAnimation(animInfo.name, animInfo.isLoop, animInfo.blendTime, animInfo.startTime, animInfo.loopStartTime, animInfo.isForce);
 }

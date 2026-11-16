@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-// ゲーム上に存在するすべてのオブジェクトの基底となるクラス
 class AnimationObject : public KdGameObject
 {
 public:
@@ -16,6 +15,7 @@ public:
 		float		blendTime		= 0.0f;
 		float		startTime		= 0.0f;
 		float		loopStartTime	= 0.0f;
+		bool		isForce			= false;
 	};
 
 	// アニメーションを再生（アニメーション名）
@@ -35,8 +35,5 @@ protected:
 
 	// 再生速度
 	float                        m_animSpeed	 = 1.0f;
-
-	// ループ開始タイム
-	float 						 m_loopStartTime = 0.0f;
 
 };

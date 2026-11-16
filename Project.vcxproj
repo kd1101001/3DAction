@@ -300,6 +300,8 @@
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.h" />
+    <ClInclude Include="Src\Application\GameObject\Character\Player\AttackCameraController\AttackCameraController.h" />
+    <ClInclude Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\Player.h" />
     <ClInclude Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.h" />
     <ClInclude Include="Src\Application\GameObject\Environment\Sky\Sky.h" />
@@ -399,6 +401,8 @@
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationGenerator.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\Formation\FormationPlacement.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Character\Player\AttackCameraController\AttackCameraController.cpp" />
+    <ClCompile Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\Player.cpp" />
     <ClCompile Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.cpp" />
     <ClCompile Include="Src\Application\GameObject\Environment\Sky\Sky.cpp" />

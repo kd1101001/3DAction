@@ -229,6 +229,12 @@
     <Filter Include="Src\Application\GameObject\Character\Player\PlayerInput">
       <UniqueIdentifier>{2f752c6d-7284-489e-8de1-a51c9812518f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Player\AttackCameraController">
+      <UniqueIdentifier>{e3a9e0dd-2b00-4f71-83ea-4bc1ed4ea96d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Player\AttackMoveController">
+      <UniqueIdentifier>{cdae359f-9a09-4edb-b103-9baf8b10290a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -549,6 +555,12 @@
     <ClInclude Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.h">
       <Filter>Src\Application\GameObject\Character\Player\PlayerInput</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Player\AttackCameraController\AttackCameraController.h">
+      <Filter>Src\Application\GameObject\Character\Player\AttackCameraController</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.h">
+      <Filter>Src\Application\GameObject\Character\Player\AttackMoveController</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -829,6 +841,12 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Player\PlayerInput\PlayerInput.cpp">
       <Filter>Src\Application\GameObject\Character\Player\PlayerInput</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Player\AttackCameraController\AttackCameraController.cpp">
+      <Filter>Src\Application\GameObject\Character\Player\AttackCameraController</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.cpp">
+      <Filter>Src\Application\GameObject\Character\Player\AttackMoveController</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

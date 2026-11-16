@@ -4,8 +4,10 @@
 
 #include "../../../GameSystem/CoolTimer/CoolTimer.h"
 #include "../../../Action/Combo/ComboController.h"
-#include "../../Camera/CameraMovie/CameraMovie.h"
+
 #include "PlayerInput/PlayerInput.h"
+#include "AttackCameraController/AttackCameraController.h"
+#include "AttackMoveController/AttackMoveController.h"
 
 class TPSCamera;
 class Attack;
@@ -28,14 +30,15 @@ public:
 
 	void Control();
 
-	void SetCamera(const std::shared_ptr<TPSCamera>& _camera)
+	void SetSword(const std::shared_ptr<Sword>& sword)
 	{
-		m_wpCamera = _camera;
+		m_wpSword = sword;
 	}
 
-	void SetSword(const std::shared_ptr<Sword>& _sword)
+	void SetCamera(const std::shared_ptr<TPSCamera>& spCamera)
 	{
-		m_wpSword = _sword;
+		m_wpCamera = spCamera;
+		m_attackCamera.SetCamera(spCamera);
 	}
 
 	void SetParam(const Math::Vector3& _pos, float angle, bool isTitle);
@@ -46,8 +49,6 @@ public:
 	void StopForEvent();
 	// 攻撃の入力だけを止める(走りなどの移動はできる)。出ている技は最後まで出る
 	void SetAttackLock(bool isLock) { m_isAttackLock = isLock; }
-
-	inline std::shared_ptr<KdModelWork> GetModel()const { return m_spModel; }
 
 	// 前方方向の取得
 	Math::Vector3 GetForwardDir()const { return m_mWorld.Forward(); }
@@ -64,13 +65,7 @@ public:
 	// 攻撃が生成されているか
 	bool GetAttack()const;
 
-	// 技でカメラが固定されている間(必殺技の演出中。戻っている間も含む)
-	bool IsCameraFixed() const { return m_isCameraFix; }
-
 	int GetHP()const { return m_hp; }
-
-	// デバッグウィンドウから直接編集できるよう、参照を返す
-	nlohmann::json& WorkAttackJson() { return m_atkJson; }
 
 	// コンボデータ(技とつながり)のJSON。調整ウィンドウから直接編集する
 	nlohmann::json& WorkComboJson() { return m_comboJson; }
@@ -89,8 +84,6 @@ public:
 	// 敗北の演出が進み、リザルトを出してよいか
 	bool IsDefeatFinished() const { return m_isDefeated && m_defeatFrame >= kDefeatResultFrame; }
 
-	bool IsEnemyFade() const { return m_isCameraFix && m_isEnemyFade; }
-
 	// 連続ヒット数(一定時間当てないと0に戻る)
 	int GetHitCount() const { return m_hitCount; }
 
@@ -98,10 +91,15 @@ public:
 	//   今そのボタンを押すと、次の技へつながるか(コンボ中は今のノード、それ以外はStartノードから)
 	bool CanAttackInput(ComboInput input) const;
 	//   今そのボタンを押しているか
-	bool IsAttackKeyDown(ComboInput input) const { return m_isPrevAttackKey[(int)input]; }
+	bool IsAttackKeyDown(ComboInput input) const;
 
 	// 必殺技のクールタイムの残りの割合(1=使った直後 0=使える)
 	float GetSpecialCoolRate() const { return m_specialCoolTime / kSpecialCoolFrame; }
+
+	// 技でカメラが固定されている間(必殺技の演出中。戻っている間も含む)
+	bool IsCameraFixed() const { return m_attackCamera.IsCameraFixed(); }
+
+	bool IsEnemyFade() const { return m_attackCamera.IsEnemyFade(); }
 
 private:
 
@@ -118,15 +116,12 @@ private:
 	void PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret);
 
 	// 敵の当たり判定用の半径
-	static constexpr float m_BumpRadius = 0.7f;
-
-	// 敵を押している間の速度倍率(1.0で通常、0.5なら半分)
-	static constexpr float m_pushingSpeedScale = 0.5f;
+	static constexpr float kBumpRadius = 0.7f;
 
 	// 前方に敵がいるときの速度倍率・判定条件
-	static constexpr float m_frontCheckDistance = 2.0f;    // この距離以内にいるかを調べる
-	static constexpr float m_frontCheckDotThreshold = 0.7f; // 前方判定の内積しきい値(1.0が真正面)
-	static constexpr float m_frontSlowSpeedScale = 0.6f;    // 前方に敵がいるときの速度倍率
+	static constexpr float kFrontCheckDistance = 2.0f;    // この距離以内にいるかを調べる
+	static constexpr float kFrontCheckDotThreshold = 0.7f; // 前方判定の内積しきい値(1.0が真正面)
+	static constexpr float kFrontSlowSpeedScale = 0.6f;    // 前方に敵がいるときの速度倍率
 
 	// 今フレーム、前方に敵がいるかどうか
 	bool m_isEnemyAhead = false;
@@ -141,8 +136,8 @@ private:
 	std::weak_ptr<KdSoundInstance> m_wpRunSE = {};
 
 	std::vector<std::weak_ptr<KdGameObject>> m_nearByBumpCache = {};	// 周囲のBumpオブジェクト検索結果の使い回し用バッファ
-	std::weak_ptr<TPSCamera> m_wpCamera;
 	std::weak_ptr<Sword> m_wpSword;
+	std::weak_ptr<TPSCamera> m_wpCamera;
 
 	// 方向ベクトル
 	Math::Vector3 m_moveDir = {};
@@ -150,30 +145,25 @@ private:
 	// 座標
 	Math::Vector3 m_pos = {};
 
-	// 剣の座標
-	Math::Vector3 m_swordPos = {};
-
 	// 回転(Y)行列
 	Math::Matrix m_rotYMat = Math::Matrix::Identity;
 
-
-	// 移動量
-	const float m_MoveSpeed = 0.2f;
-	float m_move = 0.0f;
+	// 移動速度
+	static constexpr float kMoveSpeed = 0.2f;
 
 	// クールタイム最大値
-	static constexpr int ATTACK_COOL_TIME_MAX = 40;
+	static constexpr int kAttackCoolTimeMax = 40;
 	CoolTimer m_attackCoolTime{};
 
 	// 攻撃のタイプ
 	int m_attackType = 0;
 
-	struct moveEase
+	struct MoveEase
 	{
-		float add;
-		float mul;
+		float add = 0.0f;
+		float mul = 0.0f;
 	};
-	moveEase m_moveEase;
+	MoveEase m_moveEase;
 
 	// 移動中かどうか
 	bool m_isMove = false;
@@ -186,17 +176,7 @@ private:
 	// 攻撃しているかどうか
 	bool m_isAttack = false;
 
-
-	// 必殺技の演出後にカメラの座標、回転を戻すフラグ
-	bool m_isChangeCam = false;
-	float m_changeCamCnt = 0;
-
-	// 攻撃パスのjson
-	nlohmann::json m_atkJson = {};
 	nlohmann::json m_json = {};
-
-	// 攻撃ボタンが前のフレームで押されていたか(押した瞬間だけ反応させる)
-	bool m_isPrevAttackKey[(int)ComboInput::Count] = {};
 
 	// 重力
 	float m_gravity = 0.0f;
@@ -214,33 +194,7 @@ private:
 	std::shared_ptr<ComboData>    m_spComboData = nullptr;
 	ComboController               m_combo;
 
-	// 攻撃ごとの移動(JSONで設定)
-	enum class AttackMoveEase { Linear, InSine, OutSine, InOutSine, OutBounce };
-
-	// 今の技の移動(区間ごと)。技が始まるたびに作り直す
-	struct ActiveMove
-	{
-		AttackMoveEase ease = AttackMoveEase::Linear;
-		float          distance = 0.0f;
-		float          startFrame = 0.0f;
-		float          endFrame = 0.0f;
-		float          prevEased = 0.0f;   // 前フレームまでのイージング値(差分移動用)
-		Math::Vector3  dir = {};           // 移動方向(技の開始時に固定)
-	};
-	std::vector<ActiveMove> m_attackMoves;
-
-	// 技の間だけカメラを固定する(ComboData.json の "Camera")
-	void StartCameraFix(const CameraFixData& _data);
-	void UpdateCameraFix();
-	void ReleaseCameraFix();   // 技が終わったら、カメラを通常の位置へ戻し始める
-
-	CameraMovie    m_cameraMovie = {};
-	bool           m_isCameraFix = false;       // カメラを固定している(戻っている間も含む)
-	bool           m_isCameraLookFixed = false; // 注視点がワールド座標で指定されているか
-	float          m_cameraLookHeight = 1.0f;
-	Math::Vector3  m_cameraDegAng = {};         // 開始時のカメラ角度(ムービー中は変えない)
-
-	void LoadAttackMove(const AttackData& _data);   // 段の開始時に呼ぶ
+	// 攻撃による移動を反映する(壁判定込み)
 	void UpdateAttackMove();
 
 	// 1フレームの移動量を、壁の手前までに制限する(高速移動で壁を貫通しないように)
@@ -250,8 +204,6 @@ private:
 	//   resolveRatio : 1回でどれだけ解決するか(1.0で完全に押し出す)
 	void ResolveWallCollision(float resolveRatio);
 
-	// ブレンドタイムの既定値(JSONに設定が無い場合に使う)
-	static constexpr float kDefaultBlendTime = 5.0f;
 	// アニメーション速度の既定値(JSONに設定が無い場合に使う)
 	static constexpr float kDefaultAnimSpeed = 1.0f;
 
@@ -268,17 +220,6 @@ private:
 	// 攻撃の入力を受け付けないか
 	bool m_isAttackLock = false;
 
-
-	void StartCameraOrbit(const CameraFixData& data, const Math::Vector3& startPos);
-
-	CameraFixData m_orbitData = {};
-	bool  m_isCameraOrbit = false;
-	float m_orbitStartAngle = 0.0f;
-	float m_orbitStartRadius = 0.0f;
-	float m_orbitStartHeight = 0.0f;
-
-	bool m_isEnemyFade = true;	// 固定中、カメラ前の敵を透けさせるか
-
 	// 連続ヒット数
 	void AddHitCount();
 	int   m_hitCount = 0;
@@ -288,7 +229,13 @@ private:
 	float m_specialCoolTime = 0.0f;	// 必殺技の残りクールタイム(フレーム)
 	static constexpr float kSpecialCoolFrame = 600.0f;	// 必殺技のクールタイム(60fpsで10秒)
 
-	static constexpr AnimationInfo m_IdleAnimInfo = { "Idle", true, 5.0f, 0.0f, 0.0f };
+	static constexpr AnimationInfo kIdleAnimInfo = { "Idle", true, 5.0f, 0.0f, 0.0f };
 
 	PlayerInput m_playerInput;
+	AttackCameraController m_attackCamera;
+	AttackMoveController m_attackMove;
+
+	// 土埃発生タイマー
+	float m_dustTimer = 0.0f;
+	static constexpr float kDustInterval = 10.0f;
 };
