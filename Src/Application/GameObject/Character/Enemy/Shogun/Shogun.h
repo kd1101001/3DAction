@@ -14,11 +14,11 @@ enum
 	eRotationAttack
 };
 
-class Boss : public EnemyBase
+class Shogun : public EnemyBase
 {
 public:
-	Boss() {}
-	~Boss() {}
+	Shogun() {}
+	~Shogun() {}
 
 	void Init()			override;
 	void Update()		override;
@@ -64,8 +64,6 @@ private:
 
 	void UpdateAttackHit();                 // 攻撃判定を更新し、期限切れなら破棄する
 	bool m_isAttackHitCreated = false;      // 現在の攻撃で、判定(m_spAttack)を生成済みか
-
-	static constexpr float kBossScale = 2.5f;
 
 	// 回転攻撃の判定(仮の値)
 	static constexpr float kRotationHitStartTime = 20.0f;   // 判定を出すアニメーション時間

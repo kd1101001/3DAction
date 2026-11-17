@@ -221,8 +221,9 @@ void EnemyBase::PostUpdate()
 	// ====================================================
 	KdCollider::SphereInfo sphere;
 	sphere.m_sphere.Center = m_pos;
-	sphere.m_sphere.Radius = m_BumpRadius;
-	sphere.m_sphere.Center.y += m_BumpRadius;
+	const float _bumpRadius = m_BumpRadius * m_bodyScale;
+	sphere.m_sphere.Radius = _bumpRadius;
+	sphere.m_sphere.Center.y += _bumpRadius;
 	sphere.m_type = KdCollider::TypeBump;
 
 	// Near の敵だけキャッシュを更新する
@@ -261,7 +262,11 @@ void EnemyBase::PostUpdate()
 		}
 	}
 
-	if (_isNeedBump && (m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0)
+	// 体の大きい敵は、壁へのめり込みが目立つので、毎フレーム・全量で押し返す
+	const bool _isLargeBody = m_bodyScale > 1.0f;
+	const bool _isMapBumpFrame = _isLargeBody || (m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0;
+
+	if (_isNeedBump && _isMapBumpFrame)
 	{
 		sphere.m_type = KdCollider::TypeBumpObject;
 		std::list<KdCollider::CollisionResult> _retBumpObjList;
@@ -275,7 +280,9 @@ void EnemyBase::PostUpdate()
 		{
 			if (ret.m_overlapDistance < 0.01f) continue;
 
-			constexpr float _resolveRatio = 0.5f;
+			constexpr float kNormalResolveRatio = 0.5f;
+			constexpr float kLargeResolveRatio = 1.0f;
+			const float _resolveRatio = _isLargeBody ? kLargeResolveRatio : kNormalResolveRatio;
 
 			m_pos += ret.m_hitNDir * ret.m_overlapDistance * _resolveRatio;
 		}

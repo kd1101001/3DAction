@@ -164,28 +164,6 @@ void Attack::Update()
 		}
 	}
 
-	//bool isLastAttack = false;
-	//if (m_type == heavy)
-	//{
-	//	if (m_attackCnt >= m_attackCntMax)
-	//	{ 
-	//		isLastAttack = true;
-	//	}
-	//}
-
-	//if (isLastAttack)
-	//{
-	//	if (m_elapsedFrame >= m_hitStartFrame)
-	//	{
-	//		m_wpHeavyAttackGroundEffect = KdEffekseerManager::GetInstance().Play
-	//		(
-	//			"Attack/HeavyAttack/FlyingSlashBlue.efkefc",
-	//			m_pos,
-	//			0.75f,
-	//		);
-	//	}
-	//}
-
 	// ====================================================
 	// 技ごとのエフェクト(フレーム指定)：技の開始からの経過フレームで出す
 	// ====================================================
@@ -493,8 +471,10 @@ void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
 		// 技のデータで指定された演出
 		if (m_hitEffect.shake > 0.0f)
 		{
-			auto spCamera = m_wpCamera.lock();
-			spCamera->TriggerShake(m_hitEffect.shake);
+			if (auto spCamera = m_wpCamera.lock())
+			{
+				spCamera->TriggerShake(m_hitEffect.shake);
+			}
 		}
 		if (m_hitEffect.radialBlurDuration > 0.0f)
 		{
@@ -588,7 +568,7 @@ void Attack::PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math
 		}
 		break;
 	}
-	default:                      _pos = enemyPos;                     break;
+	default:	_pos = enemyPos;	break;
 	}
 
 	// ずらしは、プレイヤーの向きに合わせる(右・上・前)

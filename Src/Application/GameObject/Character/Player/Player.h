@@ -26,7 +26,7 @@ public:
 	void DrawSprite()					override;
 	void GenerateDepthMapFromLight()	override;
 	void DrawDebug()					override;
-	void OnHit(int dmg)					override;
+	void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) override;
 
 	void Control();
 
@@ -213,7 +213,6 @@ private:
 	void StartDefeat();
 
 	bool  m_isDefeated = false;   // HPが0になり、敗北の演出中
-	bool  m_isDefeatLoop = false;   // 跪きのループ(KnockDownLoop)に入ったか
 	float m_defeatFrame = 0.0f;    // 敗北してからの経過フレーム
 	static constexpr float kDefeatResultFrame = 150.0f;   // 敗北してからリザルトを出すまでのフレーム数
 

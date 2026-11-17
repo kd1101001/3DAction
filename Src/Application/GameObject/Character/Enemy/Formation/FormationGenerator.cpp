@@ -4,7 +4,7 @@ std::vector<Math::Vector3> FormationGenerator::CreateCircleFormation(int spawnNu
 {
 	if (spawnNum <= 0) return {};
 
-	const float _spacing = std::max(1.0f, space);	// 敵同士の間隔、および段と段の間隔（間隔の最低値 = 1.0f）
+	const float _spacing = std::max(kMinFormationSpacing, space);	// 敵同士の間隔、および段と段の間隔（間隔の最低値 = kMinFormationSpacing）
 	int			_remaining = spawnNum;
 	int			_ring = 0;
 
@@ -45,7 +45,7 @@ std::vector<Math::Vector3> FormationGenerator::CreateLineFormation(int spawnNum,
 {
 	if (spawnNum <= 0) return {};
 
-	const float _spacing = std::max(1.0f, space);	// 敵同士の間隔、および段と段の間隔（間隔の最低値 = 1.0f）
+	const float _spacing = std::max(kMinFormationSpacing, space);	// 敵同士の間隔、および段と段の間隔（間隔の最低値 = kMinFormationSpacing）
 
 	// 座標をベクター配列で返す
 	std::vector<Math::Vector3> _formationPos;
@@ -64,7 +64,7 @@ std::vector<Math::Vector3> FormationGenerator::CreateRectFormation(int spawnNum,
 {
 	if (spawnNum <= 0) return {};
 
-	const float _spacing = std::max(1.0f, space);
+	const float _spacing = std::max(kMinFormationSpacing, space);
 	const int   _cols = std::clamp(columns, 1, spawnNum);
 	const int   _rows = (spawnNum + _cols - 1) / _cols;
 
@@ -91,7 +91,7 @@ std::vector<Math::Vector3> FormationGenerator::CreateSparseFormation(int spawnNu
 	if (spawnNum <= 0) return {};
 
 	// 敵同士が最低でもこの距離は離れる
-	const float _minDist = std::max(1.0f, space) * 1.5f;
+	const float _minDist = std::max(kMinFormationSpacing, space) * 1.5f;
 
 	// 散らばる範囲の半径(狭すぎて置けない場合は、下で自動的に広げる)
 	float _radius = std::max(radius, _minDist);
@@ -145,32 +145,43 @@ std::vector<Math::Vector3> FormationGenerator::CreatePositions(const FormationPl
 {
 	std::vector<Math::Vector3> _offsets{};
 
-	switch (placement.type)
+	// 敵同士の間隔は、配置ごとの設定(足軽基準)を、体の大きさに合わせて広げる
+	const float _space = placement.spacing * GetEnemyBodyScale(placement.enemyType);
+
+	if (placement.enemyType != EnemyType::Ashigaru && placement.spawnNum == 1)
 	{
-		// 線形
-	case FormationType::Line:
-		_offsets = CreateLineFormation(placement.spawnNum, 2.0f);
-		break;
+		// 門番・将軍が1体だけのときは、隊形に関係なく配置の座標に置く
+		_offsets.push_back(Math::Vector3::Zero);
+	}
+	else
+	{
+		switch (placement.type)
+		{
+			// 線形
+		case FormationType::Line:
+			_offsets = CreateLineFormation(placement.spawnNum, _space);
+			break;
 
-		// 円形
-	case FormationType::Circle:
-		_offsets = CreateCircleFormation(placement.spawnNum, 2.0f);
-		break;
+			// 円形
+		case FormationType::Circle:
+			_offsets = CreateCircleFormation(placement.spawnNum, _space);
+			break;
 
-		// まばら(Seed で配置が決まる)
-	case FormationType::Sparse:
-		_offsets = CreateSparseFormation(placement.spawnNum, 2.0f, placement.seed, placement.sparseRadius);
-		break;
+			// まばら(Seed で配置が決まる)
+		case FormationType::Sparse:
+			_offsets = CreateSparseFormation(placement.spawnNum, _space, placement.seed, placement.sparseRadius);
+			break;
 
-		// 四角形
-	case FormationType::Rect:
-		_offsets = CreateRectFormation(placement.spawnNum, placement.columns, 2.0f);
-		break;
+			// 四角形
+		case FormationType::Rect:
+			_offsets = CreateRectFormation(placement.spawnNum, placement.columns, _space);
+			break;
 
-		// 通常は円形
-	default:
-		_offsets = CreateCircleFormation(placement.spawnNum, 2.0f);
-		break;
+			// 通常は円形
+		default:
+			_offsets = CreateCircleFormation(placement.spawnNum, _space);
+			break;
+		}
 	}
 
 	// 全種別共通：Y軸回転と平行移動を反映

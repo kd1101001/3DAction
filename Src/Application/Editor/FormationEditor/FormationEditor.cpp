@@ -115,9 +115,33 @@ void FormationEditor::DrawGui()
 				_p.type = (FormationType)_type;
 				_isChanged = true;
 			}
+
+			// 敵の種類
+			const char* _enemyTypeNames[] = { U8("足軽"), U8("門番"), U8("将軍") };
+			int			_enemyType = (int)_p.enemyType;
+			if (ImGui::Combo(U8("敵の種類"), &_enemyType, _enemyTypeNames, IM_ARRAYSIZE(_enemyTypeNames)))
+			{
+				_p.enemyType = (EnemyType)_enemyType;
+				_isChanged = true;
+			}
+
 			_isChanged |= ImGui::DragFloat3(U8("座標"), &_p.pos.x, 0.1f);
 			_isChanged |= ImGui::DragFloat(U8("配置の角度Y"), &_p.angY, 1.0f, 0.0f, 360.0f);
-			_isChanged |= ImGui::DragInt(U8("数"), &_p.spawnNum, 1.0f, 1, 1000);
+
+			// 敵同士の距離(まばらは、この1.5倍が最低距離になる)
+			_isChanged |= ImGui::DragFloat(U8("敵同士の距離"), &_p.spacing, 0.05f, kMinFormationSpacing, 10.0f);
+			ImGui::TextDisabled(U8("※足軽の距離。門番・将軍は大きさに合わせて自動で広がります"));
+
+			if (_p.enemyType == EnemyType::Shogun)
+			{
+				// 将軍は1体だけ
+				_p.spawnNum = 1;
+				ImGui::TextDisabled(U8("※将軍は1体だけ出せます"));
+			}
+			else
+			{
+				_isChanged |= ImGui::DragInt(U8("数"), &_p.spawnNum, 1.0f, 1, 1000);
+			}
 
 			// 四角形のときだけ、横の数を編集する(縦の数は 数 ÷ 横 で自動)
 			if (_p.type == FormationType::Rect)
@@ -299,6 +323,11 @@ void FormationEditor::RebuildCache()
 			const Math::Matrix _rot = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(placement.angY));
 			const Math::Matrix _trans = Math::Matrix::CreateTranslation(placement.pos);
 
+			// 敵の種類による体の大きさ(プレビューとワイヤーの大きさに反映する)
+			const float _scale = GetEnemyBodyScale(placement.enemyType);
+			const float _radius = kEnemyRadius * _scale;
+			const float _halfHeight = kEnemyHalfHeight * _scale;
+
 			// 敵モデルの向き(配置の角度とは別)
 			const Math::Matrix _enemyRot = Math::Matrix::CreateRotationY(
 				DirectX::XMConvertToRadians(FormationGenerator::GetEnemyAngY(placement)));
@@ -311,21 +340,21 @@ void FormationEditor::RebuildCache()
 
 				// 位置は 配置内の位置 → 配置の回転 → 配置の座標。モデルの向きは敵の向きで別に回す
 				const Math::Vector3 _worldPos = Math::Vector3::Transform(pos, _rot) + placement.pos;
-				m_previewWorlds.push_back(_enemyRot * Math::Matrix::CreateTranslation(_worldPos));
+				m_previewWorlds.push_back(Math::Matrix::CreateScale(_scale) * _enemyRot * Math::Matrix::CreateTranslation(_worldPos));
 			}
 
 			if (placement.type == FormationType::Line || placement.type == FormationType::Rect)
 			{
 				Math::Vector3 _center = (_min + _max) * 0.5f;
-				_center.y += kEnemyHalfHeight;	// 地面に立たせる
+				_center.y += _halfHeight;	// 地面に立たせる
 
 				_shape.m_isBox = true;
-				_shape.m_halfSize = (_max - _min) * 0.5f + Math::Vector3(kEnemyRadius, kEnemyHalfHeight, kEnemyRadius);
+				_shape.m_halfSize = (_max - _min) * 0.5f + Math::Vector3(_radius, _halfHeight, _radius);
 				_shape.m_matrix = Math::Matrix::CreateTranslation(_center) * _rot * _trans;
 			}
 			else
 			{
-				_shape.m_radius = _maxDist + kEnemyRadius;
+				_shape.m_radius = _maxDist + _radius;
 				_shape.m_matrix = _trans;
 			}
 		}

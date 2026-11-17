@@ -135,6 +135,9 @@ protected:
 	// 回転角度Y
 	float m_angle = 0.0f;
 
+	// 体の大きさの倍率(足軽=1.0)
+	float m_bodyScale = 1.0f;
+
 	// 攻撃をしているか
 	bool m_isAttack = false;
 

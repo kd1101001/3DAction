@@ -1,6 +1,8 @@
-﻿#include "Boss.h"
+﻿#include "Shogun.h"
 
 #include "AssetManager.h"
+
+#include "../Formation/FormationPlacement.h"
 
 #include "../../Player/Player.h"
 
@@ -23,9 +25,11 @@
 
 #include "../../../../main.h"
 
-void Boss::Init()
+void Shogun::Init()
 {
 	EnemyBase::Init();
+
+	m_bodyScale = GetEnemyBodyScale(EnemyType::Shogun);
 
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypeDamage;
 
@@ -38,7 +42,7 @@ void Boss::Init()
 	m_isFindPlayer = false;
 }
 
-void Boss::Update()
+void Shogun::Update()
 {
 	// マップエディターを開いている間は動かさない
 	if (!MapEditor::Instance().IsExpired()) return;
@@ -47,7 +51,7 @@ void Boss::Update()
 	if (m_isForcedKnockDown)
 	{
 		EnemyBase::Update();	// KnockDownの再生と落下だけ行う
-		m_mWorld = Math::Matrix::CreateScale(kBossScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		m_mWorld = Math::Matrix::CreateScale(m_bodyScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
 		return;
 	}
 
@@ -142,7 +146,7 @@ void Boss::Update()
 	// ====================================================
 
 	// 
-	Math::Matrix mScale = Math::Matrix::CreateScale(kBossScale);
+	Math::Matrix mScale = Math::Matrix::CreateScale(m_bodyScale);
 
 	// 座標行列
 	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
@@ -151,7 +155,7 @@ void Boss::Update()
 	m_mWorld = mScale * m_rotYMat * mTrans;
 }
 
-void Boss::PostUpdate()
+void Shogun::PostUpdate()
 {
 	// ====================================================
 	// 当たり判定：レイ
@@ -282,12 +286,12 @@ void Boss::PostUpdate()
 	CheckEnemyAhead();
 }
 
-void Boss::Clear()
+void Shogun::Clear()
 {
 	ClearColorShape();
 }
 
-void Boss::ChaseTarget()
+void Shogun::ChaseTarget()
 {
 	if (auto player = m_wpTarget.lock())
 	{
@@ -411,7 +415,7 @@ void Boss::ChaseTarget()
 	}
 }
 
-void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret)
+void Shogun::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret)
 {
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
@@ -426,7 +430,7 @@ void Boss::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::C
 	_target->SetPos(newPos);
 }
 
-void Boss::CheckEnemyAhead()
+void Shogun::CheckEnemyAhead()
 {
 	m_isPlayerAhead = false;
 
@@ -459,7 +463,7 @@ void Boss::CheckEnemyAhead()
 	}
 }
 
-void Boss::ClearColorShape()
+void Shogun::ClearColorShape()
 {
 	if (m_colorShapeID >= 0)
 	{
@@ -468,7 +472,7 @@ void Boss::ClearColorShape()
 	}
 }
 
-float Boss::GetDegAngY()
+float Shogun::GetDegAngY()
 {
 	const Math::Vector3 _fwd = m_mWorld.Forward();
 	float _yaw = DirectX::XMConvertToDegrees(atan2f(_fwd.x, _fwd.z));
@@ -476,7 +480,7 @@ float Boss::GetDegAngY()
 	return _yaw;
 }
 
-void Boss::CancelAttack()
+void Shogun::CancelAttack()
 {
 	ClearColorShape();			// 予告の表示を消す
 	m_spAttack = nullptr;		// 攻撃判定を破棄(Updateされないのでダメージも出ない)
@@ -487,7 +491,7 @@ void Boss::CancelAttack()
 	m_isAttack = false;
 }
 
-void Boss::AttackAction()
+void Shogun::AttackAction()
 {
 	// アニメーションの再生
 	PlayAnimation("Attack", false, 30);
@@ -580,7 +584,7 @@ void Boss::AttackAction()
 	UpdateAttackHit();
 }
 
-void Boss::ForwardAttack()
+void Shogun::ForwardAttack()
 {
 	// アニメーションの再生
 	PlayAnimation("ForwardAttack", false, 30);
@@ -719,7 +723,7 @@ void Boss::ForwardAttack()
 	UpdateAttackHit();
 }
 
-void Boss::RotationAttack()
+void Shogun::RotationAttack()
 {
 	// アニメーションの再生
 	PlayAnimation("RotationAttack", false, 30, 5);
@@ -809,7 +813,7 @@ void Boss::RotationAttack()
 	UpdateAttackHit();
 }
 
-void Boss::AttackManager()
+void Shogun::AttackManager()
 {
 	if (auto player = m_wpTarget.lock())
 	{
@@ -875,7 +879,7 @@ void Boss::AttackManager()
 	}
 }
 
-void Boss::BeginAttack(UINT attackType)
+void Shogun::BeginAttack(UINT attackType)
 {
 	// 攻撃を優先する: のけぞり(ノックバック)と転倒を打ち切ってから、攻撃を始める
 	// 打ち切らないと、攻撃の再生と転倒の復帰(StandUp)のアニメーションが取り合いになり、固まる
@@ -899,7 +903,7 @@ void Boss::BeginAttack(UINT attackType)
 	m_attackType = attackType;
 }
 
-void Boss::UpdateMist()
+void Shogun::UpdateMist()
 {
 	m_mistTimer += Application::Instance().GetDeltaTime() * 60;
 	if (m_mistTimer < kMistInterval) return;
@@ -912,7 +916,7 @@ void Boss::UpdateMist()
 	SpriteEffectManager::Instance().Play("BossMistGround", m_pos);
 }
 
-void Boss::UpdateAttackHit()
+void Shogun::UpdateAttackHit()
 {
 	if (!m_spAttack) return;
 

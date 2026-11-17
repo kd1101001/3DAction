@@ -190,14 +190,13 @@ void Player::Update()
 		}
 	}
 
-	// 敗北中：跪くアニメーションが終わったら、跪いたままのループへ移る
+	// 敗北中：ノックダウンのアニメーションをループ
 	if (m_isDefeated)
 	{
 		m_defeatFrame += _dt;
 
-		if (!m_isDefeatLoop && m_upAnimator->IsAnimationEnd())
+		if (m_upAnimator->IsAnimationEnd())
 		{
-			m_isDefeatLoop = true;
 			PlayAnimation("KnockDownLoop", true, 1);
 		}
 	}
@@ -411,7 +410,7 @@ void Player::DrawDebug()
 	//m_spAttack->DrawDebug();
 }
 
-void Player::OnHit(int dmg)
+void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
 {
 	if (m_hp <= 0) return;
 
@@ -531,6 +530,8 @@ void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
 
 void Player::StopForEvent()
 {
+	if (m_isDefeated) return;
+
 	// コンボ・攻撃判定・攻撃移動を打ち切る
 	m_combo.Reset();
 	m_spAttack = nullptr;
@@ -1008,7 +1009,6 @@ void Player::ResolveWallCollision(float resolveRatio)
 void Player::StartDefeat()
 {
 	m_isDefeated = true;
-	m_isDefeatLoop = false;
 	m_defeatFrame = 0.0f;
 
 	// 進行中の攻撃・被弾硬直・乱撃を打ち切る

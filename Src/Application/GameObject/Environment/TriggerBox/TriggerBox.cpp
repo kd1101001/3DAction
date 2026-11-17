@@ -10,7 +10,7 @@ void TriggerBox::SetBox(const Math::Vector3& center, const Math::Vector3& extent
 	}
 }
 
-bool TriggerBox::IsHit(const std::shared_ptr<KdGameObject>& spTarget) const
+bool TriggerBox::IsHit(const std::shared_ptr<KdGameObject>& spTarget)
 {
 	if (!spTarget) return false;
 

@@ -1,4 +1,4 @@
-﻿#include "EvilSpiri.h"
+﻿#include "Ashigaru.h"
 
 #include "AssetManager.h"
 
@@ -12,7 +12,7 @@
 
 #include "../../../../main.h"
 
-void EvilSpirit::Init()
+void Ashigaru::Init()
 {
 	EnemyBase::Init();
 
@@ -22,13 +22,16 @@ void EvilSpirit::Init()
 	//m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
 	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, m_BumpRadius, m_hitType);
 
+	// 最初の攻撃までの時間を、敵ごとにばらけさせる
+	ResetAttackInterval();
+
 	m_isMove = false;
 
 	// アニメーションの再生
 	PlayAnimation("Idle", true, 5);
 }
 
-void EvilSpirit::Update()
+void Ashigaru::Update()
 {
 	// マップエディターを開いている間は動かさない
 	if (!MapEditor::Instance().IsExpired()) return;
@@ -40,7 +43,7 @@ void EvilSpirit::Update()
 	if (m_isForcedKnockDown)
 	{
 		EnemyBase::Update();
-		m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+		UpdateWorldMatrix();
 		return;
 	}
 
@@ -60,7 +63,7 @@ void EvilSpirit::Update()
 			ChaseTarget();
 		}
 
-		m_attackFrame = std::clamp(m_attackFrame, 0.0f, kAttackFrame);
+		m_attackFrame = std::clamp(m_attackFrame, 0.0f, m_attackInterval);
 	}
 
 	if (m_upAnimator->GetAnimationName() == "Attack")
@@ -68,6 +71,7 @@ void EvilSpirit::Update()
 		if (m_upAnimator->IsAnimationEnd())
 		{
 			m_attackFrame = 0;
+			ResetAttackInterval();
 			m_isAttack = false;
 
 			if (m_pEnemyManager)
@@ -84,15 +88,16 @@ void EvilSpirit::Update()
 	// ====================================================
 	// 行列
 	// ====================================================
-
-	// 座標行列
-	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
-
-	// 行列合成
-	m_mWorld = m_rotYMat * mTrans;
+	UpdateWorldMatrix();
 }
 
-void EvilSpirit::ChaseTarget()
+void Ashigaru::UpdateWorldMatrix()
+{
+	// 拡縮 → 回転 → 座標
+	m_mWorld = Math::Matrix::CreateScale(m_bodyScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
+}
+
+void Ashigaru::ChaseTarget()
 {
 	const float _dt = Application::Instance().GetDeltaTime() * 60;
 	if (auto player = m_wpTarget.lock())
@@ -110,6 +115,11 @@ void EvilSpirit::ChaseTarget()
 
 	if (auto target = m_wpTarget.lock())
 	{
+		// 体が大きいほど、止まる距離・減速する距離・味方の詰まりを見る距離も大きくする
+		const float _stopDistance = m_StopDistance * m_bodyScale;
+		const float _slowDownDistance = m_SlowDownDistance * m_bodyScale;
+		const float _blockCheckRadius = m_BlockCheckRadius * m_bodyScale;
+
 		Math::Vector3 targetPos = target->GetPos();
 
 		Math::Vector3 targetDistance = targetPos - m_pos;
@@ -139,7 +149,7 @@ void EvilSpirit::ChaseTarget()
 			float allyDist = toAlly.Length();
 
 			// 近すぎない味方は無視(遠くの味方は関係ない)
-			if (allyDist > m_BlockCheckRadius) continue;
+			if (allyDist > _blockCheckRadius) continue;
 
 			toAlly.Normalize();
 
@@ -156,7 +166,7 @@ void EvilSpirit::ChaseTarget()
 
 		// 距離による停止条件に加えて、味方によるブロックも判定する
 		bool isShouldMove = false;
-		if ((Dist > m_StopDistance) && (Dist < SearchMaxDistance) && !isBlockedByAlly)
+		if ((Dist > _stopDistance) && (Dist < SearchMaxDistance) && !isBlockedByAlly)
 		{
 			isShouldMove = true;
 		}
@@ -171,7 +181,7 @@ void EvilSpirit::ChaseTarget()
 			m_animSpeed = 1.0f;
 
 			// 移動方向と現在の向きの差
-			Math::Vector3 dir = m_dir - m_mWorld.Forward();
+			Math::Vector3 dir = m_dir - m_mWorld.Forward() / m_bodyScale;
 
 			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
 			if (dir.Length() < 0.8f)
@@ -199,7 +209,7 @@ void EvilSpirit::ChaseTarget()
 			m_searchRangeCnt = 0;
 
 			// アニメーションの再生
-			if (m_attackFrame >= kAttackFrame)
+			if (m_attackFrame >= m_attackInterval)
 			{
 				if (m_pEnemyManager && m_pEnemyManager->TryAcquireAttackToken(this))
 				{
@@ -212,7 +222,7 @@ void EvilSpirit::ChaseTarget()
 					m_isMove = false;
 
 					// 取れなかった敵は、ばらばらのタイミングで再挑戦させる
-					m_attackFrame = kAttackFrame * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
+					m_attackFrame = m_attackInterval * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
 					PlayAnimation("Idle", true, 5);
 				}
 			}
@@ -234,10 +244,10 @@ void EvilSpirit::ChaseTarget()
 		// (kSlowDownDistanceを切ってから徐々に0に近づけることで、
 		// 止まる直前の急な突っ込み=オーバーシュートを防ぐ)
 		float approachScale = 1.0f;
-		if (Dist < m_SlowDownDistance)
+		if (Dist < _slowDownDistance)
 		{
 			m_attackFrame += _dt;
-			float t = (Dist - m_StopDistance) / (m_SlowDownDistance - m_StopDistance);
+			float t = (Dist - _stopDistance) / (_slowDownDistance - _stopDistance);
 			approachScale = std::max(0.0f, std::min(1.0f, t));
 		}
 
@@ -245,13 +255,19 @@ void EvilSpirit::ChaseTarget()
 	}
 }
 
-void EvilSpirit::CancelAttack()
+void Ashigaru::CancelAttack()
 {
 	m_attackFrame = 0;
+	ResetAttackInterval();
 	m_spAttack = nullptr;
 }
 
-void EvilSpirit::CreateAttackBox()
+void Ashigaru::ResetAttackInterval()
+{
+	m_attackInterval = KdRandom::GetFloat(kAttackIntervalMin, kAttackIntervalMax);
+}
+
+void Ashigaru::CreateAttackBox()
 {
 	if (m_upAnimator->GetTime() >= 10)
 	{
@@ -271,6 +287,7 @@ void EvilSpirit::CreateAttackBox()
 				{
 					kAttackWidth * 0.5f, 1.0f, kAttackDepth * 0.5f
 				};
+				_boxSize *= m_bodyScale;
 
 				Math::Matrix mAttackWorld =
 					m_rotYMat * Math::Matrix::CreateTranslation(atkPos);
@@ -290,7 +307,7 @@ void EvilSpirit::CreateAttackBox()
 	}
 }
 
-void EvilSpirit::UpdateAttackHit()
+void Ashigaru::UpdateAttackHit()
 {
 	if (!m_spAttack) return;
 

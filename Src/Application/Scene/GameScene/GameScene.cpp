@@ -1,17 +1,11 @@
 ﻿#include "GameScene.h"
-#include"../SceneManager.h"
-
-#include "AssetManager.h"
 
 #include "../../GameObject/Camera/FPSCamera/FPSCamera.h"
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../GameObject/Character/Player/Player.h"
-#include "../../GameObject/Character/Enemy/EvilSpirit/EvilSpiri.h"
-#include "../../GameObject/Character/Enemy/Boss/Boss.h"
+#include "../../GameObject/Character/Enemy/EnemyBase.h"
 #include "../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
-
-#include "../../GameObject/Weapon/Arrow/ArrowManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
@@ -29,12 +23,14 @@
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 #include "../../GameObject/Environment/TriggerBox/TriggerBox.h"
 
+#include "../../../Framework/Shader/ColorShapeManager.h"
+
 #include "../../main.h"
 
 namespace
 {
 	// ボス登場演出を始める範囲
-	const Math::Vector3 kBossTriggerCenter = Math::Vector3(10.0f, 1.0f, -29.0f);
+	const Math::Vector3 kBossTriggerCenter = Math::Vector3(18.5f, 1.0f, 0.0f);
 	const Math::Vector3 kBossTriggerExtents = Math::Vector3(2.5f, 1.0f, 10.0f);
 }
 
@@ -48,8 +44,8 @@ namespace
 
 	// ボス登場演出
 	constexpr float kBossCamDist = 0.9f;		// ボスからカメラまでの水平距離
-	constexpr float kBossCamHeight = 3.7f;		// カメラの高さ(注視点より低くして、下から見る)
-	constexpr float kBossLookY = 3.8f;		// 注視点(顔)の高さ
+	constexpr float kBossCamHeight = 3.8f;		// カメラの高さ(注視点より低くして、下から見る)
+	constexpr float kBossLookY = 3.9f;		// 注視点(顔)の高さ
 	constexpr float kBossFaceSide = 0.25f;		// 注視点を、ボスから見て右にずらす距離(右ほほ)
 	constexpr float kBossCamYaw = 0.0f;		// 正面からの角度のずらし(度)
 	constexpr float kBossGoTime = 2.0f;		// 行き(秒)
@@ -73,19 +69,19 @@ namespace
 
 void GameScene::Event()
 {
+	ColorShapeManager::Instance().Update();
+
 	// 向き＝プレイヤー側へ、少し上向き
 	Math::Vector3 _cherryBlossomPos = m_spTPSCamera->GetPos();
 	_cherryBlossomPos += {KdRandom::GetFloat(-30, 30), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-30, 30)};
 	Math::Vector3 _cherryBlossomDir = { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
 	SpriteEffectManager::Instance().Play("CherryBlossom", _cherryBlossomPos, _cherryBlossomDir);
 
-	static bool startFlg = false;
 	if (m_isMenu)
 	{
 		if (m_spTitleUI && m_spTitleUI->IsStartRequested())
 		{
 			m_isStarting = true;
-			startFlg = true;
 		}
 
 		// 開始ボタンのクリックで攻撃が出ないよう、左クリックが離されてから開始する
@@ -351,12 +347,6 @@ void GameScene::UpdateMovie()
 	if (m_cameraMovie.IsFinished())
 	{
 		StartGame();
-
-		// 矢を出す
-		//if (m_spArrowManager)
-		//{
-		//	m_spArrowManager->SetPlayFlg(true);
-		//}
 	}
 }
 
@@ -412,8 +402,8 @@ void GameScene::StartBossMovie()
 	if (auto gameBGM = m_wpGameBGM.lock())
 	{
 		gameBGM->Stop();
-		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
-		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.1f); }
+		m_wpBossBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		if (auto bgm = m_wpBossBGM.lock()) { bgm->SetVolume(0.1f); }
 	}
 }
 
@@ -554,9 +544,9 @@ bool GameScene::IsMapEventTrigger() const
 	// イベント番号ごとの条件を書く(今は仮：ウェーブが進むたびに次の番号)
 	switch (m_mapEventStep)
 	{
-	case 0:  return m_spEnemyManager->GetWave() >= 1;	// 1回目のイベント
-	case 1:  return m_spEnemyManager->GetWave() >= 2;	// 2回目のイベント
-	default: return false;								// 以降はなし
+	case 0:  return m_spEnemyManager->GetWave() >= 1;			// 1回目のイベント
+	case 1:  return m_spEnemyManager->IsGatekeeperDefeated();	// 2回目のイベント：門番を倒したら
+	default: return false;										// 以降はなし
 	}
 
 }
@@ -571,7 +561,6 @@ void GameScene::Enter()
 	m_isMovie = false;
 
 	// マップイベントの準備：前回の途中状態を元に戻して、対象を集め直す
-	m_isMapEvent = false;
 	m_isMapEventMovie = false;
 	m_isMapEventRotating = false;
 	m_isMapEventRotated = false;
@@ -603,11 +592,6 @@ void GameScene::Enter()
 		{
 			m_spTPSCamera->RegistHitObject(mapObj);
 		}
-	}
-
-	if (m_spArrowManager)
-	{
-		m_spArrowManager->SetPlayFlg(false);
 	}
 
 	// =================================================
@@ -646,14 +630,6 @@ void GameScene::Enter()
 	m_spEnemyManager->SetPlayer(m_spPlayer);
 	m_spEnemyManager->Init();
 	m_objList.push_back(m_spEnemyManager);
-
-	// =================================================
-	// 矢
-	// =================================================
-	m_spArrowManager = std::make_shared<ArrowManager>();
-	m_spArrowManager->Init();
-	m_spArrowManager->SetPlayer(m_spPlayer);
-	m_objList.push_back(m_spArrowManager);
 
 	// =================================================
 	// 各オブジェクトの設定
@@ -715,12 +691,7 @@ void GameScene::Exit()
 		m_spEnemyManager = nullptr;
 	}
 
-	if (m_spArrowManager)
-	{
-		m_spArrowManager->Clear();
-		m_spArrowManager->SetExpired(true);
-		m_spArrowManager = nullptr;
-	}
+	ColorShapeManager::Instance().Clear();
 
 	if (m_spButtonManager)
 	{
