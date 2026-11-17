@@ -69,6 +69,34 @@ namespace
 	}
 }
 
+namespace
+{
+	// 角度(度)を -180〜180 の範囲にそろえる
+	float WrapDegree(float deg)
+	{
+		while (deg > 180.0f)   deg -= 360.0f;
+		while (deg <= -180.0f) deg += 360.0f;
+
+		return deg;
+	}
+
+	// 行列を、座標・回転(オイラー角:度)・スケールに分解する
+	// ImGuizmoの分解は、Yだけ回しているのに(180,Y,180)のように出ることがある(同じ向きの別の表し方)
+	// Xが±90度を超えるときは、同じ向きの別の表し方(X,Zに180度足して、Yを180-Yにする)に直して、
+	// Yだけ回したときは(0,Y,0)になるようにする。ついでにYが±90度で止まることもなくなる
+	void DecomposeMatrix(const Math::Matrix& mat, float* t, float* r, float* s)
+	{
+		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+
+		if (std::abs(r[0]) > 90.0f)
+		{
+			r[0] = WrapDegree(r[0] + 180.0f);
+			r[1] = WrapDegree(180.0f - r[1]);
+			r[2] = WrapDegree(r[2] + 180.0f);
+		}
+	}
+}
+
 MapEditor::MapEditor()
 {}
 MapEditor::~MapEditor()
@@ -305,6 +333,7 @@ void MapEditor::GuiProcess()
 		{
 			m_gizmoOperation = ImGuizmo::SCALE;
 		}
+		ImGui::Checkbox(U8("COLを表示"), &m_isShowCollision);
 
 		ImGui::Separator();
 
@@ -434,7 +463,7 @@ void MapEditor::GuiProcess()
 			Math::Matrix mat = spObj->GetMatrix();
 
 			float t[3], r[3], s[3];
-			ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+			DecomposeMatrix(mat, t, r, s);
 
 			bool changed = false;
 
@@ -699,11 +728,11 @@ void MapEditor::GuiProcess()
 
 					// ドラッグ開始時点の値(比較用)
 					float startT[3], startR[3], startS[3];
-					ImGuizmo::DecomposeMatrixToComponents(&m_gizmoDragStartMatrices[i].m[0][0], startT, startR, startS);
+					DecomposeMatrix(m_gizmoDragStartMatrices[i], startT, startR, startS);
 
 					// ドラッグ終了時点の値
 					float t[3], r[3], s[3];
-					ImGuizmo::DecomposeMatrixToComponents(&m.m[0][0], t, r, s);
+					DecomposeMatrix(m, t, r, s);
 
 					const float kEpsilon = 0.0001f; // 誤差レベルの微小変化は「変化なし」とみなす
 
@@ -824,7 +853,7 @@ void MapEditor::SaveJson(const std::string& path)
 		Math::Matrix mat = spObj->GetMatrix();
 
 		float t[3], r[3], s[3];
-		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+		DecomposeMatrix(mat, t, r, s);
 
 		nlohmann::json objJson;
 		objJson["name"] = spObj->GetObjectName();
@@ -1555,6 +1584,8 @@ void MapEditor::DrawDebug()
 	if (m_isExpired) return;
 
 	m_formationEditor.DrawDebug();
+
+	DrawCollisionWire();
 }
 
 void MapEditor::DrawLitMDInstanced()
@@ -1699,4 +1730,51 @@ std::vector<std::weak_ptr<MapObject>> MapEditor::FindEventMapObjects() const
 	}
 
 	return _mapObjects;
+}
+
+void MapEditor::DrawCollisionWire()
+{
+	if (!m_isShowCollision) return;
+
+	if (!m_upDebugWire)
+	{
+		m_upDebugWire = std::make_unique<KdDebugWireFrame>();
+	}
+
+	for (auto& spObj : m_mapObjects)
+	{
+		const auto _spModel = spObj->GetModel();
+		if (!_spModel) continue;
+
+		// COLノードを持たないモデルは、見た目 = 判定なので描かない
+		const auto& _colNodes = _spModel->GetCollisionMeshNodeIndices();
+		if (_colNodes == _spModel->GetDrawMeshNodeIndices()) continue;
+
+		const auto& _nodes = _spModel->GetOriginalNodes();
+
+		for (int nodeIdx : _colNodes)
+		{
+			const auto& _node = _nodes[nodeIdx];
+			if (!_node.m_spMesh) continue;
+
+			const Math::Matrix _mat = _node.m_worldTransform * spObj->GetMatrix();
+			const auto& _positions = _node.m_spMesh->GetVertexPositions();
+
+			for (const auto& face : _node.m_spMesh->GetFaces())
+			{
+				const Math::Vector3 _a = Math::Vector3::Transform(_positions[face.Idx[0]], _mat);
+				const Math::Vector3 _b = Math::Vector3::Transform(_positions[face.Idx[1]], _mat);
+				const Math::Vector3 _c = Math::Vector3::Transform(_positions[face.Idx[2]], _mat);
+
+				m_upDebugWire->AddDebugLine(_a, _b, kGreenColor);
+				m_upDebugWire->AddDebugLine(_b, _c, kGreenColor);
+				m_upDebugWire->AddDebugLine(_c, _a, kGreenColor);
+			}
+		}
+	}
+
+	// COLは壁の見た目の内側にあるので、奥でも見えるよう深度テストを切る
+	KdShaderManager::Instance().ChangeDepthStencilState(KdDepthStencilState::ZDisable);
+	m_upDebugWire->Draw();
+	KdShaderManager::Instance().UndoDepthStencilState();
 }

@@ -4,8 +4,6 @@
 
 void MapObject::Init()
 {
-	m_finishRotY = 0.0f;
-	m_startRotY = 0.0f;
 	m_progress = 0.0f;
 	m_RotFrame = 0.0f;
 }
@@ -14,25 +12,25 @@ bool MapObject::IsEvent(float rotY, float frame)
 {
 	if (!m_isRotating)
 	{
-		// 開始時に1回だけ分解して覚える
-		ImGuizmo::DecomposeMatrixToComponents(&m_mWorld.m[0][0], m_baseTrans, m_baseRot, m_baseScale);
-
-		m_startRotY = m_baseRot[1];
-		m_finishRotY = m_startRotY + rotY;
+		// 開始時に1回だけ、回し始める前の行列を覚える
+		m_eventStartWorld = m_mWorld;
 		m_RotFrame = 0.0f;
 		m_isRotating = true;
-
-		m_eventStartWorld = m_mWorld;
 	}
 
 	m_RotFrame += Application::Instance().GetDeltaTime() * 60;
 	m_progress = std::clamp(m_RotFrame / frame, 0.0f, 1.0f);
 
-	// 覚えておいた値のうち、Yだけを差し替えて組み立てる
-	float _r[3] = { m_baseRot[0], m_startRotY + (m_finishRotY - m_startRotY) * KdEase::InOutSine(m_progress), m_baseRot[2] };
+	// 開始時の向きに、ワールドのY軸まわりの回転を足す
+	// (オイラー角に分解しないので、保存された回転の表し方(例: 0,-90,0 と 180,-90,180)で向きが変わらない)
+	// rotYがプラスなら+方向、マイナスなら逆方向に回る
+	const float _rad = DirectX::XMConvertToRadians(rotY * KdEase::InOutSine(m_progress));
 
-	Math::Matrix _newMat;
-	ImGuizmo::RecomposeMatrixFromComponents(m_baseTrans, _r, m_baseScale, &_newMat.m[0][0]);
+	Math::Matrix _newMat = m_eventStartWorld;
+	_newMat.Translation(Math::Vector3::Zero);
+	_newMat *= Math::Matrix::CreateRotationY(_rad);
+	_newMat.Translation(m_eventStartWorld.Translation());
+
 	m_mWorld = _newMat;
 
 	return m_progress >= 1.0f;

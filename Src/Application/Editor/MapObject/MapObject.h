@@ -69,18 +69,11 @@ private:
 
 	bool m_isSelected = false; // エディタ上での選択状態
 
-	// どこまで回転するか？（Y軸）
-	float m_finishRotY = 0.0f;
-	// 開始時の角度
-	float m_startRotY = 0.0f;
 	// 回転の割合
 	float m_progress = 0.0f;
 	// 回転まで何フレームか？
 	float m_RotFrame = 0.0f;
 
-	float m_baseTrans[3] = {};
-	float m_baseRot[3] = {};
-	float m_baseScale[3] = { 1.0f, 1.0f, 1.0f };
 	bool  m_isRotating = false;   // 回転を開始済みか
 
 	float        m_moveRotY = 0.0f;

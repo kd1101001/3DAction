@@ -187,6 +187,14 @@ private:
 	bool m_isExpired = true;
 	bool m_isKeyFlg = false;
 
+	// ====================================================
+	// COL表示
+	// ====================================================
+	bool m_isShowCollision = false;
+	std::unique_ptr<KdDebugWireFrame> m_upDebugWire;
+
+	void DrawCollisionWire();
+
 private:
 	MapEditor();
 	~MapEditor();

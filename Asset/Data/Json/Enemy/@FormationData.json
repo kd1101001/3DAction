@@ -351,13 +351,13 @@
 			"FacingMode": "Formation",
 			"Id": 19,
 			"Pos": [
-				7.0,
+				13.0,
 				0.0,
 				0.0
 			],
 			"Radius": 10.0,
 			"Seed": 0,
-			"Spacing": 4.0,
+			"Spacing": 7.0,
 			"Type": "Line",
 			"Wave": 1
 		},
