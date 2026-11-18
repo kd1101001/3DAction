@@ -27,6 +27,12 @@
 //   "Split": [横, 縦] と "FrameMode"
 //                  … 連番画像。FrameMode が "Random" なら、発生ごとにコマをランダムで選ぶ(省略時は寿命で順に進む)
 //   "FrameSpeed"   … 連番を進める速さの倍率(省略時1。2なら寿命の間にコマが2周する)
+//   "GrowRate"     … 0〜1。寿命の最初のこの割合の間に、大きさが 0 → 設定値 へ滑らかに大きくなる(省略時0=無効)
+//   "FadeStart"    … 0〜1。寿命のこの割合を過ぎたら、アルファが 0 へ向かって消える(省略時1=無効)
+//                    例: "GrowRate": 0.1, "FadeStart": 0.7 → 最初の10%で大きくなり、70%以降で消えていく
+//
+// 範囲の項目("Life" など)は [最小, 最大]。[大, 小] の順で書いても、小さい方が最小として扱われる。
+// 未知の項目名(書き間違い)は、出力ウィンドウに警告が出る。
 //
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 class SpriteEffectManager
@@ -36,8 +42,9 @@ public:
 	// 1フレームに、1種類のエフェクトで受け付けられる発生依頼の上限(超えた分は無視される)
 	static constexpr UINT kMaxSpawnPerFrame = 1024;
 
-	// プールの大きさの既定値
+	// プールの大きさの既定値と最小値
 	static constexpr UINT kDefaultMaxParticles = 512;
+	static constexpr int  kMinParticles = 16;
 
 	static SpriteEffectManager& Instance()
 	{
@@ -56,10 +63,11 @@ public:
 	void Reload();
 
 	// エフェクトを発生させる
-	//   _name : JSONで定義したエフェクト名
-	//   _pos  : 発生位置
-	//   _dir  : 向き(火花などが飛ぶ中心方向。使わないエフェクトでは無視される)
-	void Play(const std::string& _name, const Math::Vector3& _pos, const Math::Vector3& _dir = Math::Vector3::Zero, std::optional<float> _rotationDeg = std::nullopt);
+	//   name        : JSONで定義したエフェクト名
+	//   pos         : 発生位置
+	//   dir         : 向き(火花などが飛ぶ中心方向。使わないエフェクトでは無視される)
+	//   rotationDeg : 発生時の回転(度)。省略するとJSONの "Rotation" の範囲からランダムに選ぶ
+	void Play(const std::string& name, const Math::Vector3& pos, const Math::Vector3& dir = Math::Vector3::Zero, std::optional<float> rotationDeg = std::nullopt);
 
 	// 毎フレーム1回: 発生依頼の反映(Spawn CS) → シミュレーション(Simulate CS)
 	void Update();
@@ -76,6 +84,10 @@ private:
 	enum class BlendType { Alpha, Add };
 	enum class EaseType : UINT { Linear = 0, InSine = 1, OutSine = 2 };
 
+	// ★ HLSL の numthreads と一致させること
+	static constexpr UINT kSpawnThreadGroupSize = 64;		// SpriteEffect_CS_Spawn.hlsl
+	static constexpr UINT kSimulateThreadGroupSize = 256;	// SpriteEffect_CS_Simulate.hlsl
+
 	// [最小, 最大] の範囲(発生のたびにこの範囲からランダムに選ぶ)
 	struct Range
 	{
@@ -91,30 +103,33 @@ private:
 	// ============================================================================
 
 	// 粒1個ぶん(48byte)
+	// ★ 全メンバを初期化しておくこと(未初期化だとコード分析の警告 C26495 になる。Life=0 は「死んでいる」状態)
 	struct SpriteParticleGpu
 	{
-		Math::Vector3	Pos;
-		float			Life;		// 残り寿命(秒)。0以下で「死んでいる」扱い
-		Math::Vector3	Vel;
-		float			LifeMax;	// 発生時の寿命(秒)
-		float			StartSize;
-		float			EndSize;
-		float			Rot;		// 回転(ラジアン)
-		float			RotSpeed;	// 回転の速さ(ラジアン/秒)
+		Math::Vector3	Pos = Math::Vector3::Zero;
+		float			Life = 0.0f;		// 残り寿命(秒)。0以下で「死んでいる」扱い
+		Math::Vector3	Vel = Math::Vector3::Zero;
+		float			LifeMax = 0.0f;		// 発生時の寿命(秒)
+		float			StartSize = 0.0f;
+		float			EndSize = 0.0f;
+		float			Rot = 0.0f;			// 回転(ラジアン)
+		float			RotSpeed = 0.0f;	// 回転の速さ(ラジアン/秒)
 	};
+	static_assert(sizeof(SpriteParticleGpu) == 48, "HLSLの SpriteParticle とサイズが合いません");
 
 	// 発生依頼1件ぶん(48byte)
 	struct SpriteSpawnRequest
 	{
-		Math::Vector3	Pos;
-		float			Life;
-		Math::Vector3	Vel;
-		float			StartSize;
-		float			EndSize;
-		float			Rot;
-		float			RotSpeed;
-		UINT			Target;		// プール内の書き込み先
+		Math::Vector3	Pos = Math::Vector3::Zero;
+		float			Life = 0.0f;
+		Math::Vector3	Vel = Math::Vector3::Zero;
+		float			StartSize = 0.0f;
+		float			EndSize = 0.0f;
+		float			Rot = 0.0f;
+		float			RotSpeed = 0.0f;
+		UINT			Target = 0;		// プール内の書き込み先
 	};
+	static_assert(sizeof(SpriteSpawnRequest) == 48, "HLSLの SpawnRequest とサイズが合いません");
 
 	// 定数バッファ(16byteの倍数にすること)
 	struct cbSimulate
@@ -124,12 +139,14 @@ private:
 		float Drag = 0.0f;
 		UINT  Count = 0;
 	};
+	static_assert(sizeof(cbSimulate) % 16 == 0, "定数バッファは16byteの倍数にすること");
 
 	struct cbSpawn
 	{
 		UINT  RequestCount = 0;
 		float _pad[3] = {};
 	};
+	static_assert(sizeof(cbSpawn) % 16 == 0, "定数バッファは16byteの倍数にすること");
 
 	struct cbDraw
 	{
@@ -145,7 +162,12 @@ private:
 
 		Math::Vector4 StartColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		Math::Vector4 EndColor = { 1.0f, 1.0f, 1.0f, 0.0f };
+
+		float GrowRate = 0.0f;	// 寿命のこの割合の間に 0倍 → 1倍 へ大きくなる(0で無効)
+		float FadeStart = 1.0f;	// 寿命のこの割合を過ぎたらアルファが 0 へ向かう(1で無効)
+		float _pad[2] = {};
 	};
+	static_assert(sizeof(cbDraw) % 16 == 0, "定数バッファは16byteの倍数にすること");
 
 	// エフェクト1種類ぶんの定義(JSON 1件に対応)
 	struct Definition
@@ -188,25 +210,65 @@ private:
 		int   splitY = 1;				// 連番画像の縦の分割数
 		bool  isFrameRandom = false;	// 連番のコマを、発生ごとにランダムで選ぶか
 		float frameSpeed = 1.0f;		// 連番を進める速さの倍率
+		float growRate = 0.0f;			// 寿命のこの割合の間に、大きさが 0 → 設定値 へ大きくなる(0で無効)
+		float fadeStart = 1.0f;			// 寿命のこの割合を過ぎたら、アルファが 0 へ向かう(1で無効)
 
 		Math::Color startColor = { 1.0f, 1.0f, 1.0f, 1.0f };	// 発生時の色(画像の色に掛け合わせる)
 		Math::Color endColor = { 1.0f, 1.0f, 1.0f, 0.0f };		// 消える直前の色(アルファ0で透明になる)
+
+		// 発生依頼か、生きている粒が残っている可能性があるか(false なら更新も描画も不要)
+		bool IsActive() const { return !requests.empty() || activeTimer > 0.0f; }
 	};
+
+	// ----- 初期化・読み込み -----
+
+	// 4種類のシェーダーを生成する
+	bool CreateShaders();
 
 	// JSONを読み込む。読み込み自体に失敗した場合は false(今の定義は変えない)
 	bool LoadDefinitions();
 
 	// エフェクト1件ぶんの定義を読み込んで登録する
-	void LoadDefinition(const std::string& _name, const nlohmann::json& _json);
+	void LoadDefinition(const std::string& name, const nlohmann::json& json);
+
+	// JSONの [最小, 最大] / 単一の数値 を読む
+	static void ReadRange(const nlohmann::json& json, const char* key, Range& out);
+
+	// JSONの [r, g, b, a] を読む
+	static void ReadColor(const nlohmann::json& json, const char* key, Math::Color& out);
 
 	// プール(GPUバッファ)を作る/作り直す(全ての粒が死んだ状態になる)
-	bool CreatePool(Definition& _def);
+	bool CreatePool(Definition& def);
 
 	// 定義が持つGPUリソースを解放する
-	void ReleaseDefinition(Definition& _def);
+	void ReleaseDefinition(Definition& def);
 
-	// 描画: 指定した合成方法のエフェクトだけを描く
-	void DrawBlend(BlendType _blend);
+	// ----- 発生 -----
+
+	// 粒1個ぶんの発生依頼を作る(プールの書き込み先も1つ進める)
+	static SpriteSpawnRequest MakeRequest(Definition& def, const Math::Vector3& pos, const Math::Vector3& baseDir, std::optional<float> rotationDeg);
+
+	// ----- 更新 -----
+
+	// 調整用: F5キーで JSON を読み直す
+	void UpdateHotReload();
+
+	// 発生依頼をプールへ反映する(依頼がなければ何もしない)
+	void DispatchSpawn(ID3D11DeviceContext* pDevCon, Definition& def);
+
+	// プール全体を1フレーム進める
+	void DispatchSimulate(ID3D11DeviceContext* pDevCon, const Definition& def, float deltaTime);
+
+	// ----- 描画 -----
+
+	// 描画する粒が1つでもあるか
+	bool HasActiveEffect() const;
+
+	// 指定した合成方法のエフェクトだけを描く
+	void DrawBlend(BlendType blend);
+
+	// この種類の描画設定を定数バッファへ転送する
+	void WriteDrawConstants(const Definition& def);
 
 	std::vector<Definition> m_definitions;
 	std::unordered_map<std::string, int> m_nameToIndex;

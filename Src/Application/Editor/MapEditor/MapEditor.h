@@ -62,12 +62,12 @@ private:
 	//===========================================================
 	struct ObjectState
 	{
-		std::string   fileName;
-		std::string   objectName;
-		Math::Matrix  worldMatrix;
-		UINT          collisionType;
-		float         moveRotY = 0.0f;	// イベントオブジェクトの回転角度Y
-		int           eventId = 0;
+		std::string   fileName		= "";
+		std::string   objectName	= "";
+		Math::Matrix  worldMatrix	= Math::Matrix::Identity;
+		UINT          collisionType = 0;
+		float         moveRotY		= 0.0f;	// イベントオブジェクトの回転角度Y
+		int           eventId		= 0;
 	};
 
 	void LoadGltf(const std::string& path);

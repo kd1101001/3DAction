@@ -21,8 +21,6 @@ void UIButton::Init(const Math::Vector2& pos, const std::string& buttonName, UIN
 
 void UIButton::Update()
 {
-	float dt = Application::Instance().GetDeltaTime() * 60;
-
 	Math::Vector2 mousePos =
 	{
 		KdInputManager::GetMousePos().x - 640,
@@ -39,7 +37,7 @@ void UIButton::Update()
 		if (!m_isHoverSound)
 		{
 			m_wpButtonSE = KdAudioManager::Instance().Play("Asset/Sound/SE/UI/Button/@ButtonHover.wav");
-			if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12); }
+			if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12f); }
 			m_isHoverSound = true;
 		}
 	}
@@ -60,7 +58,7 @@ void UIButton::Update()
 			{
 				m_isProcess = true;
 				m_wpButtonSE = KdAudioManager::Instance().Play("Asset/Sound/SE/UI/Button/@ButtonDecide.wav");
-				if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12); }
+				if (auto se = m_wpButtonSE.lock()) { se->SetVolume(0.12f); }
 			}
 		}
 		m_isKey = true;
@@ -83,7 +81,7 @@ void UIButton::DrawSprite()
 	const char* buttonName = m_buttonName.c_str();
 
 	// ボタン、文字の描画
-	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spTex, m_pos.x, m_pos.y, m_buttonSize.x, m_buttonSize.y);
+	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spTex, (int)m_pos.x, (int)m_pos.y, (int)m_buttonSize.x, (int)m_buttonSize.y);
 	KdShaderManager::Instance().m_spriteShader.DrawFont(m_pos, &kWhiteColor, m_fontSize, buttonName);
 }
 

@@ -15,6 +15,33 @@
 
 namespace
 {
+	// 時間(秒) → フレーム数(60fps換算)
+	constexpr float kFramePerSecond = 60.0f;
+
+	// 当たり判定
+	constexpr float kForwardOffsetScale = 2.0f;			// 球の中心を、プレイヤーの前へずらす倍率(ボックスサイズに掛ける)
+	constexpr float kBoxForwardScale = 0.5f;			// ボックスの中心を、プレイヤーの前へずらす倍率
+	constexpr float kNormalRadius = 1.0f;				// 球の半径(通常の攻撃)
+	constexpr float kKnockdownRadius = 2.5f;			// 球の半径(吹き飛ばす攻撃)
+
+	// ヒットストップ(技のデータで指定されていない場合の、吹き飛ばす攻撃の秒数)
+	constexpr float kKnockdownHitStop = 0.01f;
+
+	// SE
+	constexpr float kSEVolume = 0.08f;
+	constexpr float kSEIntervalFrame = 12.0f;			// 単発モードで、同じSEを連続で鳴らす間隔
+
+	// 必殺技のエフェクト
+	constexpr float kSpecialEffectLeadFrame = 3.0f;		// ヒット判定の何フレーム前に出すか
+	constexpr float kSpecialEffectHeight = 1.25f;		// 出す高さ(m)
+	constexpr float kSpecialEffectScale = 0.5f;
+	constexpr float kSpecialEffectSpeed = 1.25f;
+
+	// 刀の根本→先端のベクトルが、これより短ければ「向きなし」として扱う(長さの2乗)
+	constexpr float kMinBladeLengthSq = 0.0001f;
+	// 回転軸が、これより短ければ「平行」として扱う(長さの2乗)
+	constexpr float kMinRotAxisLengthSq = 0.000001f;
+
 	// ヒット時のエフェクトを、hitNo発目で出すか(hitsが空なら毎回。-1は最後の1発)
 	bool IsFxHit(const std::vector<int>& hits, int hitNo, bool isLastHit)
 	{
@@ -28,13 +55,70 @@ namespace
 
 		return false;
 	}
+
+	// from の向きを to の向きへ回す回転行列(2つとも正規化済み)
+	Math::Matrix CreateRotationBetween(const Math::Vector3& from, const Math::Vector3& to)
+	{
+		Math::Vector3 _rotAxis = from.Cross(to);
+		const float _dot = std::clamp(from.Dot(to), -1.0f, 1.0f);
+
+		if (_rotAxis.LengthSquared() > kMinRotAxisLengthSq)
+		{
+			_rotAxis.Normalize();
+			return Math::Matrix::CreateFromAxisAngle(_rotAxis, acosf(_dot));
+		}
+
+		if (_dot < 0.0f)
+		{
+			// 真逆: 軸に直交する適当な軸で180度回す
+			const Math::Vector3 _ortho = (fabsf(from.x) < 0.9f) ? Math::Vector3::Right : Math::Vector3::Up;
+			_rotAxis = from.Cross(_ortho);
+			_rotAxis.Normalize();
+			return Math::Matrix::CreateFromAxisAngle(_rotAxis, DirectX::XM_PI);
+		}
+
+		// 同じ向き
+		return Math::Matrix::Identity;
+	}
+
+	// Sprite の名前: names があれば出すたびにランダムで1つ
+	const std::string& SelectFxName(const Attack::FxParam& fx)
+	{
+		if (fx.names.empty()) return fx.name;
+
+		return fx.names[KdRandom::GetInt(0, (int)fx.names.size() - 1)];
+	}
+
+	// Sprite の角度(指定がなければ nullopt = プリセットの値)
+	std::optional<float> ResolveFxRotation(const Attack::FxParam& fx)
+	{
+		switch (fx.rotationMode)
+		{
+		case Attack::FxParam::RotationMode::Fixed:
+			return fx.rotation;
+
+		case Attack::FxParam::RotationMode::Range:
+			return KdRandom::GetFloat(std::min(fx.rotation, fx.rotationMax), std::max(fx.rotation, fx.rotationMax));
+
+		default:
+			return std::nullopt;
+		}
+	}
+
+	// 経過時間(フレーム換算)。ヒットストップ中は0になる
+	float GetFrameDelta()
+	{
+		return Application::Instance().GetDeltaTime() * kFramePerSecond;
+	}
 }
+
+//=============================================================================
+// 初期化
+//=============================================================================
 
 void Attack::Init()
 {
-	m_pCollider = std::make_unique<KdCollider>();
-
-	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
+	m_upDebugWire = std::make_unique<KdDebugWireFrame>();
 
 	m_isExpired = false;
 
@@ -43,72 +127,85 @@ void Attack::Init()
 	m_isAttackSE = false;
 }
 
+//=============================================================================
+// 更新
+//=============================================================================
+
 void Attack::Update()
 {
-	if (auto spSword = m_wpSword.lock())
+	if (auto _spSword = m_wpSword.lock())
 	{
-		m_pos = spSword->GetTipPos();
-		spSword->AddTrailPoint();
+		m_pos = _spSword->GetTipPos();
+		_spSword->AddTrailPoint();
 	}
 
-	m_offsetPos = m_mPlayerWorld.Forward() * 2.0f * m_boxSize;
+	m_offsetPos = m_mPlayerWorld.Forward() * kForwardOffsetScale * m_boxSize;
 
-	if (!m_isCustomRadius)
+	UpdateRadius();
+	UpdateSpecialEffect();
+
+	// ★ 経過フレームの更新は、必殺技エフェクトの判定より後(判定は「前のフレームまでの経過」で行う)
+	UpdateTimers();
+
+	UpdateSE();
+	UpdateFrameFx();
+	UpdateFollowFx();
+	UpdateFlurryEffect();
+}
+
+void Attack::UpdateRadius()
+{
+	if (m_isCustomRadius) return;
+
+	// 最後の攻撃は大きく
+	m_radius = IsKnockdown() ? kKnockdownRadius : kNormalRadius;
+}
+
+void Attack::UpdateSpecialEffect()
+{
+	// ヒット判定の少し前に、必殺技のエフェクトを出す
+	if (m_attackPath == "SpecialAttack" && !m_isEffect && m_elapsedFrame >= m_hitStartFrame - kSpecialEffectLeadFrame)
 	{
-		// 最後の攻撃の場合
-		if (IsKnockdown())
+		m_isEffect = true;
+
+		Math::Vector3 _pos = m_playerPos + m_offsetPos;
+		_pos.y += kSpecialEffectHeight;
+
+		m_wpSpecialEffect = KdEffekseerManager::GetInstance().Play(
+			"Attack/SpecialAttack/SpecialAttackEfk.efkefc",
+			_pos,
+			kSpecialEffectScale,
+			kSpecialEffectSpeed);
+
+		if (auto _spEffect = m_wpSpecialEffect.lock())
 		{
-			m_radius = 2.5f;
-		}
-		else
-		{
-			m_radius = 1.0f;
+			const Math::Vector3 _forward = m_mPlayerWorld.Forward();
+			const float _yAngle = atan2f(_forward.x, _forward.z);
+
+			_spEffect->SetRotation(Math::Vector3::Up, _yAngle);
 		}
 	}
 
-	if (m_attackPath == "SpecialAttack")
-	{
-		if (m_elapsedFrame >= m_hitStartFrame - 3)
-		{
-			if (!m_isEffect)
-			{
-				m_isEffect = true;
-
-				Math::Vector3 pos = m_playerPos + m_offsetPos;
-				pos.y += 1.25f;
-				m_wpSpecialEffect = KdEffekseerManager::GetInstance().Play
-				(
-					"Attack/SpecialAttack/SpecialAttackEfk.efkefc",
-					pos,
-					0.5f,
-					1.25f
-				);
-
-				if (auto spSpecialEffect = m_wpSpecialEffect.lock())
-				{
-					Math::Vector3 forward = m_mPlayerWorld.Forward();
-					float yAngle = atan2f(forward.x, forward.z);
-
-					spSpecialEffect->SetRotation(Math::Vector3::Up, yAngle);
-				}
-			}
-		}
-	}
-
+	// 再生が終わったら、フラグを戻す
 	if (m_isEffect)
 	{
-		if (auto spSpecialEffect = m_wpSpecialEffect.lock())
+		if (auto _spEffect = m_wpSpecialEffect.lock())
 		{
-			if (!spSpecialEffect->IsPlaying())
+			if (!_spEffect->IsPlaying())
 			{
 				m_isEffect = false;
 			}
 		}
 	}
+}
+
+void Attack::UpdateTimers()
+{
+	const float _frameDelta = GetFrameDelta();
 
 	if (m_enableCnt > 0)
 	{
-		m_enableCnt -= (Application::Instance().GetDeltaTime() * 60);
+		m_enableCnt -= _frameDelta;
 	}
 	else
 	{
@@ -117,56 +214,79 @@ void Attack::Update()
 	}
 
 	// 攻撃開始からの経過フレームを加算
-	m_elapsedFrame += (Application::Instance().GetDeltaTime() * 60);
+	m_elapsedFrame += _frameDelta;
+}
 
+//-----------------------------------------------------------------------------
+// SE
+//-----------------------------------------------------------------------------
+
+void Attack::UpdateSE()
+{
 	if (!m_hitWindows.empty())
 	{
-		// 複数ヒット区間モード：区間ごとにSEを1回ずつ鳴らす
-		if (m_nextWindowSEIndex < (int)m_hitWindows.size())
-		{
-			const HitWindow& window = m_hitWindows[m_nextWindowSEIndex];
-			float seFrame = (window.seFrame >= 0.0f) ? window.seFrame : window.startFrame;
-			const std::string& seName = !window.seName.empty() ? window.seName : m_attackSEName;
-
-			if (m_elapsedFrame >= seFrame)
-			{
-				if (!seName.empty())
-				{
-					m_wpAttackSE = KdAudioManager::Instance().Play(seName);
-					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
-				}
-				++m_nextWindowSEIndex;
-			}
-		}
+		UpdateWindowSE();
 	}
 	else
 	{
-		// 単発モード：既存の回数方式のSE再生(今のコードをそのままここへ)
-		if (m_attackSEFrame > 0.0f)
-		{
-			m_attackSEFrame -= Application::Instance().GetDeltaTime() * 60;
-			m_isAttackSE = false;
-		}
+		UpdateSingleSE();
+	}
+}
 
-		if (m_elapsedFrame >= m_SEStartFrame)
-		{
-			if (!m_isAttackSE)
-			{
-				if (m_attackSENum > 0 && m_attackSEFrame <= 0.0f)
-				{
-					m_wpAttackSE = KdAudioManager::Instance().Play(m_attackSEName);
-					if (auto se = m_wpAttackSE.lock()) { se->SetVolume(0.08f); }
-					m_isAttackSE = true;
-					--m_attackSENum;
-					m_attackSEFrame = 12;
-				}
-			}
-		}
+void Attack::UpdateWindowSE()
+{
+	// 複数ヒット区間モード：区間ごとにSEを1回ずつ鳴らす
+	if (m_nextWindowSEIndex >= (int)m_hitWindows.size()) return;
+
+	const HitWindow& _window = m_hitWindows[m_nextWindowSEIndex];
+	const float _seFrame = (_window.seFrame >= 0.0f) ? _window.seFrame : _window.startFrame;
+	const std::string& _seName = !_window.seName.empty() ? _window.seName : m_attackSEName;
+
+	if (m_elapsedFrame < _seFrame) return;
+
+	if (!_seName.empty())
+	{
+		PlaySE(_seName);
+	}
+	++m_nextWindowSEIndex;
+}
+
+void Attack::UpdateSingleSE()
+{
+	// 単発モード：回数方式(間隔を空けて、指定回数だけ鳴らす)
+	if (m_attackSEFrame > 0.0f)
+	{
+		m_attackSEFrame -= GetFrameDelta();
+		m_isAttackSE = false;
 	}
 
-	// ====================================================
-	// 技ごとのエフェクト(フレーム指定)：技の開始からの経過フレームで出す
-	// ====================================================
+	if (m_elapsedFrame < m_SEStartFrame) return;
+	if (m_isAttackSE) return;
+	if (m_attackSENum <= 0 || m_attackSEFrame > 0.0f) return;
+
+	PlaySE(m_attackSEName);
+	m_isAttackSE = true;
+	--m_attackSENum;
+	m_attackSEFrame = kSEIntervalFrame;
+}
+
+void Attack::PlaySE(const std::string& seName)
+{
+	m_wpAttackSE = KdAudioManager::Instance().Play(seName);
+
+	if (auto _spSE = m_wpAttackSE.lock())
+	{
+		_spSE->SetVolume(kSEVolume);
+	}
+}
+
+//-----------------------------------------------------------------------------
+// エフェクト(技ごと・乱撃)
+//-----------------------------------------------------------------------------
+
+void Attack::UpdateFrameFx()
+{
+	// 技の開始からの経過フレームで出す(早い順に並んでいる)
 	while (m_nextFrameFx < (int)m_frameFx.size() && m_elapsedFrame >= m_frameFx[m_nextFrameFx].frame)
 	{
 		Math::Vector3 _forward = m_mPlayerWorld.Forward();
@@ -176,461 +296,17 @@ void Attack::Update()
 		PlayFx(m_frameFx[m_nextFrameFx], m_mPlayerWorld.Translation(), _forward);
 		++m_nextFrameFx;
 	}
+}
 
-	// 刀に追従するエフェクトを、刀の今の位置・向きに合わせる
-	UpdateFollowFx();
-
-	// ====================================================
+void Attack::UpdateFlurryEffect()
+{
 	// 乱撃：ヒット区間の開始に合わせて、プレイヤーの周りに斬撃を出す
-	// ====================================================
-	if (m_type == flurry && !m_slashEffect.name.empty() &&
-		m_nextWindowEffectIndex < (int)m_hitWindows.size())
-	{
-		if (m_elapsedFrame >= m_hitWindows[m_nextWindowEffectIndex].startFrame)
-		{
-			PlaySlashEffects();
-			++m_nextWindowEffectIndex;
-		}
-	}
-}
+	if (m_type != flurry || m_slashEffect.name.empty()) return;
+	if (m_nextWindowEffectIndex >= (int)m_hitWindows.size()) return;
+	if (m_elapsedFrame < m_hitWindows[m_nextWindowEffectIndex].startFrame) return;
 
-void Attack::PostUpdate()
-{
-	m_hitFxEnemyCount = 0;
-
-	if (!m_hitWindows.empty())
-	{
-		// ====================================================
-		// 複数ヒット区間モード(乱撃など)
-		// ====================================================
-		int currentWindowIndex = -1;
-
-		for (size_t i = 0; i < m_hitWindows.size(); ++i)
-		{
-			const HitWindow& window = m_hitWindows[i];
-
-			if (m_elapsedFrame >= window.startFrame &&
-				m_elapsedFrame < window.startFrame + window.hitFrame)
-			{
-				currentWindowIndex = (int)i;
-				break;
-			}
-		}
-
-		// どの区間にも属していなければ、判定を出さない
-		if (currentWindowIndex < 0) return;
-
-		// 区間が切り替わったら、ヒット済み記録をリセットする
-		// (同じ相手でも、新しい区間ではもう一度ヒットできるようにするため)
-		if (currentWindowIndex != m_lastWindowIndex)
-		{
-			m_hitObjects.clear();
-			m_lastWindowIndex = currentWindowIndex;
-		}
-	}
-	else
-	{
-		// ====================================================
-		// 単発ヒットモード(既存通り)
-		// ====================================================
-		if (m_elapsedFrame < m_hitStartFrame) return;
-		if (m_elapsedFrame >= m_hitStartFrame + m_hitFrame) return;
-	}
-
-	if (m_colliderType == ColliderType::sphere)
-	{
-		SphereCheck();
-	}
-	else
-	{
-		BoxCheck();
-	}
-}
-
-void Attack::DrawDebug()
-{
-	// 早期リターン
-	if (!m_pDebugWire)return;
-
-	m_pDebugWire->Draw();
-}
-
-void Attack::SphereCheck()
-{
-	// ====================================================
-	// スフィアの設定
-	// ====================================================
-	KdCollider::SphereInfo sphere;
-	sphere.m_sphere.Center = m_pos;
-	sphere.m_sphere.Radius = m_radius;
-	sphere.m_type = m_hitType;
-
-	// ====================================================
-	// デバッグワイヤー表示処理
-	// ====================================================
-	m_pDebugWire->AddDebugSphere(sphere.m_sphere.Center, sphere.m_sphere.Radius);
-
-	// ====================================================
-	// 全オブジェクトとの当たり判定
-	// ====================================================
-	if (m_isSpecificTarget)
-	{
-		// 対象が指定されている場合は、その1体だけを判定する
-		// (対象が既に消えている場合は何もしない。全オブジェクトを探しに行かない)
-		if (auto spTarget = m_wpSpecificTarget.lock())
-		{
-			// 対象が指定されていれば、その1体だけを判定する
-			if (m_hitObjects.count(spTarget.get()) == 0)
-			{
-				if (spTarget->Intersects(sphere, nullptr))
-				{
-					OnHit(spTarget);
-				}
-			}
-		}
-	}
-	else
-	{
-		// 従来通り、敵のリストから探す
-		for (auto& obj : SceneManager::Instance().GetDamageObjList())
-		{
-			if (m_hitObjects.count(obj.get()) > 0) continue;
-			if (obj->Intersects(sphere, nullptr))
-			{
-				OnHit(obj);
-			}
-		}
-	}
-}
-
-void Attack::BoxCheck()
-{
-	// 最終段より前の区間は小さいボックス
-	Math::Vector3 _boxSize = m_boxSize;
-	if (m_isEarlyBox && !m_hitWindows.empty() &&
-		m_lastWindowIndex < (int)m_hitWindows.size() - 1)
-	{
-		_boxSize = m_earlyBoxSize;
-	}
-
-	// ====================================================
-	// ボックスの設定
-	// ====================================================
-	KdCollider::BoxInfo box;
-	if (m_isCustomBoxOffset)
-	{
-		m_offsetPos = m_customBoxOffset;   // 指定されたオフセットをそのまま使う
-	}
-	else
-	{
-		m_offsetPos = m_mPlayerWorld.Forward() * 0.5f * _boxSize;
-		m_offsetPos.y += _boxSize.y;
-	}
-	m_mBoxWorld = m_mPlayerWorld;
-	box = KdCollider::BoxInfo(m_hitType, m_mBoxWorld, m_offsetPos, _boxSize, true);
-
-	// ====================================================
-	// デバッグワイヤー表示処理
-	// ====================================================
-	m_pDebugWire->AddDebugBox(m_mBoxWorld, _boxSize, m_offsetPos, true);
-
-	// ====================================================
-	// 全オブジェクトとの当たり判定
-	// ====================================================
-	if (m_isSpecificTarget)
-	{
-		// 対象が指定されている場合は、その1体だけを判定する
-		// (対象が既に消えている場合は何もしない。全オブジェクトを探しに行かない)
-		if (auto spTarget = m_wpSpecificTarget.lock())
-		{
-			// 対象が指定されていれば、その1体だけを判定する
-			if (m_hitObjects.count(spTarget.get()) == 0)
-			{
-				if (spTarget->Intersects(box, nullptr))
-				{
-					OnHit(spTarget);
-
-					if (!m_isHitStop)
-					{
-						m_isHitStop = true;
-					}
-				}
-			}
-		}
-	}
-	else
-	{
-		// 従来通り、敵のリストから探す
-		for (auto& obj : SceneManager::Instance().GetDamageObjList())
-		{
-			if (m_hitObjects.count(obj.get()) > 0) continue;
-
-			if (obj->Intersects(box, nullptr))
-			{
-				OnHit(obj);
-
-				if (!m_isHitStop)
-				{
-					m_isHitStop = true;
-				}
-			}
-		}
-	}
-
-	if (m_isHitStop)
-	{
-		if (m_attackCnt != m_hitCntCache)
-		{
-			if (m_isHitEffectSet)
-			{
-				// 技のデータで指定されたヒットストップ
-				if (m_hitEffect.hitStop > 0.0f)
-				{
-					Application::Instance().StartHitStop(m_hitEffect.hitStop);
-				}
-			}
-			else if (IsKnockdown())
-			{
-				Application::Instance().StartHitStop(0.01f);
-			}
-
-			m_hitCntCache = m_attackCnt;
-			m_isHitStop = false;
-		}
-	}
-}
-
-void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
-{
-	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
-	// 通常コンボ：m_attackCntで判定
-	// 乱撃：複数ヒット区間の、最後の区間にいるかどうかで判定
-	bool isLastStep = IsKnockdown();
-	bool isLastWindow = m_hitWindows.empty() ||
-		(m_lastWindowIndex == (int)m_hitWindows.size() - 1);
-
-	bool isLastCombo;
-	if (m_type == flurry)
-	{
-		isLastCombo = isLastWindow;                // 乱撃：各再生の最後の区間
-	}
-	else
-	{
-		isLastCombo = isLastStep && isLastWindow;  // 通常：最終段の、最後のヒット
-	}
-
-	// 先に分散方向を計算してから、OnHit()に直接渡す
-	Math::Vector3 knockBackDir = obj->GetPos() - m_playerPos;
-	knockBackDir.Normalize();
-
-	// Playerの「今の」m_attackCntを見に行かず、
-	// このAttack自身が生成された時点の値をそのまま渡す
-	obj->OnHit(knockBackDir, isLastCombo, (int)m_type, m_dmg);
-
-	// ヒット済みとして記録
-	m_hitObjects.insert(obj.get());
-
-	// ヒット数のカウントなど
-	if (m_onHit) { m_onHit(); }
-
-	// ====================================================
-	// 技ごとのエフェクト(ヒット時)：何発目かで出すものを選ぶ
-	// ====================================================
-	if (m_isFxSet && m_hitFxEnemyCount < kMaxHitFxEnemies)
-	{
-		++m_hitFxEnemyCount;
-
-		if (m_hitFx.empty())
-		{
-			// ヒット時の指定が無い技は、従来の火花とヒットエフェクトを出す
-			SpriteEffectManager::Instance().Play("Spark", obj->GetPos() + Math::Vector3(0.0f, 0.1f, 0.0f), knockBackDir);
-			KdEffekseerManager::GetInstance().Play("Hit/Enemy/HitEffect.efkefc", obj->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f), 0.1f);
-		}
-		else
-		{
-			const int _hitTotal = std::max(1, (int)m_hitWindows.size());
-			const int _hitNo = m_hitWindows.empty() ? 1 : (m_lastWindowIndex + 1);
-			const bool _isLastHit = (_hitNo == _hitTotal);
-
-			for (const FxParam& fx : m_hitFx)
-			{
-				if (IsFxHit(fx.hits, _hitNo, _isLastHit))
-				{
-					PlayFx(fx, obj->GetPos(), knockBackDir);
-				}
-			}
-		}
-	}
-
-	// ====================================================
-	// 攻撃が当たったので、カメラを揺らす
-	// 最終段は大きく長め、通常段は控えめに
-	// ====================================================
-	if (m_isHitEffectSet)
-	{
-		// 技のデータで指定された演出
-		if (m_hitEffect.shake > 0.0f)
-		{
-			if (auto spCamera = m_wpCamera.lock())
-			{
-				spCamera->TriggerShake(m_hitEffect.shake);
-			}
-		}
-		if (m_hitEffect.radialBlurDuration > 0.0f)
-		{
-			KdShaderManager::Instance().m_postProcessShader.TriggerHitRadialBlur(m_hitEffect.radialBlurDuration);
-		}
-		if (m_hitEffect.chromaticDuration > 0.0f)
-		{
-			if (m_hitEffect.chromaticStrength > 0.0f)
-			{
-				KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(m_hitEffect.chromaticDuration, m_hitEffect.chromaticStrength);
-			}
-			else
-			{
-				KdShaderManager::Instance().m_postProcessShader.TriggerChromaticAberration(m_hitEffect.chromaticDuration);
-			}
-		}
-		return;
-	}
-}
-
-void Attack::PlaySlashEffects()
-{
-	// [最小, 最大]からランダムに選ぶ(最小と最大が同じなら、その値)
-	auto _random = [](float minValue, float maxValue)
-		{
-			return (maxValue > minValue) ? KdRandom::GetFloat(minValue, maxValue) : minValue;
-		};
-
-	// プレイヤーの足元の座標(SetMatrixで毎フレーム更新されている)
-	const Math::Vector3 _center = m_mPlayerWorld.Translation();
-
-	const int _count = KdRandom::GetInt(m_slashEffect.countMin, std::max(m_slashEffect.countMin, m_slashEffect.countMax));
-
-	for (int _i = 0; _i < _count; ++_i)
-	{
-		// プレイヤーを中心にした輪の上の、ランダムな位置
-		const float _angle = _random(0.0f, DirectX::XM_2PI);
-		const float _radius = _random(m_slashEffect.radiusMin, m_slashEffect.radiusMax);
-
-		Math::Vector3 _pos = _center;
-		_pos.x += cosf(_angle) * _radius;
-		_pos.z += sinf(_angle) * _radius;
-		_pos.y += _random(m_slashEffect.heightMin, m_slashEffect.heightMax);
-
-		SpriteEffectManager::Instance().Play(m_slashEffect.name, _pos);
-	}
-}
-
-void Attack::PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir)
-{
-	// 位置の基準
-	Math::Vector3 _pos;
-	Math::Vector3 _dir = dir;
-	switch (fx.anchor)
-	{
-	case FxParam::Anchor::Player: _pos = m_mPlayerWorld.Translation(); break;
-	case FxParam::Anchor::Tip:
-	{
-		_pos = m_pos;
-
-		// 向きは根本→先端(刃の延長方向)。炎などはこの向きへ飛ぶ
-		if (auto _spSword = m_wpSword.lock())
-		{
-			const Math::Vector3 _bladeDir = m_pos - _spSword->GetRootPos();
-			if (_bladeDir.LengthSquared() > 0.0001f)
-			{
-				_dir = _bladeDir;
-				_dir.Normalize();
-			}
-		}
-		break;
-	}
-	case FxParam::Anchor::Root:
-	{
-		// 刀の根本。向きは「根本→先端」にする(炎などが刃に沿って先端へ向かう)
-		if (auto _spSword = m_wpSword.lock())
-		{
-			_pos = _spSword->GetRootPos();
-
-			// m_pos は Update の頭で、刀の先端に更新されている
-			const Math::Vector3 _bladeDir = m_pos - _pos;
-			if (_bladeDir.LengthSquared() > 0.0001f)
-			{
-				_dir = _bladeDir;
-				_dir.Normalize();
-			}
-		}
-		else
-		{
-			_pos = m_mPlayerWorld.Translation();
-		}
-		break;
-	}
-	default:	_pos = enemyPos;	break;
-	}
-
-	// ずらしは、プレイヤーの向きに合わせる(右・上・前)
-	_pos += m_mPlayerWorld.Right() * fx.offset.x
-		+ m_mPlayerWorld.Up() * fx.offset.y
-		+ m_mPlayerWorld.Forward() * fx.offset.z;
-
-	switch (fx.kind)
-	{
-	case FxParam::Kind::Sprite:
-	{
-		// 名前: namesがあれば出すたびにランダムで1つ
-		const std::string& _name = fx.names.empty()
-			? fx.name
-			: fx.names[KdRandom::GetInt(0, (int)fx.names.size() - 1)];
-
-		// 角度
-		std::optional<float> _rotationDeg = std::nullopt;
-		switch (fx.rotationMode)
-		{
-		case FxParam::RotationMode::Fixed:
-			_rotationDeg = fx.rotation;
-			break;
-		case FxParam::RotationMode::Range:
-			_rotationDeg = KdRandom::GetFloat(std::min(fx.rotation, fx.rotationMax), std::max(fx.rotation, fx.rotationMax));
-			break;
-		default:
-			break;
-		}
-
-		SpriteEffectManager::Instance().Play(_name, _pos, dir, _rotationDeg);
-		break;
-	}
-	case FxParam::Kind::Effekseer:
-	{
-		std::weak_ptr<KdEffekseerObject> _wpEfk = KdEffekseerManager::GetInstance().Play(fx.name, _pos, fx.scale);
-
-		// 刀に追従させる場合は、位置と向きを毎フレーム UpdateFollowFx が決める
-		if (fx.isFollow)
-		{
-			m_followFx.push_back({ _wpEfk, fx });
-			break;
-		}
-
-		if (auto _spEfk = _wpEfk.lock())
-		{
-			// プレイヤーの向きに合わせる(Yawで補正)
-			const Math::Vector3 _forward = m_mPlayerWorld.Forward();
-			const float _yAngle = atan2f(_forward.x, _forward.z) + DirectX::XMConvertToRadians(fx.yaw);
-
-			_spEfk->SetRotation(Math::Vector3::Up, _yAngle);
-		}
-		break;
-	}
-
-	case FxParam::Kind::Decal:
-	{
-		const auto _spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(fx.name));
-		DecalManager::Instance().AddDecal(_pos, _spTex, fx.scale);
-		break;
-	}
-	}
+	PlaySlashEffects();
+	++m_nextWindowEffectIndex;
 }
 
 void Attack::UpdateFollowFx()
@@ -656,7 +332,7 @@ void Attack::UpdateFollowFx()
 		// 刃の向き(根本→先端)。m_pos は Update の頭で先端に更新されている
 		const Math::Vector3 _rootPos = _spSword->GetRootPos();
 		Math::Vector3 _bladeDir = m_pos - _rootPos;
-		if (_bladeDir.LengthSquared() < 0.0001f)
+		if (_bladeDir.LengthSquared() < kMinBladeLengthSq)
 		{
 			++it;
 			continue;
@@ -664,32 +340,12 @@ void Attack::UpdateFollowFx()
 		_bladeDir.Normalize();
 
 		// 位置: Root なら根本、それ以外は先端。そこからプレイヤーの 右・上・前 へずらす
-		Math::Vector3 _pos = (_fx.anchor == FxParam::Anchor::Root) ? _rootPos : m_pos;
-		_pos += m_mPlayerWorld.Right() * _fx.offset.x
-			+ m_mPlayerWorld.Up() * _fx.offset.y
-			+ m_mPlayerWorld.Forward() * _fx.offset.z;
+		const Math::Vector3 _pos = OffsetByPlayer((_fx.anchor == FxParam::Anchor::Root) ? _rootPos : m_pos, _fx.offset);
 
 		// 向き: エフェクト側の軸(_fx.axis)を、刃の向きへ回す
 		Math::Vector3 _axis = _fx.axis;
 		_axis.Normalize();
-
-		Math::Matrix _mRot = Math::Matrix::Identity;
-		Math::Vector3 _rotAxis = _axis.Cross(_bladeDir);
-		const float _dot = std::clamp(_axis.Dot(_bladeDir), -1.0f, 1.0f);
-
-		if (_rotAxis.LengthSquared() > 0.000001f)
-		{
-			_rotAxis.Normalize();
-			_mRot = Math::Matrix::CreateFromAxisAngle(_rotAxis, acosf(_dot));
-		}
-		else if (_dot < 0.0f)
-		{
-			// 真逆: 軸に直交する適当な軸で180度回す
-			Math::Vector3 _ortho = (fabsf(_axis.x) < 0.9f) ? Math::Vector3::Right : Math::Vector3::Up;
-			_rotAxis = _axis.Cross(_ortho);
-			_rotAxis.Normalize();
-			_mRot = Math::Matrix::CreateFromAxisAngle(_rotAxis, DirectX::XM_PI);
-		}
+		const Math::Matrix _mRot = CreateRotationBetween(_axis, _bladeDir);
 
 		// 大きさも行列へ含める(SetWorldMatrix が全体を置き換えるため)
 		_spEfk->SetWorldMatrix(Math::Matrix::CreateScale(_fx.scale) * _mRot * Math::Matrix::CreateTranslation(_pos));
@@ -708,4 +364,393 @@ void Attack::StopFollowFx()
 		}
 	}
 	m_followFx.clear();
+}
+
+//=============================================================================
+// 当たり判定
+//=============================================================================
+
+void Attack::PostUpdate()
+{
+	m_hitFxEnemyCount = 0;
+
+	if (!UpdateHitWindow()) return;
+
+	if (m_colliderType == ColliderType::sphere)
+	{
+		SphereCheck();
+	}
+	else
+	{
+		BoxCheck();
+	}
+}
+
+bool Attack::UpdateHitWindow()
+{
+	// 単発ヒットモード
+	if (m_hitWindows.empty())
+	{
+		return m_elapsedFrame >= m_hitStartFrame && m_elapsedFrame < m_hitStartFrame + m_hitFrame;
+	}
+
+	// 複数ヒット区間モード(乱撃など)
+	int _currentWindowIndex = -1;
+
+	for (int n = 0; n < (int)m_hitWindows.size(); ++n)
+	{
+		const HitWindow& _window = m_hitWindows[n];
+
+		if (m_elapsedFrame >= _window.startFrame &&
+			m_elapsedFrame < _window.startFrame + _window.hitFrame)
+		{
+			_currentWindowIndex = n;
+			break;
+		}
+	}
+
+	// どの区間にも属していなければ、判定を出さない
+	if (_currentWindowIndex < 0) return false;
+
+	// 区間が切り替わったら、ヒット済み記録をリセットする
+	// (同じ相手でも、新しい区間ではもう一度ヒットできるようにするため)
+	if (_currentWindowIndex != m_lastWindowIndex)
+	{
+		m_hitObjects.clear();
+		m_lastWindowIndex = _currentWindowIndex;
+	}
+
+	return true;
+}
+
+void Attack::DrawDebug()
+{
+	if (!m_upDebugWire) return;
+
+	m_upDebugWire->Draw();
+}
+
+template<class Info>
+bool Attack::HitTargets(Info& info)
+{
+	bool _isHit = false;
+
+	if (m_isSpecificTarget)
+	{
+		// 対象が指定されている場合は、その1体だけを判定する
+		// (対象が既に消えている場合は何もしない。全オブジェクトを探しに行かない)
+		if (auto _spTarget = m_wpSpecificTarget.lock())
+		{
+			if (m_hitObjects.count(_spTarget.get()) == 0 && _spTarget->Intersects(info, nullptr))
+			{
+				OnHit(_spTarget);
+				_isHit = true;
+			}
+		}
+
+		return _isHit;
+	}
+
+	// 敵のリストから探す
+	for (auto& spObj : SceneManager::Instance().GetDamageObjList())
+	{
+		if (m_hitObjects.count(spObj.get()) > 0) continue;
+
+		if (spObj->Intersects(info, nullptr))
+		{
+			OnHit(spObj);
+			_isHit = true;
+		}
+	}
+
+	return _isHit;
+}
+
+void Attack::SphereCheck()
+{
+	KdCollider::SphereInfo _sphere;
+	_sphere.m_sphere.Center = m_pos;
+	_sphere.m_sphere.Radius = m_radius;
+	_sphere.m_type = m_hitType;
+
+	// デバッグワイヤー表示
+	m_upDebugWire->AddDebugSphere(_sphere.m_sphere.Center, _sphere.m_sphere.Radius);
+
+	HitTargets(_sphere);
+}
+
+Math::Vector3 Attack::GetCurrentBoxSize() const
+{
+	// 最終段より前の区間は小さいボックス
+	if (m_isEarlyBox && !m_hitWindows.empty() &&
+		m_lastWindowIndex < (int)m_hitWindows.size() - 1)
+	{
+		return m_earlyBoxSize;
+	}
+
+	return m_boxSize;
+}
+
+void Attack::BoxCheck()
+{
+	const Math::Vector3 _boxSize = GetCurrentBoxSize();
+
+	// ボックスの中心位置
+	if (m_isCustomBoxOffset)
+	{
+		m_offsetPos = m_customBoxOffset;   // 指定されたオフセットをそのまま使う
+	}
+	else
+	{
+		m_offsetPos = m_mPlayerWorld.Forward() * kBoxForwardScale * _boxSize;
+		m_offsetPos.y += _boxSize.y;
+	}
+	m_mBoxWorld = m_mPlayerWorld;
+
+	KdCollider::BoxInfo _box(m_hitType, m_mBoxWorld, m_offsetPos, _boxSize, true);
+
+	// デバッグワイヤー表示
+	m_upDebugWire->AddDebugBox(m_mBoxWorld, _boxSize, m_offsetPos, true);
+
+	if (HitTargets(_box))
+	{
+		m_isHitStop = true;
+	}
+
+	UpdateHitStop();
+}
+
+void Attack::UpdateHitStop()
+{
+	if (!m_isHitStop) return;
+
+	// 同じ攻撃段では、1回だけヒットストップを出す
+	if (m_attackCnt == m_hitCntCache) return;
+
+	if (m_isHitEffectSet)
+	{
+		// 技のデータで指定されたヒットストップ
+		if (m_hitEffect.hitStop > 0.0f)
+		{
+			Application::Instance().StartHitStop(m_hitEffect.hitStop);
+		}
+	}
+	else if (IsKnockdown())
+	{
+		Application::Instance().StartHitStop(kKnockdownHitStop);
+	}
+
+	m_hitCntCache = m_attackCnt;
+	m_isHitStop = false;
+}
+
+//=============================================================================
+// ヒット時
+//=============================================================================
+
+void Attack::OnHit(const std::shared_ptr<KdGameObject>& obj)
+{
+	// このAttackインスタンス自身が「最終段かどうか」を確定値として持っている
+	// 通常コンボ：最終段の、最後のヒット
+	// 乱撃：各再生の、最後の区間
+	const bool _isLastWindow = m_hitWindows.empty() ||
+		(m_lastWindowIndex == (int)m_hitWindows.size() - 1);
+
+	const bool _isLastCombo = (m_type == flurry) ? _isLastWindow : (IsKnockdown() && _isLastWindow);
+
+	// 先に吹き飛ばす向きを計算してから、OnHit()に直接渡す
+	Math::Vector3 _knockBackDir = obj->GetPos() - m_playerPos;
+	_knockBackDir.Normalize();
+
+	// Playerの「今の」m_attackCntを見に行かず、
+	// このAttack自身が生成された時点の値をそのまま渡す
+	obj->OnHit(_knockBackDir, _isLastCombo, (int)m_type, m_dmg);
+
+	// ヒット済みとして記録
+	m_hitObjects.insert(obj.get());
+
+	// ヒット数のカウントなど
+	if (m_onHit) { m_onHit(); }
+
+	PlayHitFx(obj, _knockBackDir);
+	ApplyHitEffect();
+}
+
+void Attack::PlayHitFx(const std::shared_ptr<KdGameObject>& obj, const Math::Vector3& knockBackDir)
+{
+	// 技のデータが渡されていない(ボスなど)、または今フレームの上限に達した
+	if (!m_isFxSet || m_hitFxEnemyCount >= kMaxHitFxEnemies) return;
+
+	++m_hitFxEnemyCount;
+
+	if (m_hitFx.empty())
+	{
+		// ヒット時の指定が無い技は、従来の火花とヒットエフェクトを出す
+		SpriteEffectManager::Instance().Play("Spark", obj->GetPos() + Math::Vector3(0.0f, 0.1f, 0.0f), knockBackDir);
+		KdEffekseerManager::GetInstance().Play("Hit/Enemy/HitEffect.efkefc", obj->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f), 0.1f);
+		return;
+	}
+
+	// 何発目か(複数区間なら何区間目か)で、出すものを選ぶ
+	const int _hitTotal = std::max(1, (int)m_hitWindows.size());
+	const int _hitNo = m_hitWindows.empty() ? 1 : (m_lastWindowIndex + 1);
+	const bool _isLastHit = (_hitNo == _hitTotal);
+
+	for (const FxParam& fx : m_hitFx)
+	{
+		if (IsFxHit(fx.hits, _hitNo, _isLastHit))
+		{
+			PlayFx(fx, obj->GetPos(), knockBackDir);
+		}
+	}
+}
+
+void Attack::ApplyHitEffect()
+{
+	// 技のデータで指定された演出(指定がなければ何もしない)
+	if (!m_isHitEffectSet) return;
+
+	if (m_hitEffect.shake > 0.0f)
+	{
+		if (auto _spCamera = m_wpCamera.lock())
+		{
+			_spCamera->TriggerShake(m_hitEffect.shake);
+		}
+	}
+
+	auto& _postProcess = KdShaderManager::Instance().m_postProcessShader;
+
+	if (m_hitEffect.radialBlurDuration > 0.0f)
+	{
+		_postProcess.TriggerHitRadialBlur(m_hitEffect.radialBlurDuration);
+	}
+
+	if (m_hitEffect.chromaticDuration > 0.0f)
+	{
+		if (m_hitEffect.chromaticStrength > 0.0f)
+		{
+			_postProcess.TriggerChromaticAberration(m_hitEffect.chromaticDuration, m_hitEffect.chromaticStrength);
+		}
+		else
+		{
+			_postProcess.TriggerChromaticAberration(m_hitEffect.chromaticDuration);
+		}
+	}
+}
+
+//=============================================================================
+// エフェクトを出す
+//=============================================================================
+
+void Attack::PlaySlashEffects()
+{
+	// [最小, 最大]からランダムに選ぶ(最小と最大が同じなら、その値)
+	auto _random = [](float minValue, float maxValue)
+		{
+			return (maxValue > minValue) ? KdRandom::GetFloat(minValue, maxValue) : minValue;
+		};
+
+	// プレイヤーの足元の座標(SetMatrixで毎フレーム更新されている)
+	const Math::Vector3 _center = m_mPlayerWorld.Translation();
+
+	const int _count = KdRandom::GetInt(m_slashEffect.countMin, std::max(m_slashEffect.countMin, m_slashEffect.countMax));
+
+	for (int n = 0; n < _count; ++n)
+	{
+		// プレイヤーを中心にした輪の上の、ランダムな位置
+		const float _angle = _random(0.0f, DirectX::XM_2PI);
+		const float _radius = _random(m_slashEffect.radiusMin, m_slashEffect.radiusMax);
+
+		Math::Vector3 _pos = _center;
+		_pos.x += cosf(_angle) * _radius;
+		_pos.z += sinf(_angle) * _radius;
+		_pos.y += _random(m_slashEffect.heightMin, m_slashEffect.heightMax);
+
+		SpriteEffectManager::Instance().Play(m_slashEffect.name, _pos);
+	}
+}
+
+Math::Vector3 Attack::OffsetByPlayer(const Math::Vector3& base, const Math::Vector3& offset) const
+{
+	return base
+		+ m_mPlayerWorld.Right() * offset.x
+		+ m_mPlayerWorld.Up() * offset.y
+		+ m_mPlayerWorld.Forward() * offset.z;
+}
+
+Math::Vector3 Attack::ResolveFxPos(const FxParam& fx, const Math::Vector3& enemyPos) const
+{
+	Math::Vector3 _base = enemyPos;
+
+	switch (fx.anchor)
+	{
+	case FxParam::Anchor::Player:
+		_base = m_mPlayerWorld.Translation();
+		break;
+
+	case FxParam::Anchor::Tip:
+		_base = m_pos;
+		break;
+
+	case FxParam::Anchor::Root:
+		// 刀の根本(刀が無ければプレイヤーの足元)
+		if (auto _spSword = m_wpSword.lock())
+		{
+			_base = _spSword->GetRootPos();
+		}
+		else
+		{
+			_base = m_mPlayerWorld.Translation();
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	return OffsetByPlayer(_base, fx.offset);
+}
+
+void Attack::PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir)
+{
+	const Math::Vector3 _pos = ResolveFxPos(fx, enemyPos);
+
+	switch (fx.kind)
+	{
+	case FxParam::Kind::Sprite:		PlaySpriteFx(fx, _pos, dir);	break;
+	case FxParam::Kind::Effekseer:	PlayEffekseerFx(fx, _pos);		break;
+	case FxParam::Kind::Decal:		PlayDecalFx(fx, _pos);			break;
+	}
+}
+
+void Attack::PlaySpriteFx(const FxParam& fx, const Math::Vector3& pos, const Math::Vector3& dir)
+{
+	SpriteEffectManager::Instance().Play(SelectFxName(fx), pos, dir, ResolveFxRotation(fx));
+}
+
+void Attack::PlayEffekseerFx(const FxParam& fx, const Math::Vector3& pos)
+{
+	std::weak_ptr<KdEffekseerObject> _wpEfk = KdEffekseerManager::GetInstance().Play(fx.name, pos, fx.scale);
+
+	// 刀に追従させる場合は、位置と向きを毎フレーム UpdateFollowFx が決める
+	if (fx.isFollow)
+	{
+		m_followFx.push_back({ _wpEfk, fx });
+		return;
+	}
+
+	if (auto _spEfk = _wpEfk.lock())
+	{
+		// プレイヤーの向きに合わせる(Yawで補正)
+		const Math::Vector3 _forward = m_mPlayerWorld.Forward();
+		const float _yAngle = atan2f(_forward.x, _forward.z) + DirectX::XMConvertToRadians(fx.yaw);
+
+		_spEfk->SetRotation(Math::Vector3::Up, _yAngle);
+	}
+}
+
+void Attack::PlayDecalFx(const FxParam& fx, const Math::Vector3& pos)
+{
+	const auto _spTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(fx.name));
+	DecalManager::Instance().AddDecal(pos, _spTex, fx.scale);
 }

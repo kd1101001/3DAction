@@ -122,7 +122,10 @@
 //===============================================
 #include "Framework/KdFramework.h"
 
+#pragma warning(push)
+#pragma warning(disable : 26819 26495)
 #include "json.hpp"
+#pragma warning(pop)
 #include "Framework/ImGuizmo/ImGuizmo.h"
 #include "Application/GameSystem/HitStopController/HitStopController.h"
 //#include "Framework/GameObject/Component/Component.h"

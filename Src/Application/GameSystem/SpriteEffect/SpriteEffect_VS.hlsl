@@ -43,6 +43,10 @@ cbuffer cbDraw : register(b4)
 
 	float4 g_StartColor;
 	float4 g_EndColor;
+
+	float g_GrowRate; // 発生直後、寿命のこの割合の間に 0倍 → 1倍 へ大きくなる(0で無効)
+	float g_FadeStart; // 寿命のこの割合を過ぎたら、アルファが 0 へ向かう(1で無効)
+	float2 _padDraw;
 }
 
 struct VSOutput
@@ -86,6 +90,14 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 	}
 
 	float size = lerp(p.StartSize, p.EndSize, sizeT);
+
+	// 出現: ほぼ0の大きさから、ゆっくり立ち上がるように大きくなる(smoothstep)
+	if (g_GrowRate > 0.0f)
+	{
+		float g = saturate(t / g_GrowRate);
+		size *= g * g * (3.0f - 2.0f * g);
+	}
+
 	if (size <= 0.0f)
 	{
 		return Out;
@@ -171,6 +183,13 @@ VSOutput main(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID)
 
 	Out.UV = uv;
 	Out.Color = lerp(g_StartColor, g_EndColor, t);
+
+	// 消滅: g_FadeStart を過ぎたら、アルファを 0 へ(smoothstep)
+	if (g_FadeStart < 1.0f)
+	{
+		float f = saturate((1.0f - t) / max(1.0f - g_FadeStart, 0.0001f));
+		Out.Color.a *= f * f * (3.0f - 2.0f * f);
+	}
 
 	return Out;
 }

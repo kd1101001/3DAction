@@ -23,8 +23,8 @@ void FPSCamera::PostUpdate()
 	if (MapEditor::Instance().IsExpired()) { return; }
 
 	// ターゲットの行列(有効な場合利用する)
-	Math::Matrix								_targetMat	= Math::Matrix::Identity;
-	const std::shared_ptr<const KdGameObject>	_spTarget	= m_wpTarget.lock();	
+	Math::Matrix								_targetMat = Math::Matrix::Identity;
+	const std::shared_ptr<const KdGameObject>	_spTarget = m_wpTarget.lock();
 	if (_spTarget)
 	{
 		_targetMat = Math::Matrix::CreateTranslation(_spTarget->GetPos());
@@ -34,7 +34,7 @@ void FPSCamera::PostUpdate()
 	// カメラの移動処理
 	// ====================================================
 	// 今向いている方向ベクトル
-	
+
 	// マウスの中ボタンが押されている間だけ回転する
 	if (GetAsyncKeyState(VK_MBUTTON) & 0x8000)
 	{
@@ -93,7 +93,7 @@ void FPSCamera::PostUpdate()
 	}
 
 	m_mRotation = GetRotationMatrix();
-	m_mWorld	= m_mRotation * m_mLocalPos * _targetMat;
+	m_mWorld = m_mRotation * m_mLocalPos * _targetMat;
 
 	//MapEditor::Instance().ClearLog();
 	//MapEditor::Instance().AddLog("%f,%f,%f\n", m_mLocalPos.Translation().x, m_mLocalPos.Translation().y, m_mLocalPos.Translation().z);
@@ -129,13 +129,13 @@ void FPSCamera::UpdatePanByMouse()
 
 	// カメラの右方向・上方向(現在の向きを基準に取得)
 	Math::Vector3 right = m_mRotation.Right();
-	Math::Vector3 up	= m_mRotation.Up();
+	Math::Vector3 up = m_mRotation.Up();
 
 	// 感度調整用
 	const float panSpeed = 0.02f;
 
 	// 右にドラッグ→カメラは左へ、上にドラッグ→カメラは下へ(掴んで引っ張る感覚)
-	Math::Vector3 move = (-right * _mouseMove.x + up * _mouseMove.y) * panSpeed;
+	Math::Vector3 move = (-right * static_cast<float>(_mouseMove.x) + up * static_cast<float>(_mouseMove.y)) * panSpeed;
 
 	m_mLocalPos.Translation(m_mLocalPos.Translation() + move);
 }
@@ -148,7 +148,7 @@ void FPSCamera::UpdateDollyByWheel()
 	// ImGuiパネル上でのスクロール操作と衝突しないようにする
 	if (ImGui::GetIO().WantCaptureMouse) { return; }
 
-	float wheel = Application::Instance().GetMouseWheelValue();
+	float wheel = static_cast<float>(Application::Instance().GetMouseWheelValue());
 	if (wheel == 0.0f) { return; }
 
 	// カメラの前方向(Backwardの逆)

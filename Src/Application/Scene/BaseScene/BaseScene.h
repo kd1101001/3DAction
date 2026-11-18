@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-class SpatialGrid;
+struct SpatialGrid;
 
 class BaseScene
 {

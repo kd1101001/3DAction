@@ -51,7 +51,7 @@ namespace
 {
 	float RoundToDecimal(float value, int decimalPlaces)
 	{
-		float scale = std::pow(10.0f, decimalPlaces);
+		float scale = (float)std::pow(10.0f, decimalPlaces);
 		return std::round(value * scale) / scale;
 	}
 }
@@ -119,7 +119,7 @@ void MapEditor::GuiInit(int w, int h)
 	//ImGui::StyleColorsDark();
 	ImGui::StyleColorsClassic();
 	// Setup Platform/Renderer bindings
-	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2(w, h));
+	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2((float)w, (float)h));
 	ImGui_ImplDX11_Init(KdDirect3D::Instance().WorkDev(), KdDirect3D::Instance().WorkDevContext());
 
 #include "imgui/ja_glyph_ranges.h"
@@ -628,10 +628,7 @@ void MapEditor::GuiProcess()
 
 		ImGui::Separator();
 
-		const float thumbnailSize = 64.0f;
-		const float cellPadding = 8.0f;
-		float panelWidth = ImGui::GetContentRegionAvail().x;
-		int columnCount = std::max(1, (int)(panelWidth / (thumbnailSize + cellPadding)));
+		constexpr float kThumbnailSize = 64.0f;
 
 		for (int i = 0; i < (int)m_assetEntries.size(); ++i)
 		{
@@ -646,11 +643,11 @@ void MapEditor::GuiProcess()
 			{
 				ImGui::ImageButton(asset.fileName.c_str(),
 					(ImTextureID)(intptr_t)asset.thumbnail->WorkSRView(),
-					ImVec2(thumbnailSize, thumbnailSize));
+					ImVec2(kThumbnailSize, kThumbnailSize));
 			}
 			else
 			{
-				ImGui::Button(asset.fileName.c_str(), ImVec2(thumbnailSize, thumbnailSize));
+				ImGui::Button(asset.fileName.c_str(), ImVec2(kThumbnailSize, kThumbnailSize));
 			}
 
 			//===========================================================
@@ -1478,10 +1475,10 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 		radius = extents.Length(); // バウンディングボックスの対角半分の長さ
 	}
 
-	const float fovY = DirectX::XMConvertToRadians(45.0f);
-	const float marginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
+	constexpr float kFovY = DirectX::XMConvertToRadians(45.0f);
+	constexpr float kMarginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
 
-	float distance = (radius / sinf(fovY * 0.5f)) * marginRate;
+	float distance = (radius / sinf(kFovY * 0.5f)) * kMarginRate;
 
 	// カメラの見る角度(斜め上から見下ろす方向ベクトル)
 	Math::Vector3 dir(0.8f, 0.8f, -0.8f);
@@ -1492,7 +1489,7 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, center, Math::Vector3::Up);
 	Math::Matrix camWorldForThumbnail = desiredView.Invert();
 
-	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(fovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
+	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(kFovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
 
 	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
 

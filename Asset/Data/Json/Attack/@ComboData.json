@@ -25,9 +25,6 @@
 			"Hit": {
 				"Shake": 0.3,
 				"RadialBlur": 2,
-				"ChromaticAberration": {
-					"Duration": 4
-				},
 				"HitStop": 0.015
 			},
 			"Move": {
@@ -110,9 +107,6 @@
 			"Hit": {
 				"Shake": 0.4,
 				"RadialBlur": 2,
-				"ChromaticAberration": {
-					"Duration": 6
-				},
 				"HitStop": 0.02
 			},
 			"Move": {
@@ -187,9 +181,6 @@
 			"Hit": {
 				"Shake": 0.5,
 				"RadialBlur": 3,
-				"ChromaticAberration": {
-					"Duration": 8
-				},
 				"HitStop": 0.01
 			},
 			"Move": {
@@ -397,9 +388,6 @@
 			"Hit": {
 				"Shake": 0.4,
 				"RadialBlur": 2,
-				"ChromaticAberration": {
-					"Duration": 6
-				},
 				"HitStop": 0.01
 			},
 			"Move": {
@@ -567,9 +555,6 @@
 			"Hit": {
 				"Shake": 0.5,
 				"RadialBlur": 3,
-				"ChromaticAberration": {
-					"Duration": 8
-				},
 				"HitStop": 0.015
 			},
 			"Move": {
@@ -633,9 +618,6 @@
 			"Hit": {
 				"Shake": 0.8,
 				"RadialBlur": 4,
-				"ChromaticAberration": {
-					"Duration": 10
-				},
 				"HitStop": 0.03
 			},
 			"Move": {
@@ -820,9 +802,6 @@
 			"Hit": {
 				"Shake": 0.8,
 				"RadialBlur": 4,
-				"ChromaticAberration": {
-					"Duration": 10
-				},
 				"HitStop": 0.03
 			},
 			"Move": {
@@ -895,9 +874,6 @@
 			"Hit": {
 				"Shake": 0.8,
 				"RadialBlur": 4,
-				"ChromaticAberration": {
-					"Duration": 10
-				},
 				"HitStop": 0.03
 			},
 			"Move": {
@@ -1058,9 +1034,6 @@
 			"Hit": {
 				"Shake": 0.3,
 				"RadialBlur": 2,
-				"ChromaticAberration": {
-					"Duration": 4
-				},
 				"HitStop": 0.015
 			},
 			"Move": {
@@ -1124,9 +1097,6 @@
 			"Hit": {
 				"Shake": 0.5,
 				"RadialBlur": 3,
-				"ChromaticAberration": {
-					"Duration": 6
-				},
 				"HitStop": 0.01
 			},
 			"Move": {
@@ -1555,7 +1525,7 @@
 				"Shake": 2,
 				"RadialBlur": 15,
 				"ChromaticAberration": {
-					"Duration": 30,
+					"Duration": 10,
 					"Strength": 0.05
 				},
 				"HitStop": 0.01
@@ -1825,9 +1795,6 @@
 			"Hit": {
 				"Shake": 0.6,
 				"RadialBlur": 3,
-				"ChromaticAberration": {
-					"Duration": 6
-				},
 				"HitStop": 0.01
 			},
 			"SE": {
