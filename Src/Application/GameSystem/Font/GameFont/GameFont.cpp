@@ -2,8 +2,6 @@
 
 #include "../../../main.h"
 
-#include "AssetManager.h"
-
 void GameFont::Init()
 {
 	m_knockOutNum = 0;
@@ -77,7 +75,7 @@ void GameFont::SetAttackCoolRate(int index, float rate)
 
 void GameFont::Update()
 {
-	const float _dt = Application::Instance().GetDeltaTime() * 60;
+	const float _dt = Application::Instance().GetDeltaFrame();
 
 	if (m_isAct)
 	{

@@ -90,7 +90,7 @@ void TPSCamera::PostUpdate()
 	{
 		if (!m_isRotateStop)
 		{
-			const float _dt = Application::Instance().GetDeltaTime() * 60;
+			const float _dt = Application::Instance().GetDeltaFrame();
 			m_movieDeg.x += 0.3f * _dt;
 			m_movieDeg.y += _dt;
 

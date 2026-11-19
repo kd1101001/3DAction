@@ -40,9 +40,9 @@ public:
 	virtual void DrawDebug();
 
 	// ヒット関数
-	virtual void OnHit(){}
-	virtual void OnHit(int dmg) {}
-	virtual void OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg) {}
+	virtual void OnHit() {}
+	virtual void OnHit(int /*dmg*/) {}
+	virtual void OnHit(const Math::Vector3& /*hitDir*/, bool /*isLastCombo*/, int /*attackType*/, int /*dmg*/) {}
 
 	virtual void SetAsset(const std::string&) {}
 
@@ -76,7 +76,7 @@ public:
 	UINT GetDrawType() const { return m_drawType; }
 
 	// 方向をセット
-	virtual void SetDir(const Math::Vector3& _dir) {}
+	virtual void SetDir(const Math::Vector3& /*dir*/) {}
 
 	// 当たり判定の種類
 	void SetHitType(const UINT _hitType);

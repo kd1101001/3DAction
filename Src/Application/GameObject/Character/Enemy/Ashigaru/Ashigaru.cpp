@@ -1,12 +1,12 @@
 ﻿#include "Ashigaru.h"
 
-#include "AssetManager.h"
-
 #include "../../Player/Player.h"
 
 #include "../EnemyManager/EnemyManager.h"
 
 #include "../../../../Editor/MapEditor/MapEditor.h"
+
+#include "../../../../Action/Attack/Attack.h"
 
 #include "../../../../Action/Hit/KnockBack/KnockBackManager.h"
 
@@ -19,8 +19,7 @@ void Ashigaru::Init()
 	m_hitType = KdCollider::Type::TypeBump | KdCollider::Type::TypeDamage;
 
 	m_pCollider = std::make_unique<KdCollider>();
-	//m_pCollider->RegisterCollisionShape("Enemy", m_spModel, m_hitType);
-	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, m_BumpRadius, m_hitType);
+	m_pCollider->RegisterCollisionShape("Enemy", Math::Vector3::Zero, kBumpRadius, m_hitType);
 
 	// 最初の攻撃までの時間を、敵ごとにばらけさせる
 	ResetAttackInterval();
@@ -28,7 +27,7 @@ void Ashigaru::Init()
 	m_isMove = false;
 
 	// アニメーションの再生
-	PlayAnimation("Idle", true, 5);
+	PlayAnimation(kAnimIdle, true, kIdleBlend);
 }
 
 void Ashigaru::Update()
@@ -36,8 +35,7 @@ void Ashigaru::Update()
 	// マップエディターを開いている間は動かさない
 	if (!MapEditor::Instance().IsExpired()) return;
 
-	// デルタタイム
-	const float dt = Application::Instance().GetDeltaTime() * 60;
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
 
 	// ノックダウンは追跡より優先する
 	if (m_isForcedKnockDown)
@@ -49,14 +47,14 @@ void Ashigaru::Update()
 
 	if (!m_spKnockBack && !m_isKnockDown)
 	{
-		// リーダー自身、またはNear(近距離)の敵は通常通り個別にAI・索敵を行う。
-		// それ以外(Mid/Farかつリーダーではない)は、リーダーへの簡易追従に切り替える。
+		// Near(近距離)の敵、または攻撃中の敵は、通常通り個別にAI・索敵を行う。
+		// それ以外(Mid/Far)は、その場で待機する。
 		if (m_lodTier != LodTier::Near && !m_isAttack)
 		{
 			m_isMove = false;
 			// アニメーションの再生
-			PlayAnimation("Idle", true, 5);
-			m_attackFrame -= (dt * 0.2f);
+			PlayAnimation(kAnimIdle, true, kIdleBlend);
+			m_attackFrame -= _deltaFrame * kIdleAttackDecay;
 		}
 		else
 		{
@@ -66,7 +64,7 @@ void Ashigaru::Update()
 		m_attackFrame = std::clamp(m_attackFrame, 0.0f, m_attackInterval);
 	}
 
-	if (m_upAnimator->GetAnimationName() == "Attack")
+	if (m_upAnimator->GetAnimationName() == kAnimAttack)
 	{
 		if (m_upAnimator->IsAnimationEnd())
 		{
@@ -91,21 +89,13 @@ void Ashigaru::Update()
 	UpdateWorldMatrix();
 }
 
-void Ashigaru::UpdateWorldMatrix()
-{
-	// 拡縮 → 回転 → 座標
-	m_mWorld = Math::Matrix::CreateScale(m_bodyScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
-}
-
 void Ashigaru::ChaseTarget()
 {
-	const float _dt = Application::Instance().GetDeltaTime() * 60;
-	if (auto player = m_wpTarget.lock())
+	const auto _spTarget = m_wpTarget.lock();
+
+	if (_spTarget && _spTarget->IsDefeated())
 	{
-		if (player->IsDefeated())
-		{
-			return;
-		}
+		return;
 	}
 
 	if (m_isHitAttack) return;
@@ -113,146 +103,110 @@ void Ashigaru::ChaseTarget()
 	// 移動フラグの初期化
 	m_isMove = false;
 
-	if (auto target = m_wpTarget.lock())
+	if (!_spTarget) return;
+
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
+
+	// 体が大きいほど、止まる距離・減速する距離・味方の詰まりを見る距離も大きくする
+	const float _stopDistance = kStopDistance * m_bodyScale;
+	const float _slowDownDistance = kSlowDownDistance * m_bodyScale;
+	const float _blockCheckRadius = kBlockCheckRadius * m_bodyScale;
+
+	const Math::Vector3 _toTarget = _spTarget->GetPos() - m_pos;
+	const float _dist = _toTarget.Length();
+
+	if (_dist < kSearchMaxDistance)
 	{
-		// 体が大きいほど、止まる距離・減速する距離・味方の詰まりを見る距離も大きくする
-		const float _stopDistance = m_StopDistance * m_bodyScale;
-		const float _slowDownDistance = m_SlowDownDistance * m_bodyScale;
-		const float _blockCheckRadius = m_BlockCheckRadius * m_bodyScale;
+		UpdateRotate();
+	}
 
-		Math::Vector3 targetPos = target->GetPos();
+	// 自分より前方(プレイヤーに近い側)に、既に足止めされている味方がいないかチェックする
+	Math::Vector3 _toTargetDir = _toTarget;
+	_toTargetDir.Normalize();
+	const bool _isBlockedByAlly = IsBlockedByAlly(_toTargetDir, _blockCheckRadius);
 
-		Math::Vector3 targetDistance = targetPos - m_pos;
-		const float Dist = targetDistance.Length();
-		const float SearchMaxDistance = 15.0f;
+	// 距離による停止条件に加えて、味方によるブロックも判定する
+	const bool _isShouldMove = (_dist > _stopDistance) && (_dist < kSearchMaxDistance) && !_isBlockedByAlly;
 
-		if (Dist < SearchMaxDistance)
+	if (_isShouldMove && !m_isAttack)
+	{
+		m_isMove = true;
+
+		// アニメーションの再生
+		PlayAnimation(kAnimRun, true, kRunBlend);
+
+		m_animSpeed = kDefaultAnimSpeed;
+
+		// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
+		const Math::Vector3 _dirGap = m_dir - m_mWorld.Forward() / m_bodyScale;
+		if (_dirGap.Length() < kTurnDirThreshold)
 		{
-			UpdateRotate();
+			AccelerateMoveStart(_deltaFrame);
 		}
 
-		// ====================================================
-		// 自分より前方(プレイヤーに近い側)に、既に足止めされている
-		// 味方がいないかチェックする。
-		// m_nearByBumpCacheは前フレームのEnemyBase::PostUpdate()で
-		// グリッドから取得した近傍オブジェクトのキャッシュを流用する。
-		// ====================================================
-		bool isBlockedByAlly = false;
-		Math::Vector3 toTargetDir = targetDistance;
-		toTargetDir.Normalize();   // 自分からプレイヤーへ向かう方向(単位ベクトル)
-		for (auto& wpObj : m_nearByBumpCache)
+		m_searchRangeFrame += _deltaFrame;
+	}
+	else
+	{
+		m_animSpeed = kDefaultAnimSpeed;
+		m_moveStartSpeed = 0.0f;
+
+		// 方向リセット
+		m_dir = {};
+
+		// 探索時間のリセット
+		m_searchRangeFrame = 0.0f;
+
+		// アニメーションの再生
+		if (m_attackFrame >= m_attackInterval)
 		{
-			auto obj = wpObj.lock();
-			if (!obj || obj.get() == this) continue;
-
-			Math::Vector3 toAlly = obj->GetPos() - m_pos;
-			float allyDist = toAlly.Length();
-
-			// 近すぎない味方は無視(遠くの味方は関係ない)
-			if (allyDist > _blockCheckRadius) continue;
-
-			toAlly.Normalize();
-
-			// 自分→味方の方向が、自分→プレイヤーの方向とどれだけ近いか(内積)
-			// 1.0に近いほど「ほぼ真正面」、0は「真横」、負は「後ろ」
-			float forwardDot = toTargetDir.Dot(toAlly);
-
-			if (forwardDot > m_ForwardThreshold)
+			if (m_pEnemyManager && m_pEnemyManager->TryAcquireAttackToken(this))
 			{
-				isBlockedByAlly = true;
-				break;
-			}
-		}
+				PlayAnimation(kAnimAttack, false, kAttackBlend);
 
-		// 距離による停止条件に加えて、味方によるブロックも判定する
-		bool isShouldMove = false;
-		if ((Dist > _stopDistance) && (Dist < SearchMaxDistance) && !isBlockedByAlly)
-		{
-			isShouldMove = true;
-		}
-
-		if (isShouldMove && !m_isAttack)
-		{
-			m_isMove = true;
-
-			// アニメーションの再生
-			PlayAnimation("Run", true, 3);
-
-			m_animSpeed = 1.0f;
-
-			// 移動方向と現在の向きの差
-			Math::Vector3 dir = m_dir - m_mWorld.Forward() / m_bodyScale;
-
-			// 移動方向と現在の向きの差が小さい場合、移動開始時の速度を上げる
-			if (dir.Length() < 0.8f)
-			{
-				m_moveStartSpeed += 0.01f * _dt;
-				m_moveStartSpeed *= std::pow(1.05f, _dt);
-				// 移動開始時の速度が1.0fを超えないように制限
-				if (m_moveStartSpeed > 1.0f)
+				// 攻撃を始めた最初の1回だけ、判定を作ったかの記録を戻す
+				if (!m_isAttack)
 				{
-					m_moveStartSpeed = 1.0f;
+					m_isAttackBoxCreated = false;
 				}
-			}
 
-			m_searchRangeCnt++;
-		}
-		else
-		{
-			m_animSpeed = 1.0f;
-			m_moveStartSpeed = 0.0f;
-
-			// 方向リセット
-			m_dir = {};
-
-			// 探索範囲カウントのリセット
-			m_searchRangeCnt = 0;
-
-			// アニメーションの再生
-			if (m_attackFrame >= m_attackInterval)
-			{
-				if (m_pEnemyManager && m_pEnemyManager->TryAcquireAttackToken(this))
-				{
-					PlayAnimation("Attack", false, 15);
-					CreateAttackBox();
-					m_isAttack = true;
-				}
-				else
-				{
-					m_isMove = false;
-
-					// 取れなかった敵は、ばらばらのタイミングで再挑戦させる
-					m_attackFrame = m_attackInterval * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
-					PlayAnimation("Idle", true, 5);
-				}
+				CreateAttackBox();
+				m_isAttack = true;
 			}
 			else
 			{
 				m_isMove = false;
 
-				PlayAnimation("Idle", true, 5);
+				// 取れなかった敵は、ばらばらのタイミングで再挑戦させる
+				m_attackFrame = m_attackInterval * KdRandom::GetFloat(kRetryMinRate, kRetryMaxRate);
+				PlayAnimation(kAnimIdle, true, kIdleBlend);
 			}
 		}
-
-		if (m_searchRangeCnt > 30)
+		else
 		{
-			m_dir = targetDistance;
-			m_dir.Normalize();
-		}
+			m_isMove = false;
 
-		// kStopDistanceに近づくほど、moveStartSpeedとは別に速度を落とす
-		// (kSlowDownDistanceを切ってから徐々に0に近づけることで、
-		// 止まる直前の急な突っ込み=オーバーシュートを防ぐ)
-		float approachScale = 1.0f;
-		if (Dist < _slowDownDistance)
-		{
-			m_attackFrame += _dt;
-			float t = (Dist - _stopDistance) / (_slowDownDistance - _stopDistance);
-			approachScale = std::max(0.0f, std::min(1.0f, t));
+			PlayAnimation(kAnimIdle, true, kIdleBlend);
 		}
-
-		m_pos += m_dir * m_MoveSpeed * m_moveStartSpeed * approachScale * _dt;
 	}
+
+	// 追いかけ始めてから一定時間が経ったら、プレイヤーの方向へ動き出す
+	if (m_searchRangeFrame > kSearchStartFrame)
+	{
+		m_dir = _toTarget;
+		m_dir.Normalize();
+	}
+
+	// 止まる距離に近づくほど、moveStartSpeedとは別に速度を落とす
+	// (減速を始める距離を切ってから徐々に0に近づけることで、止まる直前の急な突っ込み=オーバーシュートを防ぐ)
+	float _approachScale = 1.0f;
+	if (_dist < _slowDownDistance)
+	{
+		m_attackFrame += _deltaFrame;
+		_approachScale = CalcApproachScale(_dist, _stopDistance, _slowDownDistance);
+	}
+
+	m_pos += m_dir * kMoveSpeed * m_moveStartSpeed * _approachScale * _deltaFrame;
 }
 
 void Ashigaru::CancelAttack()
@@ -260,6 +214,7 @@ void Ashigaru::CancelAttack()
 	m_attackFrame = 0;
 	ResetAttackInterval();
 	m_spAttack = nullptr;
+	m_isAttackBoxCreated = false;
 }
 
 void Ashigaru::ResetAttackInterval()
@@ -269,42 +224,32 @@ void Ashigaru::ResetAttackInterval()
 
 void Ashigaru::CreateAttackBox()
 {
-	if (m_upAnimator->GetTime() >= 10)
-	{
-		if (m_upAnimator->GetTime() < 11)
-		{
-			auto spPlayer = m_wpTarget.lock();
+	// 判定は、今の攻撃で1回だけ作る
+	if (m_isAttackBoxCreated) return;
 
-			if (!m_spAttack)
-			{
-				static constexpr float kAttackWidth = 1.0f;
-				static constexpr float kAttackDepth = 1.2f;
+	// 窓(時間の幅)を決めず「この時間を過ぎたら」で判定する。
+	// フレームが飛んだときに、窓を通り過ぎて判定が出ないのを防ぐため
+	if (m_upAnimator->GetTime() < kAttackBoxStartTime) return;
 
-				Math::Vector3 atkPos = m_pos;
-				atkPos += m_mWorld.Forward() * 0.25f;
+	m_isAttackBoxCreated = true;
 
-				Math::Vector3 _boxSize =
-				{
-					kAttackWidth * 0.5f, 1.0f, kAttackDepth * 0.5f
-				};
-				_boxSize *= m_bodyScale;
+	const Math::Vector3 _atkPos = m_pos + m_mWorld.Forward() * kAttackForwardOffset;
 
-				Math::Matrix mAttackWorld =
-					m_rotYMat * Math::Matrix::CreateTranslation(atkPos);
+	// 体が大きい敵ほど、判定も大きくする
+	const Math::Vector3 _boxSize = Math::Vector3(kAttackHalfWidth, kAttackHalfHeight, kAttackHalfDepth) * m_bodyScale;
 
-				m_spAttack = std::make_shared<Attack>();
-				m_spAttack->Init();
-				m_spAttack->SetMatrix(mAttackWorld, m_angle);
-				m_spAttack->SetBoxSize(_boxSize);
-				m_spAttack->SetTarget(spPlayer);
-				m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
-				m_spAttack->SetHitStartFrame(12);
-				m_spAttack->SetHitFrame(10.0f);
-				m_spAttack->SetAttackCnt(0, 0, 2);
-				m_spAttack->SetEnableCnt(45);
-			}
-		}
-	}
+	const Math::Matrix _mAttackWorld = m_rotYMat * Math::Matrix::CreateTranslation(_atkPos);
+
+	m_spAttack = std::make_shared<Attack>();
+	m_spAttack->Init();
+	m_spAttack->SetMatrix(_mAttackWorld, m_angle);
+	m_spAttack->SetBoxSize(_boxSize);
+	m_spAttack->SetTarget(m_wpTarget.lock());
+	m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
+	m_spAttack->SetHitStartFrame(kAttackHitStartFrame);
+	m_spAttack->SetHitFrame(kAttackHitFrame);
+	m_spAttack->SetAttackCnt(kNoCombo, kNoCombo, kAttackDamage);
+	m_spAttack->SetEnableCnt(kAttackEnableFrame);
 }
 
 void Ashigaru::UpdateAttackHit()

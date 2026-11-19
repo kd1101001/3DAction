@@ -1,7 +1,5 @@
 ﻿#include "main.h"
 
-#include "AssetManager.h"
-
 #include "Scene/SceneManager.h"
 
 #include "Editor/MapEditor/MapEditor.h"

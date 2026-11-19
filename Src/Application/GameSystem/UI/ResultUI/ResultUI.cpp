@@ -4,8 +4,6 @@
 
 #include "../../../main.h"
 
-#include "AssetManager.h"
-
 void ResultUI::Init()
 {
 	// マウスを非表示
@@ -59,7 +57,7 @@ void ResultUI::Update()
 		if (m_alpha >= kMaxAlpha)
 		{
 			m_alpha = kMaxAlpha;
-			m_clearFrame += Application::Instance().GetDeltaTime() * 60;
+			m_clearFrame += Application::Instance().GetDeltaFrame();
 
 			// 画像が出ている間、アニメーションを進める
 			m_animFrame += Application::Instance().GetDeltaTime() * kAnimFps;
@@ -75,7 +73,7 @@ void ResultUI::Update()
 		}
 		else
 		{
-			m_alpha += 0.01f * Application::Instance().GetDeltaTime() * 60;
+			m_alpha += 0.01f * Application::Instance().GetDeltaFrame();
 		}
 
 		if (m_clearFrame > 30)

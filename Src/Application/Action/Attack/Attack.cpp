@@ -1,7 +1,5 @@
 ﻿#include "Attack.h"
 
-#include "AssetManager.h"
-
 #include "../../Scene/SceneManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"

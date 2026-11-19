@@ -5,6 +5,7 @@
 #include "../../Scene/SceneManager.h"
 
 #include "../../GameSystem/FrustumCuller/FrustumCuller.h"
+#include "../../GameObject/Character/WallGrid/WallGrid.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
@@ -1693,6 +1694,32 @@ void MapEditor::RebuildBumpCache()
 			m_bumpMapObjects.push_back(spObj);
 		}
 	}
+
+	// 壁の数・種類・位置が変わったときだけ、グリッドを作り直す
+	size_t _signature = m_bumpMapObjects.size();
+	for (const auto& spObj : m_bumpMapObjects)
+	{
+		const Math::Matrix& _m = spObj->GetMatrix();
+		_signature = _signature * 31 + std::hash<const void*>()(spObj.get());
+		for (int i = 0; i < 16; ++i)
+		{
+			_signature = _signature * 31 + std::hash<float>()((&_m._11)[i]);
+		}
+	}
+
+	if (!m_spWallGrid || _signature != m_wallGridSignature)
+	{
+		if (!m_spWallGrid) m_spWallGrid = std::make_shared<WallGrid>();
+		m_spWallGrid->Build(m_bumpMapObjects);
+		m_wallGridSignature = _signature;
+	}
+}
+
+void MapEditor::ResolveWall(Math::Vector3& pos, float radius, float resolveRatio) const
+{
+	if (!m_spWallGrid) return;
+
+	m_spWallGrid->Resolve(pos, radius, resolveRatio);
 }
 
 std::vector<std::weak_ptr<MapObject>> MapEditor::FindMapObjects(const std::vector<std::string>& nameVec) const

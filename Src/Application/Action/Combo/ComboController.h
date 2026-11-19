@@ -46,7 +46,7 @@ public:
 	void PushInput(ComboInput input);
 
 	// コンボ中に毎フレーム呼ぶ
-	//   deltaFrame      … Application::Instance().GetDeltaTime() * 60
+	//   deltaFrame      … Application::Instance().GetDeltaFrame
 	//   isHitWindowOver … 今の技の判定が出終わったか
 	//   isAnimationEnd  … 今の技のアニメーションが終わったか
 	Result Update(float deltaFrame, bool isHitWindowOver, bool isAnimationEnd);

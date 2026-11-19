@@ -365,6 +365,13 @@ void GameScene::StartBossMovie()
 	m_isBossMovie = true;
 	m_isBossShown = true;
 
+	// 一度きりのトリガーなので、使い終わったら消す
+	if (m_spBossTrigger)
+	{
+		m_spBossTrigger->SetExpired(true);
+		m_spBossTrigger = nullptr;
+	}
+
 	// 演出中はプレイヤー操作とマウスカメラを止める
 	m_spPlayer->SetIsTitle(true);
 	m_spTPSCamera->SetRotateByMouse(false);

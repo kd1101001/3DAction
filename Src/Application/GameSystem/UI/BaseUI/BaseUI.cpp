@@ -1,7 +1,5 @@
 ﻿#include "BaseUI.h"
 
-#include "AssetManager.h"
-
 void BaseUI::DrawSprite()
 {
 	if (m_isRect)

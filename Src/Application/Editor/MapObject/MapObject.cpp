@@ -18,7 +18,7 @@ bool MapObject::IsEvent(float rotY, float frame)
 		m_isRotating = true;
 	}
 
-	m_RotFrame += Application::Instance().GetDeltaTime() * 60;
+	m_RotFrame += Application::Instance().GetDeltaFrame();
 	m_progress = std::clamp(m_RotFrame / frame, 0.0f, 1.0f);
 
 	// 開始時の向きに、ワールドのY軸まわりの回転を足す

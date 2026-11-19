@@ -15,15 +15,13 @@
 
 #include "EnemyManager/EnemyManager.h"
 
-#include "AssetManager.h"
-
 #include "../../../main.h"
 
 void EnemyBase::Init()
 {
 	m_pDebugWire = std::make_unique<KdDebugWireFrame>();
 
-	m_pos.y = 1.0f;
+	m_pos.y = kInitHeight;
 
 	m_isAlive = true;
 
@@ -44,7 +42,7 @@ void EnemyBase::PreUpdate()
 				m_spKnockBack->SetExpired(true);
 				m_spKnockBack = nullptr;
 			}
-			m_deadFrame += Application::Instance().GetDeltaTime() * 60;
+			m_deadFrame += Application::Instance().GetDeltaFrame();
 		}
 	}
 
@@ -67,6 +65,8 @@ void EnemyBase::Update()
 		UpdateForcedKnockDown();
 		return;
 	}
+
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
 
 	// ====================================================
 	// 攻撃を一度だけするフラグ
@@ -95,13 +95,12 @@ void EnemyBase::Update()
 		if (!m_isDustEffect)
 		{
 			// 煙のエフェクトを出す(アニメーションの切り替え時に一度だけ)
-			if (m_upAnimator->GetAnimationName() != "StandUp")
+			if (m_upAnimator->GetAnimationName() != kAnimStandUp)
 			{
-				// 胸の高さで、体の表面より少し手前に出す
-				Math::Vector3 sparkPos = m_pos + Math::Vector3(0.0f, 0.1f, 0.0f);
+				// 足元より少し上に、少し上向きに出す
+				const Math::Vector3 _dustPos = m_pos + Math::Vector3(0.0f, kDustOffsetY, 0.0f);
 
-				// 向き＝プレイヤー側へ、少し上向き
-				SpriteEffectManager::Instance().Play("DustPuff", sparkPos, Math::Vector3(0.0f, 0.1f, 0.0f));
+				SpriteEffectManager::Instance().Play(kDustEffectName, _dustPos, Math::Vector3(0.0f, kDustDirY, 0.0f));
 			}
 			m_isDustEffect = true;
 		}
@@ -115,24 +114,24 @@ void EnemyBase::Update()
 			UpdateSkeleton();
 		}
 
-		m_pos.y -= m_gravity * (Application::Instance().GetDeltaTime() * 60);
+		m_pos.y -= m_gravity * _deltaFrame;
 
-		m_gravity += 0.02f * (Application::Instance().GetDeltaTime() * 60);
+		m_gravity += kGravityAccel * _deltaFrame;
 
 		return;   // 重力・移動・スタンアップ判定などは行わない
 	}
 
 	// ====================================================
 	// ボーン計算処理
-	// ===================================================
+	// ====================================================
 	UpdateSkeleton();
 
 	// ====================================================
-	// 
+	// 倒れて地面に着いたら、起き上がる
 	// ====================================================
 	if (m_isKnockDown && m_isHitGround)
 	{
-		PlayAnimation("StandUp", false, 3);
+		PlayAnimation(kAnimStandUp, false, kStandUpBlend);
 
 		if (m_upAnimator->IsAnimationEnd())
 		{
@@ -142,20 +141,18 @@ void EnemyBase::Update()
 	}
 
 	// 座標処理
-	const float dt = Application::Instance().GetDeltaTime() * 60;
-
 	if (m_isFloating)
 	{
 		// 浮いている間は重力を掛けない(目標の高さまで上昇し、そこで静止する)
-		const float targetY = m_floatBaseY + m_floatHeight;
-		if (m_pos.y < targetY)
+		const float _targetY = m_floatBaseY + m_floatHeight;
+		if (m_pos.y < _targetY)
 		{
-			const float riseSpeed = m_floatHeight / kFloatRiseFrame;
-			m_pos.y = std::min(m_pos.y + riseSpeed * dt, targetY);
+			const float _riseSpeed = m_floatHeight / kFloatRiseFrame;
+			m_pos.y = std::min(m_pos.y + _riseSpeed * _deltaFrame, _targetY);
 		}
 		m_gravity = 0.0f;   // 落下速度を溜めない
 
-		m_floatTimer -= dt;
+		m_floatTimer -= _deltaFrame;
 		if (m_floatTimer <= 0.0f)
 		{
 			EndFloat();
@@ -168,8 +165,8 @@ void EnemyBase::Update()
 	}
 	else
 	{
-		m_pos.y -= m_gravity * dt;
-		m_gravity += 0.02f * dt;
+		m_pos.y -= m_gravity * _deltaFrame;
+		m_gravity += kGravityAccel * _deltaFrame;
 	}
 }
 
@@ -207,9 +204,7 @@ void EnemyBase::PostUpdate()
 	if (!m_isAlive) return;
 
 	// ====================================================
-	// 
 	// Farランクかつ間引き対象フレームなら、押し返し判定自体を省略する
-	// 
 	// ====================================================
 	if (m_lodTier == LodTier::Far && !m_isDoFullUpdateThisFrame)
 	{
@@ -219,12 +214,13 @@ void EnemyBase::PostUpdate()
 	// ====================================================
 	// 当たり判定：衝突
 	// ====================================================
-	KdCollider::SphereInfo sphere;
-	sphere.m_sphere.Center = m_pos;
-	const float _bumpRadius = m_BumpRadius * m_bodyScale;
-	sphere.m_sphere.Radius = _bumpRadius;
-	sphere.m_sphere.Center.y += _bumpRadius;
-	sphere.m_type = KdCollider::TypeBump;
+	const float _bumpRadius = kBumpRadius * m_bodyScale;
+
+	KdCollider::SphereInfo _sphere;
+	_sphere.m_sphere.Center = m_pos;
+	_sphere.m_sphere.Radius = _bumpRadius;
+	_sphere.m_sphere.Center.y += _bumpRadius;
+	_sphere.m_type = KdCollider::TypeBump;
 
 	// Near の敵だけキャッシュを更新する
 	const bool _isKnockingBack = (m_spKnockBack && m_gravity < 0.0f);
@@ -244,15 +240,15 @@ void EnemyBase::PostUpdate()
 
 		for (auto& wpObj : m_nearByBumpCache)
 		{
-			std::shared_ptr<KdGameObject> obj = wpObj.lock();
-			if (!obj) continue;
-			if (obj.get() == this) continue;
+			const std::shared_ptr<KdGameObject> _spObj = wpObj.lock();
+			if (!_spObj) continue;
+			if (_spObj.get() == this) continue;
 
-			obj->Intersects(sphere, &_retBumpList);
+			_spObj->Intersects(_sphere, &_retBumpList);
 		}
 
 		// ノックバック中は緩いしきい値、通常時は今まで通りのしきい値を使う
-		const float _overlapThreshold = _isKnockingBack ? m_KnockBackOverlapThreshold : 0.01f;
+		const float _overlapThreshold = _isKnockingBack ? kKnockBackOverlapThreshold : kMinOverlap;
 
 		for (auto& ret : _retBumpList)
 		{
@@ -263,29 +259,14 @@ void EnemyBase::PostUpdate()
 	}
 
 	// 体の大きい敵は、壁へのめり込みが目立つので、毎フレーム・全量で押し返す
-	const bool _isLargeBody = m_bodyScale > 1.0f;
+	const bool _isLargeBody = m_bodyScale > kLargeBodyScale;
 	const bool _isMapBumpFrame = _isLargeBody || (m_frameCount + m_mapBumpSlot) % kMapBumpInterval == 0;
 
 	if (_isNeedBump && _isMapBumpFrame)
 	{
-		sphere.m_type = KdCollider::TypeBumpObject;
-		std::list<KdCollider::CollisionResult> _retBumpObjList;
+		const float _resolveRatio = _isLargeBody ? kLargeWallResolveRatio : kWallResolveRatio;
 
-		for (auto& mapObj : MapEditor::Instance().GetBumpMapObject())
-		{
-			mapObj->Intersects(sphere, &_retBumpObjList);
-		}
-
-		for (auto&& ret : _retBumpObjList)
-		{
-			if (ret.m_overlapDistance < 0.01f) continue;
-
-			constexpr float kNormalResolveRatio = 0.5f;
-			constexpr float kLargeResolveRatio = 1.0f;
-			const float _resolveRatio = _isLargeBody ? kLargeResolveRatio : kNormalResolveRatio;
-
-			m_pos += ret.m_hitNDir * ret.m_overlapDistance * _resolveRatio;
-		}
+		MapEditor::Instance().ResolveWall(m_pos, _bumpRadius, _resolveRatio);
 	}
 }
 
@@ -294,28 +275,28 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	if (m_isForcedKnockDown) return;
 	if (!m_isAlive) return;
 
-	auto spPlayer = m_wpTarget.lock();
-
-	m_dir = spPlayer->GetForwardDir();
-	m_dir.Normalize();
-	m_dir *= -1;
-	UpdateRotate();
+	// 攻撃してきた側(プレイヤー)の向きと逆へ、体を向ける
+	if (auto _spPlayer = m_wpTarget.lock())
+	{
+		m_dir = _spPlayer->GetForwardDir();
+		m_dir.Normalize();
+		m_dir *= -1;
+		UpdateRotate();
+	}
 
 	// player->GetLastCombo() / player->GetAttackType() を見に行かず、
 	// 引数でそのまま受け取った確定値を使う
-	bool isHeavyAttack = (_attackType == Attack::AttackType::heavy || _attackType == Attack::AttackType::finish);
-
-	std::shared_ptr<KnockBackBase> spKnockBack = nullptr;
+	const bool _isHeavyAttack = (_attackType == Attack::AttackType::heavy || _attackType == Attack::AttackType::finish);
 
 	m_hp -= dmg;
 
 	// 浮かせ・乱撃(空中コンボ)の判定は、死亡判定より先に行う
 	// HPが0でも、空中コンボを続ける
-	bool isFloatHit = false;
+	bool _isFloatHit = false;
 	if (_attackType == Attack::AttackType::launch && IsFloatable())
 	{
 		StartFloat();
-		isFloatHit = true;
+		_isFloatHit = true;
 	}
 	else if (_attackType == Attack::AttackType::finish && m_isFloating)
 	{
@@ -329,11 +310,11 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 		{
 			m_floatTimer = kFloatHoldFrame;
 
-			PlayAnimation("HitBig", false, 1, KdRandom::GetFloat(4.0f, 6.0f), 0, true);
+			PlayAnimation(kAnimHitBig, false, kFlurryBlend, KdRandom::GetFloat(kFlurryAnimSpeedMin, kFlurryAnimSpeedMax), 0, true);
 
 			FlurryHitPos();
 		}
-		isFloatHit = true;
+		_isFloatHit = true;
 	}
 
 	// 死亡判定
@@ -359,64 +340,46 @@ void EnemyBase::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _atta
 	}
 
 	// ====================================================
-	// 
 	// 吹き飛ばす方向
-	// 
 	// ====================================================
-	Math::Vector3 hitDir = _hitDir;
-	hitDir.y = 0.0f;
+	Math::Vector3 _knockBackDir = _hitDir;
+	_knockBackDir.y = 0.0f;
 
-	if (!m_isAttack && !isFloatHit)
+	if (!m_isAttack && !_isFloatHit)
 	{
+		std::shared_ptr<KnockBackBase> _spKnockBack = nullptr;
+
 		if (!_isLastCombo && m_isAlive)
 		{
-			spKnockBack = std::make_shared<LightKnockBack>();
+			_spKnockBack = std::make_shared<LightKnockBack>();
 
 			if (_hitDir != Math::Vector3::Zero)
 			{
-				spKnockBack->SetKnockBackDir(hitDir);
+				_spKnockBack->SetKnockBackDir(_knockBackDir);
 			}
 
-			// ====================================================
-			// 
 			// 通常ヒットは「怯み」のみ。吹き飛ばさない
-			// 
-			// ====================================================
-			ChangeKnockBack(spKnockBack);
-			PlayAnimation("HitSmall", false, 0.5f, 0, 0, true);
+			ChangeKnockBack(_spKnockBack);
+			PlayAnimation(kAnimHitSmall, false, kHitSmallBlend, 0, 0, true);
 		}
 		else
 		{
 			// 重い攻撃の最終段: 少し上方向を混ぜて吹き飛ばす
-			spKnockBack = std::make_shared<HeavyKnockBack>();
-
-			m_gravity = 0.0f;
+			_spKnockBack = std::make_shared<HeavyKnockBack>();
 
 			// ノックダウンした
 			m_isKnockDown = true;
 
-			// ====================================================
-			// 
 			// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
-			// 
-			// ====================================================
-			// 最終段だけ、攻撃タイプに応じて吹き飛ばし方を変える
-			if (isHeavyAttack)
-			{
-				m_gravity -= 0.3f;
-			}
-			else
-			{
-				m_gravity -= 0.15f;
-			}
+			m_gravity = -(_isHeavyAttack ? kHeavyLaunchSpeed : kNormalLaunchSpeed);
 
 			if (_hitDir != Math::Vector3::Zero)
 			{
-				spKnockBack->SetKnockBackDir(hitDir);
+				_spKnockBack->SetKnockBackDir(_knockBackDir);
 			}
 
-			ChangeKnockBack(spKnockBack);
-			PlayAnimation("HitBig", false, 3);
+			ChangeKnockBack(_spKnockBack);
+			PlayAnimation(kAnimHitBig, false, kHitBigBlend);
 		}
 	}
 
@@ -430,24 +393,22 @@ void EnemyBase::UpdateLod(const float _distSqFromPlayer, const int _frameCount)
 {
 	UpdateMeshLod(_distSqFromPlayer);
 
-	static const int _midFrame = m_json["ProcessFrame"]["Mid"];
-	static const int _farFrame = m_json["ProcessFrame"]["Far"];
 	m_frameCount = _frameCount;
 
-	if (_distSqFromPlayer < m_MidDistSq)
+	if (_distSqFromPlayer < kMidDistSq)
 	{
 		m_lodTier = LodTier::Near;
 		m_isDoFullUpdateThisFrame = true;
 	}
-	else if (_distSqFromPlayer < m_FarDistSq)
+	else if (_distSqFromPlayer < kFarDistSq)
 	{
 		m_lodTier = LodTier::Mid;
-		m_isDoFullUpdateThisFrame = (_frameCount % _midFrame) == 0;
+		m_isDoFullUpdateThisFrame = (_frameCount % m_midProcessFrame) == 0;
 	}
 	else
 	{
 		m_lodTier = LodTier::Far;
-		m_isDoFullUpdateThisFrame = (_frameCount % _farFrame) == 0;
+		m_isDoFullUpdateThisFrame = (_frameCount % m_farProcessFrame) == 0;
 	}
 }
 
@@ -456,20 +417,28 @@ void EnemyBase::UpdateSkeleton()
 	if (!m_spModel) return;
 
 	// ========================================================
-	// 
 	// LODによって間引かれたフレームだけスキップする
 	// スキップしたフレームは、直前のポーズがそのまま維持される
-	// 
 	// ========================================================
 	if (!m_isDoFullUpdateThisFrame) return;
 
 	// ========================================================
-	// 
 	// アニメーション更新
-	// 
 	// ========================================================
 	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
+}
+
+void EnemyBase::PushTo(const Math::Vector3& newPos)
+{
+	m_pos = newPos;
+
+	MapEditor::Instance().ResolveWall(m_pos, kBumpRadius * m_bodyScale, kPushWallResolveRatio);
+}
+
+void EnemyBase::UpdateWorldMatrix()
+{
+	m_mWorld = Math::Matrix::CreateScale(m_bodyScale) * m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
 }
 
 void EnemyBase::HitBump(KdCollider::CollisionResult& _ret)
@@ -477,12 +446,51 @@ void EnemyBase::HitBump(KdCollider::CollisionResult& _ret)
 	_ret.m_hitDir.y = 0;
 	_ret.m_hitDir.Normalize();
 
-	// 補正係数をかけて一気に解決しない
-	constexpr float _resolveRatio = 0.2f;
-
-	// めり込んだ分だけ、押し返す
+	// めり込んだ分だけ、補正係数をかけて押し返す(一気に解決しない)
 	// 座標 += 当たった方向 * ( めり込み距離 * 補正係数 )
-	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * _resolveRatio);
+	m_pos += _ret.m_hitDir * (_ret.m_overlapDistance * kBumpResolveRatio);
+}
+
+bool EnemyBase::IsBlockedByAlly(const Math::Vector3& toTargetDir, float checkRadius) const
+{
+	for (const auto& wpObj : m_nearByBumpCache)
+	{
+		const auto _spObj = wpObj.lock();
+		if (!_spObj || _spObj.get() == this) continue;
+
+		Math::Vector3 _toAlly = _spObj->GetPos() - m_pos;
+
+		// 近すぎない味方は無視(遠くの味方は関係ない)
+		if (_toAlly.Length() > checkRadius) continue;
+
+		_toAlly.Normalize();
+
+		// 自分→味方の方向が、自分→プレイヤーの方向とどれだけ近いか(内積)
+		// 1.0に近いほど「ほぼ真正面」、0は「真横」、負は「後ろ」
+		if (toTargetDir.Dot(_toAlly) > kForwardThreshold)
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+float EnemyBase::CalcApproachScale(float dist, float stopDist, float slowDist)
+{
+	// 減速を始める距離と止まる距離が同じなら、止まる距離の手前では速度0
+	const float _slowRange = slowDist - stopDist;
+	if (_slowRange <= 0.0f) return 0.0f;
+
+	return std::clamp((dist - stopDist) / _slowRange, 0.0f, 1.0f);
+}
+
+void EnemyBase::AccelerateMoveStart(float deltaFrame)
+{
+	m_moveStartSpeed += kMoveStartAccelAdd * deltaFrame;
+	m_moveStartSpeed *= std::pow(kMoveStartAccelMul, deltaFrame);
+
+	m_moveStartSpeed = std::min(m_moveStartSpeed, kMoveStartSpeedMax);
 }
 
 void EnemyBase::StartForcedKnockDown()
@@ -523,8 +531,8 @@ void EnemyBase::StartForcedKnockDown()
 	// 以降は攻撃を受けない(Die()と同じ)
 	SetHitType(KdCollider::Type::TypeNone);
 
-	m_animSpeed = 1.0f;
-	PlayAnimation("KnockDown", true, 20);
+	m_animSpeed = kDefaultAnimSpeed;
+	PlayAnimation(kAnimKnockDown, true, kKnockDownBlend);
 }
 
 void EnemyBase::SetEnemyManager(EnemyManager* pEnemyManager)
@@ -543,13 +551,13 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 	m_spKnockBack = _newKnockBack;
 	m_spKnockBack->SetPos(m_pos);
 
-	if (auto spPlayer = m_wpTarget.lock())
+	if (auto _spPlayer = m_wpTarget.lock())
 	{
-		m_spKnockBack->SetPlayerPos(spPlayer->GetPos());
-		m_spKnockBack->SetPlayerForWardDir(spPlayer->GetForwardDir());
+		m_spKnockBack->SetPlayerPos(_spPlayer->GetPos());
+		m_spKnockBack->SetPlayerForWardDir(_spPlayer->GetForwardDir());
 
 		// ノックバック速度は、プレイヤーの現在の攻撃(段)から取得する
-		m_spKnockBack->SetSpeed(spPlayer->GetKnockBackSpeed());
+		m_spKnockBack->SetSpeed(_spPlayer->GetKnockBackSpeed());
 	}
 
 	KnockBackManager::Instance().AddKnockBack(m_spKnockBack);
@@ -558,7 +566,7 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 void EnemyBase::UpdateRotate()
 {
 	// 向きたい方向
-	Math::Vector3 toDir = m_dir;
+	const Math::Vector3 _toDir = m_dir;
 
 	// 方向ベクトルがゼロベクトルの場合は回転処理を行わない
 	if (m_dir == Math::Vector3::Zero)
@@ -566,45 +574,43 @@ void EnemyBase::UpdateRotate()
 		return;
 	}
 
-	// 内積を求める（ここから！）
-	Math::Vector3 forward = m_mWorld.Forward();
-	forward.Normalize();
-	float dot = forward.Dot(toDir);
-	//	  ↑cos（なす角）
+	// 内積を求める
+	Math::Vector3 _forward = m_mWorld.Forward();
+	_forward.Normalize();
 
-	// 角度を出す（ラジアン角）
-	float angle = acos(dot);
+	// cos(なす角)。誤差で ±1 を超えるとacosがNaNになるので、範囲に収める
+	const float _dot = std::clamp(_forward.Dot(_toDir), -1.0f, 1.0f);
 
-	angle = DirectX::XMConvertToDegrees(angle);
+	// 角度を出す(度)
+	float _angle = DirectX::XMConvertToDegrees(acosf(_dot));
 
 	// 求めた角度が少しでもあるなら
-	if (angle >= 0.1)
+	if (_angle >= kTurnMinAngle)
 	{
-		if (angle > 8)
-		{
-			// 回転角度の上限を設定
-			angle = 8;
-		}
+		// 回転角度の上限を設定
+		_angle = std::min(_angle, kTurnMaxAngle);
+
+		const float _turn = _angle * Application::Instance().GetDeltaFrame();
 
 		// 外積：２つのベクトルに対し垂直なベクトルを算出
-		Math::Vector3 cross = m_mWorld.Forward().Cross(toDir);
+		const Math::Vector3 _cross = m_mWorld.Forward().Cross(_toDir);
 
-		if (cross.y >= 0)
+		if (_cross.y >= 0)
 		{
 			// 外積が上を向いている
-			m_angle += angle * (Application::Instance().GetDeltaTime() * 60);
-			if (m_angle > 360)
+			m_angle += _turn;
+			if (m_angle > kFullCircle)
 			{
-				m_angle -= 360;
+				m_angle -= kFullCircle;
 			}
 		}
 		else
 		{
 			// 外積が下を向いている
-			m_angle -= angle * (Application::Instance().GetDeltaTime() * 60);
-			if (m_angle < -360)
+			m_angle -= _turn;
+			if (m_angle < -kFullCircle)
 			{
-				m_angle += 360;
+				m_angle += kFullCircle;
 			}
 		}
 	}
@@ -643,14 +649,14 @@ void EnemyBase::StartFloat()
 	m_isKnockDown = true;         // AIを止め、着地後はStandUpで復帰させる(既存の仕組み)
 	m_gravity = 0.0f;
 
-	PlayAnimation("HitBig", false, 3, 0, 0, true);
+	PlayAnimation(kAnimHitBig, false, kHitBigBlend, 0, 0, true);
 }
 
 void EnemyBase::EndFloat()
 {
 	m_isFloating = false;
 	m_gravity = 0.0f;
-	PlayAnimation("HitBig", false, 3, 4, 0, true);
+	PlayAnimation(kAnimHitBig, false, kHitBigBlend, kEndFloatStartTime, 0, true);
 
 	if (m_isDeathPending)
 	{
@@ -671,18 +677,18 @@ void EnemyBase::Die()
 		m_pEnemyManager->AttackTokenRelease(this);
 	}
 
-	Math::Vector3 pos = m_pos;
-	pos.y += 0.1f;
-	SpriteEffectManager::Instance().Play("DeathBurst", pos, Math::Vector3(0.0f, 0.2f, 0.0f));
+	Math::Vector3 _pos = m_pos;
+	_pos.y += kDeathEffectOffsetY;
+	SpriteEffectManager::Instance().Play(kDeathEffectName, _pos, Math::Vector3(0.0f, kDeathEffectDirY, 0.0f));
 }
 
 void EnemyBase::FlurryHitPos()
 {
 	m_pos +=
 	{
-		KdRandom::GetFloat(-0.1f, 0.1f),
-			KdRandom::GetFloat(-0.1f, 0.1f),
-			KdRandom::GetFloat(-0.1f, 0.1f),
+		KdRandom::GetFloat(-kFlurryShake, kFlurryShake),
+			KdRandom::GetFloat(-kFlurryShake, kFlurryShake),
+			KdRandom::GetFloat(-kFlurryShake, kFlurryShake),
 	};
 }
 
@@ -711,7 +717,7 @@ void EnemyBase::UpdateForcedKnockDown()
 	UpdateSkeleton();
 
 	// 空中にいたら落下させる(接地はPostUpdateで処理される)
-	const float dt = Application::Instance().GetDeltaTime() * 60;
-	m_pos.y -= m_gravity * dt;
-	m_gravity += 0.02f * dt;
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
+	m_pos.y -= m_gravity * _deltaFrame;
+	m_gravity += kGravityAccel * _deltaFrame;
 }

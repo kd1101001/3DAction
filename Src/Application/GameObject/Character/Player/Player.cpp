@@ -6,6 +6,8 @@
 
 #include "../../../Action/Attack/Attack.h"
 
+#include "../Enemy/EnemyBase.h"
+
 #include "../../../Scene/SceneManager.h"
 
 #include "../../Weapon/Sword/Sword.h"
@@ -18,9 +20,9 @@
 
 namespace
 {
-	ComboInput ToComboInput(PlayerInput::Action act)
+	ComboInput ToComboInput(PlayerInput::Action action)
 	{
-		switch (act)
+		switch (action)
 		{
 		case PlayerInput::Action::Weak:
 			return ComboInput::Weak;
@@ -59,6 +61,9 @@ namespace
 
 Player::~Player() = default;
 
+// ===========================================================================
+// 初期化
+// ===========================================================================
 void Player::Init()
 {
 	m_spModel = std::make_shared<KdModelWork>();
@@ -83,6 +88,9 @@ void Player::Init()
 	m_pCollider->RegisterCollisionShape("Player", Math::Vector3::Zero, kBumpRadius, m_hitType);
 }
 
+// ===========================================================================
+// 更新
+// ===========================================================================
 void Player::Update()
 {
 	m_playerInput.Update();
@@ -90,116 +98,30 @@ void Player::Update()
 	// マップエディターを開いている間は動かさない
 	if (!MapEditor::Instance().IsExpired()) return;
 
-	const float _dt = Application::Instance().GetDeltaTime() * 60;
-
 	if (!m_spModel) return;
+
 	if (m_isTitle)
 	{
-		// アニメーション速度をデフォルト値へ
-		m_animSpeed = kDefaultAnimSpeed;
-
-		// 走るSEを消す
-		if (auto se = m_wpRunSE.lock())
-		{
-			se->Stop();
-			m_isRunSE = false;
-		}
-
-		// ノックダウン以外はアイドル状態へ
-		if (!m_isDefeated)
-		{
-			PlayAnimation(kIdleAnimInfo);
-		}
-
-		m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
-		m_spModel->CalcNodeMatrices();
-
-		// ゲーム中と同じ向きになるよう、同じ式でワールド行列を作る
-		m_mWorld =
-			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
-			m_rotYMat *
-			Math::Matrix::CreateTranslation(m_pos);
-
+		UpdateTitle();
 		return;
 	}
 
-	// ==================================
-	// アニメーション更新処理
-	// ノードの行列処理
-	// ==================================
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
+
+	// アニメーション更新・ノードの行列処理
 	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
 	m_spModel->CalcNodeMatrices();
 
-	constexpr float kHitEffectAlphaMin = 0.0f;
-
-	if (m_hitEffectAlpha > kHitEffectAlphaMin)
-	{
-		m_hitEffectAlpha -= _dt * 0.01f;
-	}
-
-	if (m_hitEffectAlpha <= kHitEffectAlphaMin)
-	{
-		m_hitEffectAlpha = kHitEffectAlphaMin;
-	}
+	UpdateHitEffectAlpha(_dt);
 
 	// 攻撃処理
-	UpdateAttack();
+	UpdateAttack(_dt);
 
-	// 連続ヒット数: 最後のヒットから一定時間たったら0に戻す
-	if (m_hitTimer > 0.0f)
-	{
-		m_hitTimer -= _dt;
-		if (m_hitTimer <= 0.0f)
-		{
-			m_hitTimer = 0.0f;
-			m_hitCount = 0;
-		}
-	}
-
-	// 必殺技のクールタイム
-	if (m_specialCoolTime > 0.0f)
-	{
-		m_specialCoolTime = std::max(0.0f, m_specialCoolTime - _dt);
-	}
-
-	// コンボの進行(次の技へ移るか、終わるか)
-	if (m_combo.IsActive())
-	{
-		const bool _isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
-
-		const ComboController::Result _result =
-			m_combo.Update(_dt, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
-
-		if (_result.type == ComboController::Result::Type::StartAttack)
-		{
-			StartAttack(*_result.pAttack);
-		}
-		else if (_result.type == ComboController::Result::Type::End)
-		{
-			EndCombo();
-		}
-	}
-
-	if (m_isHitSmall)
-	{
-		if (m_upAnimator->IsAnimationEnd())
-		{
-			m_isHitSmall = false;
-			m_animSpeed = kDefaultAnimSpeed;
-			PlayAnimation(kIdleAnimInfo);
-		}
-	}
-
-	// 敗北中：ノックダウンのアニメーションをループ
-	if (m_isDefeated)
-	{
-		m_defeatFrame += _dt;
-
-		if (m_upAnimator->IsAnimationEnd())
-		{
-			PlayAnimation("KnockDownLoop", true, 1);
-		}
-	}
+	UpdateHitCount(_dt);
+	UpdateSpecialCool(_dt);
+	UpdateCombo(_dt);
+	UpdateHitSmall();
+	UpdateDefeat(_dt);
 
 	// カメラ固定(技の間だけ)
 	m_attackCamera.Update(m_pos, m_combo.GetElapsedFrame());
@@ -210,63 +132,214 @@ void Player::Update()
 	// 攻撃による移動(JSONで設定した移動量・イージング)
 	UpdateAttackMove();
 
-	// ====================================================
-	// 
-	// 土埃
-	// 
-	// ====================================================
-	if (m_upAnimator->GetAnimationName() == "Run")
+	UpdateDust(_dt);
+
+	// 座標・重力・回転・行列
+	UpdateTransform(_dt);
+}
+
+void Player::UpdateTitle()
+{
+	// アニメーション速度をデフォルト値へ
+	m_animSpeed = kDefaultAnimSpeed;
+
+	// 走るSEを消す
+	StopRunSE();
+
+	// ノックダウン以外はアイドル状態へ
+	if (!m_isDefeated)
 	{
-		m_dustTimer += _dt;
-		if (m_dustTimer > kDustInterval)
+		PlayAnimation(kIdleAnimInfo);
+	}
+
+	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
+
+	// ゲーム中と同じ向きになるよう、同じ式でワールド行列を作る
+	m_mWorld = CalcWorldMatrix();
+}
+
+void Player::UpdateHitEffectAlpha(float dt)
+{
+	m_hitEffectAlpha = std::max(kHitEffectAlphaMin, m_hitEffectAlpha - dt * kHitEffectFadeSpeed);
+}
+
+void Player::UpdateAttack(float dt)
+{
+	AttackControl();
+
+	if (m_spAttack)
+	{
+		// 攻撃更新処理
+		m_spAttack->Update();
+
+		// 有効期限が切れた場合
+		if (m_spAttack->IsExpired())
 		{
-			m_dustTimer -= kDustInterval;
-			auto GetFloat = []() { return KdRandom::GetFloat(-1, 1); };
-			SpriteEffectManager::Instance().Play("RunDust", m_pos, Math::Vector3(GetFloat(), GetFloat(), GetFloat()));
+			m_spAttack = nullptr;
 		}
 	}
 	else
 	{
+		m_attackCoolTime.Update(dt);
+	}
+}
+
+void Player::UpdateHitCount(float dt)
+{
+	// 連続ヒット数: 最後のヒットから一定時間たったら0に戻す
+	if (m_hitTimer <= 0.0f) return;
+
+	m_hitTimer -= dt;
+	if (m_hitTimer <= 0.0f)
+	{
+		m_hitTimer = 0.0f;
+		m_hitCount = 0;
+	}
+}
+
+void Player::UpdateSpecialCool(float dt)
+{
+	if (m_specialCoolTime <= 0.0f) return;
+
+	m_specialCoolTime = std::max(0.0f, m_specialCoolTime - dt);
+}
+
+void Player::UpdateCombo(float dt)
+{
+	// コンボの進行(次の技へ移るか、終わるか)
+	if (!m_combo.IsActive()) return;
+
+	const bool _isHitWindowOver = !m_spAttack || m_spAttack->IsHitWindowOver();
+
+	const ComboController::Result _result =
+		m_combo.Update(dt, _isHitWindowOver, m_upAnimator->IsAnimationEnd());
+
+	if (_result.type == ComboController::Result::Type::StartAttack)
+	{
+		StartAttack(*_result.pAttack);
+	}
+	else if (_result.type == ComboController::Result::Type::End)
+	{
+		EndCombo();
+	}
+}
+
+void Player::UpdateHitSmall()
+{
+	if (!m_isHitSmall) return;
+	if (!m_upAnimator->IsAnimationEnd()) return;
+
+	m_isHitSmall = false;
+	m_animSpeed = kDefaultAnimSpeed;
+	PlayAnimation(kIdleAnimInfo);
+}
+
+void Player::UpdateDefeat(float dt)
+{
+	// 敗北中：ノックダウンのアニメーションをループ
+	if (!m_isDefeated) return;
+
+	m_defeatFrame += dt;
+
+	if (m_upAnimator->IsAnimationEnd())
+	{
+		PlayAnimation("KnockDownLoop", true, kKnockDownLoopBlendTime);
+	}
+}
+
+void Player::UpdateDust(float dt)
+{
+	if (m_upAnimator->GetAnimationName() != "Run")
+	{
 		m_dustTimer = 0.0f;
+		return;
 	}
 
-	// ====================================================
-	// 
-	// 座標処理
-	// 
-	// ====================================================
-	const float	_speedScale	= m_isEnemyAhead ? kFrontSlowSpeedScale : 1.0f;
-	const float _move		= kMoveSpeed * m_moveStartSpeed * _speedScale;
+	m_dustTimer += dt;
+	if (m_dustTimer > kDustInterval)
+	{
+		m_dustTimer -= kDustInterval;
 
-	m_pos += m_mWorld.Forward() * _move * _dt;
+		const Math::Vector3 _randomDir(KdRandom::GetFloat(-1.0f, 1.0f), KdRandom::GetFloat(-1.0f, 1.0f), KdRandom::GetFloat(-1.0f, 1.0f));
+		SpriteEffectManager::Instance().Play("RunDust", m_pos, _randomDir);
+	}
+}
+
+void Player::UpdateTransform(float dt)
+{
+	// 座標処理
+	const float	_speedScale = m_isEnemyAhead ? kFrontSlowSpeedScale : 1.0f;
+	const float _move = kMoveSpeed * m_moveStartSpeed * _speedScale;
+
+	m_pos += m_mWorld.Forward() * _move * dt;
 
 	// 重力処理
-	m_pos.y -= m_gravity * _dt;
+	m_pos.y -= m_gravity * dt;
 
-	m_gravity += 0.02f * _dt;
+	m_gravity += kGravityAdd * dt;
 
 	// プレイヤーの回転方向を更新
-	UpdateRotateDir();
+	UpdateRotateDir(dt);
 
-	// ===========================================
 	// 行列処理
-	// ===========================================
-
-	// 回転
-	Math::Matrix mRote =
-		Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(180.0f)) *
-		m_rotYMat;
-
-	// 座標
-	Math::Matrix mTrans = Math::Matrix::CreateTranslation(m_pos);
-
-	// 行列合成
-	m_mWorld = mRote * mTrans;
+	m_mWorld = CalcWorldMatrix();
 
 	if (m_spAttack)
 	{
 		m_spAttack->SetMatrix(m_mWorld, m_angle);
 	}
+}
+
+void Player::UpdateRotateDir(float dt)
+{
+	if (!m_isMove) return;
+
+	if (m_isAttack) return;
+
+	// 今の前方向と、向きたい方向のなす角(度)を、内積から求める
+	const Math::Vector3 _forward = m_mWorld.Forward();
+	const float _dot = std::clamp(_forward.Dot(m_moveDir), -1.0f, 1.0f);
+	float _angle = DirectX::XMConvertToDegrees(std::acos(_dot));
+
+	// 求めた角度が少しでもあるなら
+	if (_angle >= kMinTurnAngle)
+	{
+		// 回転角度の上限を設定
+		_angle = std::min(_angle, kMaxTurnStep);
+
+		// 外積：２つのベクトルに対し垂直なベクトルを算出
+		const Math::Vector3 _cross = _forward.Cross(m_moveDir);
+
+		if (_cross.y >= 0)
+		{
+			// 外積が上を向いている
+			m_angle += _angle * dt;
+			if (m_angle > kFullCircleDeg)
+			{
+				m_angle -= kFullCircleDeg;
+			}
+		}
+		else
+		{
+			// 外積が下を向いている
+			m_angle -= _angle * dt;
+			if (m_angle < -kFullCircleDeg)
+			{
+				m_angle += kFullCircleDeg;
+			}
+		}
+	}
+
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+}
+
+Math::Matrix Player::CalcWorldMatrix() const
+{
+	// 回転 → 座標の順に合成する
+	return Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(kModelYawDeg)) *
+		m_rotYMat *
+		Math::Matrix::CreateTranslation(m_pos);
 }
 
 void Player::PostUpdate()
@@ -278,14 +351,8 @@ void Player::PostUpdate()
 		m_spAttack->PostUpdate();
 	}
 
-	// ====================================================
 	// 地面との当たり判定
-	// ====================================================
-	if (m_pos.y <= 0.0f)
-	{
-		m_pos.y = 0.0f;
-		m_gravity = 0.0f;
-	}
+	ClampToGround();
 
 	// ====================================================
 	// 当たり判定：衝突
@@ -293,80 +360,21 @@ void Player::PostUpdate()
 	// 敵の押しのけ
 	// 壁の当たり判定
 	// ====================================================
-	KdCollider::SphereInfo sphere;
-	sphere.m_sphere.Radius = kBumpRadius;
-	sphere.m_sphere.Center = m_pos;
-	sphere.m_sphere.Center.y += kBumpRadius;
-	sphere.m_type = KdCollider::TypeBump;
+	// 壁は、敵を押しのける前の位置で判定する
+	const Math::Vector3 _probePos = m_pos;
 
-	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+	const KdCollider::SphereInfo _sphere = MakeBumpSphere(KdCollider::TypeBump);
+	ResolveBumpObjects(_sphere);
 
-	for (auto& wpObj : m_nearByBumpCache)
-	{
-		std::shared_ptr<KdGameObject> obj = wpObj.lock();
-		if (!obj) continue;
-		if (obj.get() == this) continue;
-
-		if (!obj->IsPush())
-		{
-			// 押しのけられない相手は、逆にプレイヤーが押し出される
-			std::list<KdCollider::CollisionResult> solidRet;
-			if (obj->Intersects(sphere, &solidRet))
-			{
-				for (auto& ret : solidRet)
-				{
-					if (ret.m_overlapDistance < 0.01f) continue;
-
-					ret.m_hitDir.y = 0;
-					ret.m_hitDir.Normalize();
-
-					// m_hitDirは「相手から見て、プレイヤーがいる方向」なので、+方向へ動けば離れる
-					m_pos += ret.m_hitDir * (ret.m_overlapDistance * 0.5f);
-				}
-			}
-			continue;
-		}
-
-		std::list<KdCollider::CollisionResult> singleRet;
-
-		if (obj->Intersects(sphere, &singleRet))
-		{
-			for (auto& ret : singleRet)
-			{
-				//if (!obj->IsPush()) continue;
-				if (ret.m_overlapDistance < 0.01f) continue;
-
-				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
-				PushOther(obj, ret);
-			}
-		}
-	}
-
-	sphere.m_type = KdCollider::TypeBumpObject;
-	std::list<KdCollider::CollisionResult> retBumpObjList;
-	for (auto& mapObj : MapEditor::Instance().GetMapObject())
-	{
-		if (!mapObj) continue;
-
-		mapObj->Intersects(sphere, &retBumpObjList);
-	}
-
-	// １フレームにどれだけ解決するか
-	constexpr float kResolveRatio = 0.5f;
-
-	for (auto&& ret : retBumpObjList)
-	{
-		// 少しのめり込みは処理しない
-		if (ret.m_overlapDistance < 0.01f) continue;
-
-		// 当たった面から押し返す
-		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * kResolveRatio);
-	}
+	ResolveWallCollision(_probePos, kWallResolveRatio);
 
 	// 前方に敵がいるかどうかを判定する
 	CheckEnemyAhead();
 }
 
+// ===========================================================================
+// 描画
+// ===========================================================================
 void Player::DrawLit()
 {
 	if (!m_spModel) return;
@@ -390,8 +398,8 @@ void Player::DrawSprite()
 {
 	if (auto _spTex = m_wpHitEffectTex.lock())
 	{
-		const Math::Color col = { 1,1,1,m_hitEffectAlpha };
-		KdShaderManager::Instance().m_spriteShader.DrawTex(_spTex, 0, 0, nullptr, &col);
+		const Math::Color _col = { 1,1,1,m_hitEffectAlpha };
+		KdShaderManager::Instance().m_spriteShader.DrawTex(_spTex, 0, 0, nullptr, &_col);
 	}
 }
 
@@ -405,21 +413,22 @@ void Player::GenerateDepthMapFromLight()
 
 void Player::DrawDebug()
 {
-	if (!m_spAttack) return;
-
-	//m_spAttack->DrawDebug();
+	// 今は何も描かない(攻撃の判定を見たいときは m_spAttack->DrawDebug() を呼ぶ)
 }
 
-void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackType, int dmg)
+// ===========================================================================
+// 被ダメージ
+// ===========================================================================
+void Player::OnHit(const Math::Vector3& /*hitDir*/, bool /*isLastCombo*/, int /*attackType*/, int dmg)
 {
 	if (m_hp <= 0) return;
 
 	m_hp -= dmg;
 
+	// 体力が少ないほど、強い被ダメージ画像を出す
 	m_hitEffectAlpha = 1.0f;
-	m_hp > 30 ?
-		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex1")) :
-		m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("DamageEffectTex2"));
+	const char* _texName = (m_hp > kLowHpThreshold) ? "DamageEffectTex1" : "DamageEffectTex2";
+	m_wpHitEffectTex = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(_texName));
 
 	if (m_hp <= 0)
 	{
@@ -430,31 +439,20 @@ void Player::OnHit(const Math::Vector3& _hitDir, bool _isLastCombo, int _attackT
 
 	if (!m_isAttack && !m_isHitSmall)
 	{
-		PlayAnimation("Hit", false, 1);
+		PlayAnimation("Hit", false, kHitBlendTime);
 		m_isHitSmall = true;
 		m_isMove = false;
 	}
 }
 
+// ===========================================================================
+// 操作
+// ===========================================================================
 void Player::Control()
 {
 	if (!m_isAttack && !m_isHitSmall && !m_isDefeated)
 	{
-		// 回転行列（Y軸）
-		Math::Matrix camRotYMat;
-
-		if (auto spCamera = m_wpCamera.lock())
-		{
-			// カメラの回転座標（Y軸）を取得
-			camRotYMat = spCamera->GetRotationYMatrix();
-		}
-
-		Math::Vector3 _moveInput = m_playerInput.GetMoveDir();
-
-		// 移動中フラグの設定
-		m_isMove = _moveInput.LengthSquared() > 0.0f;
-
-		m_moveDir = Math::Vector3::TransformNormal(_moveInput, camRotYMat);
+		UpdateMoveInput();
 	}
 
 	// 被弾硬直・敗北中は、今のアニメーションを維持する(下のelseでIdleに上書きしない)
@@ -463,65 +461,97 @@ void Player::Control()
 		m_moveDir = Math::Vector3::Zero;
 		m_moveStartSpeed = 0.0f;
 
-		if (auto runSE = m_wpRunSE.lock())
-		{
-			runSE->Stop();
-			m_isRunSE = false;
-		}
+		StopRunSE();
 	}
 	else if (m_isAttack)
 	{
-		if (auto runSE = m_wpRunSE.lock())
-		{
-			runSE->Stop();
-			m_isRunSE = false;
-		}
+		StopRunSE();
 	}
 	else if (m_isMove)
 	{
-		PlayAnimation("Run", true, 3);
-
-		m_animSpeed = 1.3f;
-		m_moveEase.add = 0.02f;
-		m_moveEase.mul = 1.05f;
-
-		const float _dt = Application::Instance().GetDeltaTime() * 60;
-		m_moveStartSpeed += m_moveEase.add * _dt;
-		m_moveStartSpeed *= std::pow(m_moveEase.mul, _dt);
-		// 移動開始時の速度が1.0fを超えないように制限
-		if (m_moveStartSpeed > 1.0f)
-		{
-			m_moveStartSpeed = 1.0f;
-		}
-
-		if (m_moveStartSpeed > 0.3f)
-		{
-			if (!m_isRunSE)
-			{
-				m_wpRunSE = KdAudioManager::Instance().Play("Asset/Sound/SE/Character/RunSE.wav", true);
-				if (auto se = m_wpRunSE.lock()) { se->SetVolume(0.08f); }
-				m_isRunSE = true;
-			}
-		}
+		UpdateRun();
 	}
 	else
 	{
-		m_animSpeed = kDefaultAnimSpeed;
-		PlayAnimation(kIdleAnimInfo);
-
-		m_moveStartSpeed = 0.0f;
-
-		if (auto runSE = m_wpRunSE.lock())
-		{
-			runSE->Stop();
-			m_isRunSE = false;
-		}
+		UpdateIdle();
 	}
 }
 
-void Player::SetParam(const Math::Vector3& _pos, float angle, bool isTitle)
+void Player::UpdateMoveInput()
 {
-	m_pos = _pos;
+	// カメラの回転座標（Y軸）
+	Math::Matrix _camRotYMat = Math::Matrix::Identity;
+
+	if (auto _spCamera = m_wpCamera.lock())
+	{
+		_camRotYMat = _spCamera->GetRotationYMatrix();
+	}
+
+	const Math::Vector3 _moveInput = m_playerInput.GetMoveDir();
+
+	// 移動中フラグの設定
+	m_isMove = _moveInput.LengthSquared() > 0.0f;
+
+	m_moveDir = Math::Vector3::TransformNormal(_moveInput, _camRotYMat);
+}
+
+void Player::UpdateRun()
+{
+	PlayAnimation("Run", true, kRunBlendTime);
+
+	m_animSpeed = kRunAnimSpeed;
+
+	// 走り始めは、だんだん速くなる
+	const float _dt = Application::Instance().GetDeltaTime() * 60;
+	m_moveStartSpeed += kMoveAccelAdd * _dt;
+	m_moveStartSpeed *= std::pow(kMoveAccelMul, _dt);
+	m_moveStartSpeed = std::min(m_moveStartSpeed, kMoveSpeedMax);
+
+	if (m_moveStartSpeed > kRunSEStartSpeed && !m_isRunSE)
+	{
+		StartRunSE();
+	}
+}
+
+void Player::UpdateIdle()
+{
+	m_animSpeed = kDefaultAnimSpeed;
+	PlayAnimation(kIdleAnimInfo);
+
+	m_moveStartSpeed = 0.0f;
+
+	StopRunSE();
+}
+
+void Player::StartRunSE()
+{
+	m_wpRunSE = KdAudioManager::Instance().Play(kRunSEPath, true);
+	if (auto _spSE = m_wpRunSE.lock())
+	{
+		_spSE->SetVolume(kRunSEVolume);
+	}
+	m_isRunSE = true;
+}
+
+void Player::StopRunSE()
+{
+	if (auto _spSE = m_wpRunSE.lock())
+	{
+		_spSE->Stop();
+		m_isRunSE = false;
+	}
+}
+
+void Player::ResetMove()
+{
+	m_moveDir = Math::Vector3::Zero;
+	m_moveStartSpeed = 0.0f;
+	m_isMove = false;
+}
+
+void Player::SetParam(const Math::Vector3& pos, float angle, bool isTitle)
+{
+	m_pos = pos;
 	m_angle = angle;
 	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(angle));
 	m_mWorld = m_rotYMat * Math::Matrix::CreateTranslation(m_pos);
@@ -543,22 +573,19 @@ void Player::StopForEvent()
 	m_attackCamera.Detach();
 
 	// 移動を止める
-	m_moveDir = Math::Vector3::Zero;
-	m_moveStartSpeed = 0.0f;
-	m_isMove = false;
+	ResetMove();
 
 	m_animSpeed = kDefaultAnimSpeed;
 	PlayAnimation(kIdleAnimInfo);
 
 	m_playerInput.IgnoreUntilRelease();
 
-	if (auto _spRunSE = m_wpRunSE.lock())
-	{
-		_spRunSE->Stop();
-		m_isRunSE = false;
-	}
+	StopRunSE();
 }
 
+// ===========================================================================
+// 取得
+// ===========================================================================
 int Player::GetAttackType() const
 {
 	return m_attackType;
@@ -573,8 +600,7 @@ bool Player::GetLastCombo() const
 
 bool Player::GetAttack() const
 {
-	if (m_spAttack)return true;
-	return false;
+	return m_spAttack != nullptr;
 }
 
 float Player::GetKnockBackSpeed() const
@@ -584,6 +610,28 @@ float Player::GetKnockBackSpeed() const
 	return _pAttack ? _pAttack->knockBackSpeed : kDefaultKnockBackSpeed;
 }
 
+bool Player::CanAttackInput(ComboInput input) const
+{
+	if (m_isAttackLock || m_isDefeated || m_isTitle || !m_spComboData) return false;
+
+	if (input == ComboInput::Special && m_specialCoolTime > 0.0f) return false;
+
+	// コンボ中は今のノード、そうでなければ最初のノードから、次につながるか
+	const ComboNode* _pNode = m_combo.IsActive()
+		? m_combo.GetCurrentNode()
+		: m_spComboData->GetNode(ComboData::kStartNode);
+
+	return _pNode && _pNode->next[static_cast<int>(input)] >= 0;
+}
+
+bool Player::IsAttackKeyDown(ComboInput input) const
+{
+	return m_playerInput.IsHeld(ToAction(input));
+}
+
+// ===========================================================================
+// コンボデータ
+// ===========================================================================
 void Player::ReloadComboAttacks()
 {
 	if (m_spComboData) m_spComboData->ReloadAttacks(m_comboJson);
@@ -604,14 +652,17 @@ bool Player::ReloadComboData()
 	return true;
 }
 
+// ===========================================================================
+// 攻撃
+// ===========================================================================
 void Player::AttackControl()
 {
 	if (m_isAttackLock) return;
 	if (m_isDefeated) return;
 
-	for (int i = 0; i < static_cast<int>(PlayerInput::Action::Count); ++i)
+	for (int n = 0; n < static_cast<int>(PlayerInput::Action::Count); ++n)
 	{
-		const PlayerInput::Action _action = static_cast<PlayerInput::Action>(i);
+		const PlayerInput::Action _action = static_cast<PlayerInput::Action>(n);
 
 		if (m_playerInput.IsPressed(_action))
 		{
@@ -621,39 +672,16 @@ void Player::AttackControl()
 	}
 }
 
-void Player::UpdateAttack()
-{
-	const float _dt = Application::Instance().GetDeltaTime() * 60;
-
-	AttackControl();
-
-	if (m_spAttack)
-	{
-		// 攻撃更新処理
-		m_spAttack->Update();
-
-		// 有効期限が切れた場合
-		if (m_spAttack->IsExpired())
-		{
-			m_spAttack = nullptr;
-		}
-	}
-	else
-	{
-		m_attackCoolTime.Update(_dt);
-	}
-}
-
-void Player::HandleAttackInput(ComboInput _input)
+void Player::HandleAttackInput(ComboInput input)
 {
 	// 必殺技はクールタイム中は出せない
-	if (_input == ComboInput::Special && m_specialCoolTime > 0.0f) return;
+	if (input == ComboInput::Special && m_specialCoolTime > 0.0f) return;
 
 	// ---- コンボ中：先行入力として覚える ----
 	if (m_combo.IsActive())
 	{
-		m_combo.PushInput(_input);
-		if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
+		m_combo.PushInput(input);
+		if (input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 		return;
 	}
 
@@ -661,11 +689,11 @@ void Player::HandleAttackInput(ComboInput _input)
 	if (m_isAttack || m_isHitSmall) return;
 	if (!m_attackCoolTime.IsReady()) return;
 
-	const AttackData* _pAttack = m_combo.Start(_input);
+	const AttackData* _pAttack = m_combo.Start(input);
 	if (!_pAttack) return;
 
 	// 必殺技を始めたら、クールタイムを始める
-	if (_input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
+	if (input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 
 	// 新しいコンボの始まり:ヒット数は0から数え直す
 	m_hitCount = 0;
@@ -674,79 +702,16 @@ void Player::HandleAttackInput(ComboInput _input)
 	StartAttack(*_pAttack);
 }
 
-void Player::StartAttack(const AttackData& _data)
+void Player::StartAttack(const AttackData& data)
 {
-	m_attackMove.Start(_data.moves, m_mWorld.Forward());
+	m_attackMove.Start(data.moves, m_mWorld.Forward());
 
-	m_attackType = (int)_data.type;
+	m_attackType = static_cast<int>(data.type);
 
 	m_spAttack = std::make_shared<Attack>();
-	m_spAttack->Init();
-	m_spAttack->SetType(_data.type);
-	m_spAttack->SetPlayerPos(m_pos);
-	m_spAttack->SetMatrix(m_mWorld, m_angle);
-	m_spAttack->SetAttackCnt(0, 0, _data.damage);
-	m_spAttack->SetKnockdown(_data.isKnockdown);
-	m_spAttack->SetEnableCnt(std::lround(_data.enableCnt));
-	m_spAttack->SetHitStartFrame(_data.hitStartFrame);
-	m_spAttack->SetHitFrame(_data.hitFrame);
+	ConfigureAttack(*m_spAttack, data);
 
-	// 複数回ヒットする技は、ヒット区間を設定する
-	if (!_data.hitWindows.empty())
-	{
-		m_spAttack->SetHitWindows(_data.hitWindows);
-	}
-
-	m_spAttack->SetSEStartFrame(_data.seName, _data.seStartFrame, _data.seNum);
-	m_spAttack->SetAttackPath(_data.anim);
-	m_spAttack->SetBoxSize(_data.boxSize);
-	if (_data.isEarlyBox) m_spAttack->SetEarlyBoxSize(_data.earlyBoxSize);
-
-	if (_data.isSlashEffect)
-	{
-		m_spAttack->SetSlashEffect(_data.slash);
-	}
-
-	// 技ごとのエフェクト(フレーム指定・ヒット時)。ヒット時の指定が無い技には、既定のヒットエフェクトが出る
-	m_spAttack->SetFx(_data.fx);
-
-	// 敵に当たるたびにヒット数を増やす
-	m_spAttack->SetOnHit([this]() { AddHitCount(); });
-
-	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
-	if (_data.isCamera)
-	{
-		AttackCameraController::PlayerPose _pose;
-		_pose.pos		 = m_pos;
-		_pose.forwardDir = m_mWorld.Forward();
-		_pose.rightDir	 = m_mWorld.Right();
-
-		m_attackCamera.Start(_data.camera, _pose);
-	}
-	else
-	{
-		m_attackCamera.Release(m_mWorld.Forward());
-	}
-
-	// ヒット演出(ヒットストップ・ブラー・色収差・揺れ)
-	if (_data.isHitEffect)
-	{
-		m_spAttack->SetHitEffect(_data.hit);
-	}
-
-	if (auto spSword = m_wpSword.lock())
-	{
-		m_spAttack->SetSword(spSword);
-		m_spAttack->SetSwordPos(spSword->GetTipPos());
-
-		// 剣の軌跡の色(技ごと)
-		spSword->SetTrailColor(_data.trailTip, _data.trailBase);
-	}
-
-	if (auto spCamera = m_wpCamera.lock())
-	{
-		m_spAttack->SetCamera(spCamera);
-	}
+	StartAttackCamera(data);
 
 	// クールタイムをセットする
 	m_attackCoolTime.Init(kAttackCoolTimeMax);
@@ -755,10 +720,82 @@ void Player::StartAttack(const AttackData& _data)
 	m_isAttack = true;
 	m_moveStartSpeed = 0.0f;
 
-	m_animSpeed = _data.animSpeed;
+	m_animSpeed = data.animSpeed;
 
 	// 攻撃アニメーションの再生(同じ技が続いても、毎回最初から)
-	PlayAnimation(_data.anim, false, _data.blendTime, _data.startFrame, 0, true);
+	PlayAnimation(data.anim, false, data.blendTime, data.startFrame, 0, true);
+}
+
+void Player::ConfigureAttack(Attack& attack, const AttackData& data)
+{
+	attack.Init();
+	attack.SetType(data.type);
+	attack.SetPlayerPos(m_pos);
+	attack.SetMatrix(m_mWorld, m_angle);
+	attack.SetAttackCnt(0, 0, data.damage);
+	attack.SetKnockdown(data.isKnockdown);
+	attack.SetEnableCnt(std::lround(data.enableCnt));
+	attack.SetHitStartFrame(data.hitStartFrame);
+	attack.SetHitFrame(data.hitFrame);
+
+	// 複数回ヒットする技は、ヒット区間を設定する
+	if (!data.hitWindows.empty())
+	{
+		attack.SetHitWindows(data.hitWindows);
+	}
+
+	attack.SetSEStartFrame(data.seName, data.seStartFrame, data.seNum);
+	attack.SetAttackPath(data.anim);
+	attack.SetBoxSize(data.boxSize);
+	if (data.isEarlyBox) attack.SetEarlyBoxSize(data.earlyBoxSize);
+
+	if (data.isSlashEffect)
+	{
+		attack.SetSlashEffect(data.slash);
+	}
+
+	// 技ごとのエフェクト(フレーム指定・ヒット時)。ヒット時の指定が無い技には、既定のヒットエフェクトが出る
+	attack.SetFx(data.fx);
+
+	// 敵に当たるたびにヒット数を増やす
+	attack.SetOnHit([this]() { AddHitCount(); });
+
+	// ヒット演出(ヒットストップ・ブラー・色収差・揺れ)
+	if (data.isHitEffect)
+	{
+		attack.SetHitEffect(data.hit);
+	}
+
+	if (auto _spSword = m_wpSword.lock())
+	{
+		attack.SetSword(_spSword);
+		attack.SetSwordPos(_spSword->GetTipPos());
+
+		// 剣の軌跡の色(技ごと)
+		_spSword->SetTrailColor(data.trailTip, data.trailBase);
+	}
+
+	if (auto _spCamera = m_wpCamera.lock())
+	{
+		attack.SetCamera(_spCamera);
+	}
+}
+
+void Player::StartAttackCamera(const AttackData& data)
+{
+	// カメラ固定(その技の間だけ)。カメラ指定が無い技へ移ったら、戻し始める
+	if (!data.isCamera)
+	{
+		m_attackCamera.Release(m_mWorld.Forward());
+		return;
+	}
+
+	AttackCameraController::PlayerPose _pose;
+	_pose.pos = m_pos;
+	_pose.forwardDir = m_mWorld.Forward();
+	_pose.rightDir = m_mWorld.Right();
+
+	m_attackCamera.Start(data.camera, _pose);
 }
 
 void Player::EndCombo()
@@ -772,136 +809,10 @@ void Player::EndCombo()
 	PlayAnimation(kIdleAnimInfo);
 }
 
-bool Player::CanAttackInput(ComboInput input) const
-{
-	if (m_isAttackLock || m_isDefeated || m_isTitle || !m_spComboData) return false;
-
-	if (input == ComboInput::Special && m_specialCoolTime > 0.0f) return false;
-
-	// コンボ中は今のノード、そうでなければ最初のノードから、次につながるか
-	const ComboNode* _pNode = m_combo.IsActive()
-		? m_combo.GetCurrentNode()
-		: m_spComboData->GetNode(ComboData::kStartNode);
-
-	return _pNode && _pNode->next[(int)input] >= 0;
-}
-
-bool Player::IsAttackKeyDown(ComboInput input) const
-{
-	auto _action = ToAction(input);
-	return m_playerInput.IsHeld(_action);
-}
-
 void Player::AddHitCount()
 {
 	++m_hitCount;
 	m_hitTimer = kHitKeepFrame;
-}
-
-void Player::UpdateRotateDir()
-{
-	if (!m_isMove) return;
-
-	if (m_isAttack) return;
-
-	// 向きたい方向
-	Math::Vector3 toDir = m_moveDir;
-
-	// 内積を求める（ここから！）
-	float dot = m_mWorld.Forward().Dot(toDir);
-	//	  ↑cos（なす角）
-
-	dot = std::clamp(dot, -1.0f, 1.0f);
-
-	// 角度を出す（ラジアン角）
-	float angle = acos(dot);
-
-	angle = DirectX::XMConvertToDegrees(angle);
-
-	// 求めた角度が少しでもあるなら
-	if (angle >= 0.1)
-	{
-		if (angle > 8)
-		{
-			// 回転角度の上限を設定
-			angle = 8;
-		}
-
-		// 外積：２つのベクトルに対し垂直なベクトルを算出
-		Math::Vector3 cross = m_mWorld.Forward().Cross(toDir);
-
-		const float		_dt			= Application::Instance().GetDeltaTime() * 60;
-		constexpr float kMaxAngle	= 360.0f;
-
-		if (cross.y >= 0)
-		{
-			// 外積が上を向いている
-			m_angle += angle * _dt;
-			if (m_angle > kMaxAngle)
-			{
-				m_angle -= kMaxAngle;
-			}
-		}
-		else
-		{
-			// 外積が下を向いている
-			m_angle -= angle * _dt;
-			if (m_angle < -kMaxAngle)
-			{
-				m_angle += kMaxAngle;
-			}
-		}
-	}
-
-	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
-}
-
-void Player::PushOther(const std::shared_ptr<KdGameObject>& _target, KdCollider::CollisionResult& _ret)
-{
-	_ret.m_hitDir.y = 0;
-	_ret.m_hitDir.Normalize();
-
-	constexpr float kResolveRatio = 0.8f;
-
-	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
-	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
-	Math::Vector3 pushDir = -_ret.m_hitDir;
-
-	Math::Vector3 newPos = _target->GetPos() + pushDir * (_ret.m_overlapDistance * kResolveRatio);
-	_target->SetPos(newPos);
-}
-
-void Player::CheckEnemyAhead()
-{
-	m_isEnemyAhead = false;
-
-	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
-
-	Math::Vector3 forwardDir = m_mWorld.Forward();
-	forwardDir.Normalize();
-
-	for (auto& wpObj : m_nearByBumpCache)
-	{
-		std::shared_ptr<KdGameObject> obj = wpObj.lock();
-		if (!obj) continue;
-		if (obj.get() == this) continue;
-
-		Math::Vector3 toObj = obj->GetPos() - m_pos;
-		float dist = toObj.Length();
-
-		if (dist > kFrontCheckDistance) continue;
-
-		toObj.Normalize();
-
-		// 自分の前方方向と、相手への方向がどれだけ近いか(内積)
-		float dot = forwardDir.Dot(toObj);
-
-		if (dot > kFrontCheckDotThreshold)
-		{
-			m_isEnemyAhead = true;
-			break;
-		}
-	}
 }
 
 void Player::UpdateAttackMove()
@@ -912,13 +823,139 @@ void Player::UpdateAttackMove()
 	const Math::Vector3 _moveVec = m_attackMove.Update(m_combo.GetElapsedFrame());
 
 	// 動かない(または移動量がほぼ0)なら、何もしない
-	if (_moveVec.LengthSquared() < 0.000001f) return;
+	if (_moveVec.LengthSquared() < kMinAttackMoveSq) return;
 
 	// 壁の手前までに制限してから動かす(高速移動で壁を貫通しないように)
 	m_pos += LimitAttackMoveByWall(_moveVec);
 
 	// 斜めに当たったときなど、壁に残ったわずかなめり込みを完全に押し出す
-	ResolveWallCollision(1.0f);
+	ResolveWallCollision(kAttackMoveWallRatio);
+}
+
+void Player::StartDefeat()
+{
+	m_isDefeated = true;
+	m_defeatFrame = 0.0f;
+
+	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
+	m_isAttack = false;
+	m_isHitSmall = false;
+	m_combo.Reset();
+	m_attackCamera.Release(m_mWorld.Forward());
+	m_spAttack = nullptr;
+	m_attackMove.Clear();   // 攻撃による移動も止める
+
+	// 移動も止める
+	ResetMove();
+	m_animSpeed = kDefaultAnimSpeed;
+
+	if (m_pCollider)
+	{
+		m_pCollider->SetEnableAll(false);   // 倒れた後は、敵の攻撃を受けない
+	}
+
+	StopRunSE();
+
+	// 跪くまでのアニメーション
+	PlayAnimation("KnockDownStart", false, kKnockDownStartBlendTime, 0, 0, true);
+}
+
+// ===========================================================================
+// 当たり判定
+// ===========================================================================
+void Player::ClampToGround()
+{
+	if (m_pos.y > 0.0f) return;
+
+	m_pos.y = 0.0f;
+	m_gravity = 0.0f;
+}
+
+KdCollider::SphereInfo Player::MakeBumpSphere(UINT type) const
+{
+	// 球の中心は、足元から半径ぶん上
+	return KdCollider::SphereInfo(type, m_pos + Math::Vector3(0.0f, kBumpRadius, 0.0f), kBumpRadius);
+}
+
+void Player::ResolveBumpObjects(const KdCollider::SphereInfo& sphere)
+{
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		const std::shared_ptr<KdGameObject> _spObj = wpObj.lock();
+		if (!_spObj) continue;
+		if (_spObj.get() == this) continue;
+
+		std::list<KdCollider::CollisionResult> _retList;
+		if (!_spObj->Intersects(sphere, &_retList)) continue;
+
+		const bool _isPush = _spObj->IsPush();
+
+		for (auto& ret : _retList)
+		{
+			if (ret.m_overlapDistance < kMinOverlap) continue;
+
+			if (_isPush)
+			{
+				// 自分(プレイヤー)ではなく、相手(敵)を押しのける
+				PushOther(_spObj, ret);
+			}
+			else
+			{
+				// 押しのけられない相手は、逆にプレイヤーが押し出される
+				PushBySolid(ret);
+			}
+		}
+	}
+}
+
+void Player::PushBySolid(KdCollider::CollisionResult& ret)
+{
+	ret.m_hitDir.y = 0;
+	ret.m_hitDir.Normalize();
+
+	// m_hitDirは「相手から見て、プレイヤーがいる方向」なので、+方向へ動けば離れる
+	m_pos += ret.m_hitDir * (ret.m_overlapDistance * kSolidPushRatio);
+}
+
+void Player::PushOther(const std::shared_ptr<KdGameObject>& spTarget, KdCollider::CollisionResult& ret)
+{
+	ret.m_hitDir.y = 0;
+	ret.m_hitDir.Normalize();
+
+	// m_hitDirは「相手(敵)から見て、判定を呼んだ側(プレイヤー)がいる方向」のはずなので、
+	// 敵を押しのけるには"逆方向"(-m_hitDir)へ敵を動かす
+	const Math::Vector3 _pushDir = -ret.m_hitDir;
+
+	const Math::Vector3 _newPos = spTarget->GetPos() + _pushDir * (ret.m_overlapDistance * kEnemyPushRatio);
+
+	// 敵は、動かしたあとに壁へ押し戻す(止まっている敵が壁にめり込まないように)
+	if (const auto _spEnemy = std::dynamic_pointer_cast<EnemyBase>(spTarget))
+	{
+		_spEnemy->PushTo(_newPos);
+		return;
+	}
+
+	spTarget->SetPos(_newPos);
+}
+
+// ===========================================================================
+// 壁(マップオブジェクト)へのめり込みを押し出す
+// 押し出す割合は引数で決める
+// ===========================================================================
+void Player::ResolveWallCollision(const Math::Vector3& probePos, float resolveRatio)
+{
+	// probePos(足元の座標)で壁を判定し、押し出された分だけ、今の座標を動かす
+	Math::Vector3 _resolvedPos = probePos;
+	MapEditor::Instance().ResolveWall(_resolvedPos, kBumpRadius, resolveRatio);
+
+	m_pos += _resolvedPos - probePos;
+}
+
+void Player::ResolveWallCollision(float resolveRatio)
+{
+	ResolveWallCollision(m_pos, resolveRatio);
 }
 
 // ===========================================================================
@@ -933,7 +970,7 @@ Math::Vector3 Player::LimitAttackMoveByWall(const Math::Vector3& moveVec) const
 	_horizontal.y = 0.0f;
 
 	const float _length = _horizontal.Length();
-	if (_length < 0.0001f) return moveVec;
+	if (_length < kMinWallRayLength) return moveVec;
 
 	const Math::Vector3 _dir = _horizontal / _length;
 
@@ -944,7 +981,7 @@ Math::Vector3 Player::LimitAttackMoveByWall(const Math::Vector3& moveVec) const
 	const float _range = _length + kBumpRadius;
 
 	// レイの情報を作る(タイプ・レイの始点・方向・長さ)
-	KdCollider::RayInfo _ray(KdCollider::TypeBumpObject, _rayStart, _dir, _range);
+	const KdCollider::RayInfo _ray(KdCollider::TypeBumpObject, _rayStart, _dir, _range);
 
 	std::list<KdCollider::CollisionResult> _retList;
 	for (auto& mapObj : MapEditor::Instance().GetMapObject())
@@ -976,66 +1013,32 @@ Math::Vector3 Player::LimitAttackMoveByWall(const Math::Vector3& moveVec) const
 	return _limited;
 }
 
-// ===========================================================================
-// 壁(マップオブジェクト)へのめり込みを押し出す
-// PostUpdateの壁判定と同じ判定。押し出す割合だけを引数にしている
-// ===========================================================================
-void Player::ResolveWallCollision(float resolveRatio)
+void Player::CheckEnemyAhead()
 {
-	KdCollider::SphereInfo _sphere;
-	_sphere.m_sphere.Radius = kBumpRadius;
-	_sphere.m_sphere.Center = m_pos;
-	_sphere.m_sphere.Center.y += kBumpRadius;
-	_sphere.m_type = KdCollider::TypeBumpObject;
+	m_isEnemyAhead = false;
 
-	std::list<KdCollider::CollisionResult> _retList;
-	for (auto& mapObj : MapEditor::Instance().GetMapObject())
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	Math::Vector3 _forwardDir = m_mWorld.Forward();
+	_forwardDir.Normalize();
+
+	for (auto& wpObj : m_nearByBumpCache)
 	{
-		if (!mapObj) continue;
+		const std::shared_ptr<KdGameObject> _spObj = wpObj.lock();
+		if (!_spObj) continue;
+		if (_spObj.get() == this) continue;
 
-		mapObj->Intersects(_sphere, &_retList);
+		Math::Vector3 _toObj = _spObj->GetPos() - m_pos;
+
+		if (_toObj.Length() > kFrontCheckDistance) continue;
+
+		_toObj.Normalize();
+
+		// 自分の前方方向と、相手への方向がどれだけ近いか(内積)
+		if (_forwardDir.Dot(_toObj) > kFrontCheckDotThreshold)
+		{
+			m_isEnemyAhead = true;
+			break;
+		}
 	}
-
-	for (auto& ret : _retList)
-	{
-		// 少しのめり込みは処理しない
-		if (ret.m_overlapDistance < 0.01f) continue;
-
-		// 当たった面から押し返す
-		m_pos += ret.m_hitNDir * (ret.m_overlapDistance * resolveRatio);
-	}
-}
-
-void Player::StartDefeat()
-{
-	m_isDefeated = true;
-	m_defeatFrame = 0.0f;
-
-	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
-	m_isAttack = false;
-	m_isHitSmall = false;
-	m_combo.Reset();
-	m_attackCamera.Release(m_mWorld.Forward());
-	m_spAttack = nullptr;
-	m_attackMove.Clear();   // 攻撃による移動も止める
-
-	// 移動も止める
-	m_moveDir = Math::Vector3::Zero;
-	m_moveStartSpeed = 0.0f;
-	m_isMove = false;
-	m_animSpeed = kDefaultAnimSpeed;
-
-	if (m_pCollider)
-	{
-		m_pCollider->SetEnableAll(false);   // 倒れた後は、敵の攻撃を受けない
-	}
-
-	if (auto runSE = m_wpRunSE.lock())
-	{
-		runSE->Stop();
-		m_isRunSE = false;
-	}
-
-	// 跪くまでのアニメーション
-	PlayAnimation("KnockDownStart", false, 3, 0, 0, true);
 }

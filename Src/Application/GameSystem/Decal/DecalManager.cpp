@@ -28,7 +28,7 @@ void DecalManager::Update()
 {
 	if (m_decalVec.empty()) return;
 
-	const float dt = Application::Instance().GetDeltaTime() * 60;
+	const float dt = Application::Instance().GetDeltaFrame();
 
 	for (auto& decal : m_decalVec)
 	{

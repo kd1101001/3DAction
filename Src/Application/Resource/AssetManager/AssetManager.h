@@ -1,4 +1,6 @@
-﻿class C_AssetManager
+﻿#pragma once
+
+class C_AssetManager
 {
 public:
 

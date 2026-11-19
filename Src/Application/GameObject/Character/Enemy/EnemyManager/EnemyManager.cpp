@@ -12,8 +12,6 @@
 
 #include "../../../Weapon/Sword/Sword.h"
 
-#include "AssetManager.h"
-
 #include "../../../../Editor/MapEditor/MapEditor.h"
 
 #include "../../../../GameSystem/FrustumCuller/FrustumCuller.h"
@@ -22,13 +20,41 @@
 
 namespace
 {
+	// 敵の刀の大きさ(雑魚 / ボス)
+	constexpr float kSwordScale = 1.5f;
+	constexpr float kBossSwordScale = 2.0f;
+	// 刀を手に持たせるときの回転(度)とずらし
+	constexpr float kSwordRotX = 270.0f;
+	constexpr float kSwordRotY = 270.0f;
+	const Math::Vector3 kSwordOffset = Math::Vector3(-0.05f, 0.05f, -0.05f);
+	// ボスの刀の先端(攻撃の軌跡用)
+	const Math::Vector3 kBossSwordTipPos = Math::Vector3(0.0f, 0.0f, 0.7f);
+	// 刀を持たせる手の骨と、刀のモデル
+	constexpr const char* kSwordAssetName = "Wakizashi";
+	constexpr const char* kSwordBoneName = "ik_hand_gun";
+
+	// リムライト(縁の光)。色は 雑魚=赤 ボス=黒
+	const Math::Vector3 kEnemyRimColor = Math::Vector3(1.0f, 0.0f, 0.0f);
+	const Math::Vector3 kBossRimColor = Math::Vector3(0.0f, 0.0f, 0.0f);
+	constexpr float kRimPower = 2.0f;
+	constexpr float kRimIntensity = 0.4f;
+
+	// デバッグ用: 押している間、全員にダメージを与える
+	constexpr int kDebugDamageKey = 'Y';
+	constexpr int kDebugDamage = 20;
+
+	// カメラとプレイヤーの間の敵を透けさせる計算で、体の中心として見る高さ
+	constexpr float kFadeTargetHeight = 1.0f;
+	// これより短いカメラ→プレイヤーの距離は、計算しない
+	constexpr float kMinFadeLength = 0.001f;
+
 	// 敵(ボス・雑魚共通)の刀のオフセット
-	Math::Matrix CreateEnemySwordOffset(float scale = 1.5f)
+	Math::Matrix CreateEnemySwordOffset(float scale = kSwordScale)
 	{
 		return Math::Matrix::CreateScale(scale) *
-			Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
-			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
-			Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+			Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(kSwordRotX)) *
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(kSwordRotY)) *
+			Math::Matrix::CreateTranslation(kSwordOffset);
 	}
 
 	// 刀を描く敵のメッシュLODの上限（０～２）
@@ -79,7 +105,7 @@ void EnemyManager::Init()
 
 	m_knockOutNum = 0;
 
-	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath("Wakizashi"));
+	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kSwordAssetName));
 
 	m_pAttackerVec.clear();
 	m_pGatekeeperAttackerVec.clear();
@@ -128,10 +154,10 @@ void EnemyManager::PreUpdate()
 		std::erase_if(*pAttackers, [](const EnemyBase* enemy) { return !enemy || !enemy->IsAlive(); });
 	}
 
-	static Math::Vector3 playerPos = Math::Vector3::Zero;
-	if (auto spPlayer = m_wpPlayer.lock())
+	Math::Vector3 _playerPos = Math::Vector3::Zero;
+	if (auto _spPlayer = m_wpPlayer.lock())
 	{
-		playerPos = spPlayer->GetPos();
+		_playerPos = _spPlayer->GetPos();
 
 		// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
 		++m_frameCount;
@@ -139,8 +165,8 @@ void EnemyManager::PreUpdate()
 
 	for (auto& enemy : m_enemyList)
 	{
-		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
-		enemy->UpdateLod(distSq, m_frameCount);
+		const float _distSq = (enemy->GetPos() - _playerPos).LengthSquared();
+		enemy->UpdateLod(_distSq, m_frameCount);
 	}
 
 	if (m_enemyList.empty())
@@ -169,11 +195,11 @@ void EnemyManager::Update()
 		}
 	}
 
-	if (GetAsyncKeyState('Y') & 0x8000)
+	if (GetAsyncKeyState(kDebugDamageKey) & 0x8000)
 	{
 		for (auto& _enemy : m_enemyList)
 		{
-			_enemy->OnHit(Math::Vector3::Zero, false, 0, 20);
+			_enemy->OnHit(Math::Vector3::Zero, false, 0, kDebugDamage);
 		}
 	}
 }
@@ -216,14 +242,12 @@ void EnemyManager::DrawLitInstanced()
 
 		if (_batch.m_models.empty()) continue;
 
-		const Math::Vector3 _rimColor = _batch.m_isBoss
-			? Math::Vector3(0.0f, 0.0f, 0.0f)	// ボス: 黒
-			: Math::Vector3(1.0f, 0.0f, 0.0f);	// 雑魚: 赤
+		const Math::Vector3& _rimColor = _batch.m_isBoss ? kBossRimColor : kEnemyRimColor;
 
 		// リムライトの有効化
 		_shader.SetRimLightEnable(true);
 		// リムライトの設定
-		_shader.SetRimLight(_rimColor, 2.0f, 0.4f);
+		_shader.SetRimLight(_rimColor, kRimPower, kRimIntensity);
 
 		_shader.DrawSkinModelInstanced(
 			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
@@ -454,8 +478,8 @@ void EnemyManager::SpawnShogun(const Math::Vector3& pos, float angY)
 	m_spSword = std::make_shared<Sword>();
 	m_spSword->Init();
 	m_spSword->SetOwner(m_spBoss);
-	m_spSword->SetTipPos(Math::Vector3(0, 0, 0.7f));
-	m_spSword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset(2.0f));
+	m_spSword->SetTipPos(kBossSwordTipPos);
+	m_spSword->SetParam(kSwordAssetName, kSwordBoneName, CreateEnemySwordOffset(kBossSwordScale));
 	SceneManager::Instance().AddObject(m_spSword);
 
 	m_spBoss->SetSword(m_spSword);
@@ -482,9 +506,11 @@ void EnemyManager::BuildInstanceBatches()
 		const bool _isFade = spPlayer && spPlayer->IsEnemyFade();
 		const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
 
-		Math::Vector3 _toPlayer = _playerPos + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+		const Math::Vector3 _targetOffset = Math::Vector3(0.0f, kFadeTargetHeight, 0.0f);
+
+		Math::Vector3 _toPlayer = _playerPos + _targetOffset - _camPos;
 		const float _length = _toPlayer.Length();
-		const bool _isValid = _isFade && _length > 0.001f;
+		const bool _isValid = _isFade && _length > kMinFadeLength;
 		if (_isValid) { _toPlayer /= _length; }
 
 		const float _step = kFadeMax / kFadeTime * Application::Instance().GetDeltaTime();
@@ -495,7 +521,7 @@ void EnemyManager::BuildInstanceBatches()
 
 			if (_isValid)
 			{
-				const Math::Vector3 _v = _enemy->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+				const Math::Vector3 _v = _enemy->GetPos() + _targetOffset - _camPos;
 				const float _along = _v.Dot(_toPlayer);	// カメラからプレイヤー方向への距離
 
 				if (_along > 0.0f && _along < _length - kFadeNearPlayer)
@@ -621,7 +647,7 @@ void EnemyManager::EquipSword(const std::shared_ptr<EnemyBase>& spEnemy)
 	spSword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
 	spSword->Init();
 	spSword->SetOwner(spEnemy);
-	spSword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset());
+	spSword->SetParam(kSwordAssetName, kSwordBoneName, CreateEnemySwordOffset());
 	SceneManager::Instance().AddObject(spSword);
 
 	spEnemy->SetWeapon(spSword);

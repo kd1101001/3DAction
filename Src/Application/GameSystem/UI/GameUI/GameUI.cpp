@@ -6,8 +6,6 @@
 
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
-#include "AssetManager.h"
-
 #include "../../../main.h"
 
 void GameUI::Init()
@@ -78,7 +76,7 @@ void GameUI::PreUpdate()
 
 void GameUI::Update()
 {
-	const float dt = Application::Instance().GetDeltaTime() * 60;
+	const float dt = Application::Instance().GetDeltaFrame();
 
 	for (auto& ui : m_uiList)
 	{

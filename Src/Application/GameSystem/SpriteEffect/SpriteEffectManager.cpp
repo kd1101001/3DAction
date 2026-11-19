@@ -1,7 +1,5 @@
 ﻿#include "SpriteEffectManager.h"
 
-#include "AssetManager.h"
-
 #include "../../main.h"
 
 namespace

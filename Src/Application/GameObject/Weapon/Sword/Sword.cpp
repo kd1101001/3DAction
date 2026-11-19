@@ -1,7 +1,5 @@
 ﻿#include "Sword.h"
 
-#include "AssetManager.h"
-
 #include "../../Character/Player/Player.h"
 #include "../../Character/Enemy/Shogun/Shogun.h"
 

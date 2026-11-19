@@ -157,7 +157,7 @@ void KdAnimator::AdvanceTime(std::vector<KdModelWork::Node>& rNodes, float speed
 {
 	if (!m_spAnimation) { return; }
 
-	float _speed = speed * (Application::Instance().GetDeltaTime() * 60);
+	float _speed = speed * (Application::Instance().GetDeltaFrame());
 
 	// ブレンド開始直後なら、まだ新アニメーションで上書きする前の姿勢(＝旧アニメーションの最終姿勢)を保存しておく
 	if (m_needBlendCapture)

@@ -4,8 +4,6 @@
 
 #include "../../GameObject/Character/Enemy/Formation/FormationGenerator.h"
 
-#include "AssetManager.h"
-
 void FormationEditor::Init()
 {
 	m_upDebugWire = std::make_unique<KdDebugWireFrame>();

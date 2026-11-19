@@ -1,7 +1,5 @@
 ﻿#include "UIButton.h"
 
-#include "AssetManager.h"
-
 #include "../../main.h"
 
 void UIButton::Init(const Math::Vector2& pos, const std::string& buttonName, UINT type)

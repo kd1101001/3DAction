@@ -21,9 +21,11 @@ public:
 	virtual void SetPos(const Math::Vector3& _pos)override { m_pos = _pos; }
 	virtual void Clear() {}
 
+	// 敵のデータ(EnemyData.json)から、LODの間引き周期だけを取り出す(敵ごとにJSONを丸ごとコピーしない)
 	void SetJsonData(const nlohmann::json& enemyJson)
 	{
-		m_json = enemyJson;
+		m_midProcessFrame = enemyJson["ProcessFrame"]["Mid"].get<int>();
+		m_farProcessFrame = enemyJson["ProcessFrame"]["Far"].get<int>();
 	}
 
 	void SetModel(const std::shared_ptr<KdModelWork>& _spModel)
@@ -55,6 +57,10 @@ public:
 
 	void HitBump(KdCollider::CollisionResult& _ret);
 
+	// 押されて動かされたとき(プレイヤーやボスに押されたとき)に使う。
+	// 動かしたあと、壁にめり込んでいたら、その場で全量押し戻す(止まっている敵が壁にめり込まないように)
+	void PushTo(const Math::Vector3& newPos);
+
 	// ボス撃破時など、全ての行動より優先してKnockDownにする
 	void StartForcedKnockDown();
 	bool IsAlive() const { return m_isAlive; }
@@ -83,14 +89,22 @@ public:
 	void SetKnockOutCntFlg(bool isKnockOutCntFlg) { m_isKnockOutCntFlg = isKnockOutCntFlg; }
 	bool IsKnockOutCntFlg() const { return m_isKnockOutCntFlg; }
 
-private:
-
-	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
-	static constexpr float m_KnockBackOverlapThreshold = 0.3f;
-
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
 	void UpdateRotate();
+
+	// 拡縮 → 回転 → 座標 の順で、ワールド行列を作る
+	void UpdateWorldMatrix();
+
+	// プレイヤーへ向かう途中で、真正面に味方がいて塞がれているか
+	// (m_nearByBumpCache は前フレームのPostUpdateで、グリッドから集めた近くのオブジェクト)
+	bool IsBlockedByAlly(const Math::Vector3& toTargetDir, float checkRadius) const;
+
+	// 止まる距離に近づくほど小さくなる速度の倍率(0〜1)。止まる距離と減速を始める距離が同じなら、その内側は0
+	static float CalcApproachScale(float dist, float stopDist, float slowDist);
+
+	// 移動を始めてからの加速(m_moveStartSpeed を 0 → 1 に近づける)
+	void AccelerateMoveStart(float deltaFrame);
 
 	// 更新頻度の間引き段階
 	enum class LodTier { Near, Mid, Far };
@@ -99,12 +113,50 @@ protected:
 	// このフレームで「重い処理」(アニメーション計算)を行うかどうか
 	bool m_isDoFullUpdateThisFrame = true;
 
-	// LOD切り替えのしきい値(距離の2乗、㎡。sqrtを避けるため2乗のまま比較する)
-	static constexpr float m_MidDistSq = 35.0f * 35.0f;	// Mid
-	static constexpr float m_FarDistSq = 50.0f * 50.0f;	// Far、それ以遠も同じFar扱い
+	// ----- アニメーション名 -----
+	static constexpr const char* kAnimIdle = "Idle";
+	static constexpr const char* kAnimRun = "Run";
+	static constexpr const char* kAnimAttack = "Attack";
+	static constexpr const char* kAnimHitSmall = "HitSmall";
+	static constexpr const char* kAnimHitBig = "HitBig";
+	static constexpr const char* kAnimStandUp = "StandUp";
+	static constexpr const char* kAnimKnockDown = "KnockDown";
+
+	// ----- アニメーションのブレンドフレーム(60FPS換算) -----
+	static constexpr float kIdleBlend = 5.0f;
+	static constexpr float kRunBlend = 3.0f;
+
+	// アニメーション速度の標準値
+	static constexpr float kDefaultAnimSpeed = 1.0f;
+
+	// 攻撃のコンボ数を使わない敵(コンボ数・最大数に渡す値)
+	static constexpr int kNoCombo = 0;
 
 	// 敵の当たり判定用の半径
-	static constexpr float m_BumpRadius = 0.7f;
+	static constexpr float kBumpRadius = 0.7f;
+
+	// これより小さいめり込みは、押し返さない
+	static constexpr float kMinOverlap = 0.01f;
+
+	// 1フレームあたりの移動速度
+	static constexpr float kMoveSpeed = 0.15f;
+
+	// 「前方に味方がいて塞がれている」と判定する距離
+	static constexpr float kBlockCheckRadius = 1.2f;
+
+	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
+	static constexpr float kForwardThreshold = 0.8f;
+
+	// 移動開始時の加速(1フレームあたり。足す量と掛ける倍率、上限)
+	static constexpr float kMoveStartAccelAdd = 0.01f;
+	static constexpr float kMoveStartAccelMul = 1.05f;
+	static constexpr float kMoveStartSpeedMax = 1.0f;
+
+	// 壁へのめり込みを、1フレームで押し返す割合(通常 / 体の大きい敵)
+	static constexpr float kWallResolveRatio = 0.5f;
+	static constexpr float kLargeWallResolveRatio = 1.0f;
+	// 押されて動かされた直後の、壁への押し戻しの割合(めり込ませないので、全量)
+	static constexpr float kPushWallResolveRatio = 1.0f;
 
 	// ノックバック
 	std::shared_ptr<KnockBackBase> m_spKnockBack = nullptr;
@@ -119,9 +171,6 @@ protected:
 
 	// Y軸回転行列
 	Math::Matrix m_rotYMat = Math::Matrix::Identity;
-
-	// 敵の情報
-	nlohmann::json m_json = {};
 
 	// 座標
 	Math::Vector3 m_pos = {};
@@ -156,7 +205,6 @@ protected:
 	// ノックダウンカウントをカウントするか？
 	bool m_isKnockOutCntFlg = false;
 
-	static constexpr float kMaxDeadFrame = 150.0f;
 	float m_deadFrame = 0.0f;
 
 	// ヒットカウント
@@ -166,28 +214,47 @@ protected:
 	// 生存フラグ
 	bool m_isAlive = false;
 
+	// 移動開始時の速度
+	float m_moveStartSpeed = 0.0f;
+
+	// 敵管理のポインタ変数
+	EnemyManager* m_pEnemyManager = nullptr;
+
+	// ※ ここから下も、派生クラス(Shogun / Ashigaru)が状態の旗を使うので protected のまま
+
+	static constexpr float kMaxDeadFrame = 150.0f;
+
+	// 生成時の高さ(SetPosで上書きされるまでの仮の値)
+	static constexpr float kInitHeight = 1.0f;
+
+	// 重力の加速(1フレームあたり)
+	static constexpr float kGravityAccel = 0.02f;
+
+	// ノックバック中に「これ以上埋まったら押し返す」しきい値(通常時より緩くする)
+	static constexpr float kKnockBackOverlapThreshold = 0.3f;
+
+	// 敵どうしの押し返しを、1フレームで解決する割合
+	static constexpr float kBumpResolveRatio = 0.2f;
+
+	// 体がこれより大きい敵は、壁へのめり込みが目立つので、毎フレーム・全量で押し返す
+	static constexpr float kLargeBodyScale = 1.0f;
+
+	// LOD切り替えのしきい値(距離の2乗、㎡。sqrtを避けるため2乗のまま比較する)
+	static constexpr float kMidDistSq = 35.0f * 35.0f;	// Mid
+	static constexpr float kFarDistSq = 50.0f * 50.0f;	// Far、それ以遠も同じFar扱い
+
+	// Mid / Far のとき、何フレームに1回、重い処理を行うか(EnemyData.json)
+	int m_midProcessFrame = 1;
+	int m_farProcessFrame = 1;
+
 	// 背骨の名前
 	// エフェクトの生成位置を決めるために使用する
 	static inline const std::string kSpineName = "spine_05";
-
-	// 「前方に味方がいて塞がれている」と判定する距離
-	static constexpr float m_BlockCheckRadius = 1.2f;
-	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
-	static constexpr float m_ForwardThreshold = 0.8f;
-
-	// 探索範囲カウント
-	int m_searchRangeCnt = 0;
-
-	const float m_MoveSpeed = 0.15f;
-
-	// 移動開始時の速度
-	float m_moveStartSpeed = 0.0f;
 
 	// 浮遊(空中コンボ)
 	bool  m_isFloating = false;
 	float m_floatTimer = 0.0f;       // 残り浮遊フレーム(乱撃を受けるたびに延長される)
 	float m_floatBaseY = 0.0f;       // 浮かされた時点の高さ
-	static constexpr float kFloatRiseSpeed = 0.35f;   // 上昇速度(1フレームあたり)
 	static constexpr float kFloatHoldFrame = 40.0f;   // 最後のヒットから浮遊を保つフレーム数
 	static constexpr float kFloatRiseFrame = 8.0f;   // 目標の高さに着くまでのフレーム数
 	static constexpr float kFloatHeightMin = 1.2f;   // 浮かせる高さの下限
@@ -205,6 +272,39 @@ protected:
 
 	void Die();   // 死亡を確定する
 	void FlurryHitPos();	// 乱撃のヒット位置を決定する
+
+	// 乱撃を受けたときのアニメーション
+	static constexpr float kFlurryAnimSpeedMin = 4.0f;
+	static constexpr float kFlurryAnimSpeedMax = 6.0f;
+	static constexpr float kFlurryBlend = 1.0f;
+	// 乱撃を受けたとき、位置をずらす最大の幅
+	static constexpr float kFlurryShake = 0.1f;
+
+	// 被弾・ノックダウンのアニメーション
+	static constexpr float kHitSmallBlend = 0.5f;
+	static constexpr float kHitBigBlend = 3.0f;
+	static constexpr float kEndFloatStartTime = 4.0f;	// 浮遊が終わるとき、HitBigをこの時間から再生する
+	static constexpr float kStandUpBlend = 3.0f;
+	static constexpr float kKnockDownBlend = 20.0f;
+
+	// 吹き飛びの初速(上向きなので、重力にマイナスで足す)
+	static constexpr float kHeavyLaunchSpeed = 0.3f;	// 重い攻撃(heavy・finish)
+	static constexpr float kNormalLaunchSpeed = 0.15f;	// それ以外
+
+	// 倒れたときの砂煙(胸の高さより少し上へ、少し上向きに出す)
+	static constexpr const char* kDustEffectName = "DustPuff";
+	static constexpr float kDustOffsetY = 0.1f;
+	static constexpr float kDustDirY = 0.1f;
+
+	// 死亡時の爆散
+	static constexpr const char* kDeathEffectName = "DeathBurst";
+	static constexpr float kDeathEffectOffsetY = 0.1f;
+	static constexpr float kDeathEffectDirY = 0.2f;
+
+	// 向きを変える速さ
+	static constexpr float kTurnMinAngle = 0.1f;	// これ未満の差は回さない(度)
+	static constexpr float kTurnMaxAngle = 8.0f;	// 1フレームに回す上限(度)
+	static constexpr float kFullCircle = 360.0f;
 
 	bool m_isDustEffect = false;	// ダストエフェクトを出すかどうか
 
@@ -241,7 +341,4 @@ protected:
 	float m_cameraFadeRate = 0.0f;
 	// 倒れてから、消え始めるフレーム
 	static constexpr float kDitherStartFrame = 90.0f;
-
-	// 敵管理のポインタ変数
-	EnemyManager* m_pEnemyManager = nullptr;
 };
