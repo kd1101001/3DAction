@@ -388,6 +388,35 @@ bool EnemyManager::TryAcquireAttackToken(EnemyBase* enemy)
 	}
 }
 
+void EnemyManager::SetEventHold(bool isHold)
+{
+	m_isEventHold = isHold;
+
+	for (auto& spEnemy : m_enemyList)
+	{
+		spEnemy->SetEventHold(isHold);
+	}
+}
+
+void EnemyManager::RemoveEnemiesOutside(const Math::Vector3& center, const Math::Vector3& extents)
+{
+	for (auto& spEnemy : m_enemyList)
+	{
+		if (spEnemy == m_spBoss) continue;
+
+		const Math::Vector3 _pos = spEnemy->GetPos();
+		const bool _isInside =
+			std::abs(_pos.x - center.x) <= extents.x &&
+			std::abs(_pos.z - center.z) <= extents.z;
+		if (_isInside) continue;
+
+		// 攻撃権を返し、倒した数に数えないようにしてから消す
+		AttackTokenRelease(spEnemy.get());
+		spEnemy->SetKnockOutCntFlg(false);
+		spEnemy->SetExpired(true);
+	}
+}
+
 void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 {
 	if (!enemy) return;
@@ -445,6 +474,7 @@ void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, cons
 
 	// this(EnemyManager)ポインタを渡す
 	spEnemy->SetEnemyManager(this);
+	spEnemy->SetEventHold(m_isEventHold);
 
 	m_enemyList.push_back(spEnemy);
 	SceneManager::Instance().AddObject(spEnemy);

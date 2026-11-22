@@ -93,6 +93,11 @@ void Player::Init()
 // ===========================================================================
 void Player::Update()
 {
+	if (GetAsyncKeyState('J') & 0x8000)
+	{
+		m_pos = { 13,0,0 };
+	}
+
 	m_playerInput.Update();
 
 	// マップエディターを開いている間は動かさない
@@ -102,7 +107,14 @@ void Player::Update()
 
 	if (m_isTitle)
 	{
-		UpdateTitle();
+		if (m_isScriptedWalk)
+		{
+			UpdateScriptedWalk(Application::Instance().GetDeltaFrame());
+		}
+		else
+		{
+			UpdateTitle();
+		}
 		return;
 	}
 
@@ -156,6 +168,41 @@ void Player::UpdateTitle()
 	m_spModel->CalcNodeMatrices();
 
 	// ゲーム中と同じ向きになるよう、同じ式でワールド行列を作る
+	m_mWorld = CalcWorldMatrix();
+}
+
+void Player::UpdateScriptedWalk(float deltaFrame)
+{
+	Math::Vector3 _toGoal = m_scriptedWalkGoal - m_pos;
+	_toGoal.y = 0.0f;
+	const float _dist = _toGoal.Length();
+
+	// 着いたら、待機に戻す
+	if (_dist <= kScriptedWalkArriveDist)
+	{
+		m_isScriptedWalk = false;
+		m_moveStartSpeed = 0.0f;
+		UpdateTitle();
+		return;
+	}
+
+	// 目的地のほうを向いて、1フレームぶん進む(行き過ぎない)
+	_toGoal /= _dist;
+	m_angle = DirectX::XMConvertToDegrees(atan2f(_toGoal.x, _toGoal.z));
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+
+	m_pos += _toGoal * std::min(kScriptedWalkSpeed * deltaFrame, _dist);
+
+	PlayAnimation("Run", true, kRunBlendTime);
+	m_animSpeed = kScriptedWalkAnimSpeed;
+	if (!m_isRunSE)
+	{
+		StartRunSE();
+	}
+
+	m_upAnimator->AdvanceTime(m_spModel->WorkNodes(), m_animSpeed);
+	m_spModel->CalcNodeMatrices();
+
 	m_mWorld = CalcWorldMatrix();
 }
 
@@ -558,9 +605,33 @@ void Player::SetParam(const Math::Vector3& pos, float angle, bool isTitle)
 	m_isTitle = isTitle;
 }
 
+void Player::WarpTo(const Math::Vector3& pos, const Math::Vector3& lookPos)
+{
+	m_pos.x = pos.x;
+	m_pos.z = pos.z;
+	m_gravity = 0.0f;
+
+	Math::Vector3 _toLook = lookPos - m_pos;
+	_toLook.y = 0.0f;
+	if (_toLook.LengthSquared() > 0.0f)
+	{
+		m_angle = DirectX::XMConvertToDegrees(atan2f(_toLook.x, _toLook.z));
+	}
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
+	m_mWorld = CalcWorldMatrix();
+}
+
+void Player::StartScriptedWalk(const Math::Vector3& goal)
+{
+	m_isScriptedWalk = true;
+	m_scriptedWalkGoal = goal;
+}
+
 void Player::StopForEvent()
 {
 	if (m_isDefeated) return;
+
+	m_isScriptedWalk = false;
 
 	// コンボ・攻撃判定・攻撃移動を打ち切る
 	m_combo.Reset();

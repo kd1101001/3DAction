@@ -51,6 +51,13 @@ public:
 
 	// ムービーなどで、攻撃・走りを完全に止めて待機に戻す
 	void StopForEvent();
+
+	// ムービー用: 指定の位置へ移し、lookPos のほうを向かせる(高さは変えない)
+	void WarpTo(const Math::Vector3& pos, const Math::Vector3& lookPos);
+	// ムービー用: 操作なしで goal まで走らせる(SetIsTitle(true) の間も動く)
+	void StartScriptedWalk(const Math::Vector3& goal);
+	// 走らせている最中か(着いたら false)
+	bool IsScriptedWalking() const { return m_isScriptedWalk; }
 	// 攻撃の入力だけを止める(走りなどの移動はできる)。出ている技は最後まで出る
 	void SetAttackLock(bool isLock) { m_isAttackLock = isLock; }
 
@@ -151,6 +158,9 @@ private:
 	static constexpr float kRunSEVolume = 0.08f;
 	static constexpr float kRunSEStartSpeed = 0.3f;			// 走り始めの速度がこれを超えたらSEを鳴らす
 	static constexpr float kDustInterval = 10.0f;			// 土埃を出す間隔(フレーム)
+	static constexpr float kScriptedWalkArriveDist = 0.1f;	// ムービーの走りで、着いたとみなす距離
+	static constexpr float kScriptedWalkSpeed = 0.1f;		// ムービーの走りの移動速度(通常は kMoveSpeed)
+	static constexpr float kScriptedWalkAnimSpeed = 0.8f;	// ムービーの走りのアニメーション速度(通常は kRunAnimSpeed)
 
 	// --- 攻撃・ダメージ ---
 	static constexpr int   kAttackCoolTimeMax = 40;			// クールタイム最大値
@@ -166,6 +176,7 @@ private:
 	// 更新(Updateの各段階)
 	// ===========================================================================
 	void UpdateTitle();						// タイトル画面での更新
+	void UpdateScriptedWalk(float deltaFrame);	// ムービー用の走りの更新
 	void UpdateHitEffectAlpha(float dt);	// 被ダメージ画像を薄くする
 	void UpdateAttack(float dt);
 	void UpdateHitCount(float dt);			// 連続ヒット数の時間切れ
@@ -275,6 +286,8 @@ private:
 	// --- 状態 ---
 	nlohmann::json m_json = {};
 	bool m_isTitle = false;
+	bool m_isScriptedWalk = false;			// ムービーで、目的地へ走っている最中か
+	Math::Vector3 m_scriptedWalkGoal = {};	// その目的地
 	int  m_hp = 0;
 	bool m_isHitSmall = false;
 	bool  m_isDefeated = false;				// HPが0になり、敗北の演出中

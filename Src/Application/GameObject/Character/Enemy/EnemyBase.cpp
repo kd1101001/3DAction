@@ -535,6 +535,33 @@ void EnemyBase::StartForcedKnockDown()
 	PlayAnimation(kAnimKnockDown, true, kKnockDownBlend);
 }
 
+void EnemyBase::SetEventHold(bool isHold)
+{
+	if (m_isEventHold == isHold) return;
+
+	m_isEventHold = isHold;
+	if (!isHold) return;
+
+	// 出ている攻撃を取り消し、攻撃権を返す
+	CancelAttack();
+	m_isAttack = false;
+	m_isMove = false;
+	m_moveStartSpeed = 0.0f;
+
+	if (m_pEnemyManager)
+	{
+		m_pEnemyManager->AttackTokenRelease(this);
+	}
+}
+
+void EnemyBase::HoldForEvent()
+{
+	m_isMove = false;
+	m_moveStartSpeed = 0.0f;
+
+	PlayAnimation(kAnimIdle, true, kIdleBlend);
+}
+
 void EnemyBase::SetEnemyManager(EnemyManager* pEnemyManager)
 {
 	if (!pEnemyManager) return;

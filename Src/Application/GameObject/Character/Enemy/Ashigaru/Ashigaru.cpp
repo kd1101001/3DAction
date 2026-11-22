@@ -45,6 +45,15 @@ void Ashigaru::Update()
 		return;
 	}
 
+	// ムービー中は、攻撃も移動もしない
+	if (m_isEventHold)
+	{
+		HoldForEvent();
+		EnemyBase::Update();
+		UpdateWorldMatrix();
+		return;
+	}
+
 	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		// Near(近距離)の敵、または攻撃中の敵は、通常通り個別にAI・索敵を行う。

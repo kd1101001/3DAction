@@ -53,6 +53,15 @@ void Shogun::Update()
 		return;
 	}
 
+	// ムービー中は、攻撃も移動もしない
+	if (m_isEventHold)
+	{
+		HoldForEvent();
+		EnemyBase::Update();
+		UpdateWorldMatrix();
+		return;
+	}
+
 	if (!m_spKnockBack && !m_isKnockDown)
 	{
 		ChaseTarget();

@@ -88,6 +88,13 @@ public:
 	// 門番が全員、完全に消えたか(死亡演出が終わるまでは false。まだ1体も出ていない間も false)
 	bool IsGatekeeperDefeated() const;
 
+	// ムービー中は true にして、全ての敵に攻撃・移動をさせない(あとから出る敵にも反映する)
+	void SetEventHold(bool isHold);
+
+	// 指定した範囲(XZ平面の箱)の外にいる敵を、K.O.に数えずに消す(ボスは消さない)
+	//   center, extents … 範囲の中心と、各軸の「半分」の大きさ(TriggerBoxと同じ)
+	void RemoveEnemiesOutside(const Math::Vector3& center, const Math::Vector3& extents);
+
 	// ---------------------------------
 	// 
 	// 攻撃権の管理
@@ -162,6 +169,7 @@ private:
 	std::vector<std::shared_ptr<KdModelData>> m_lodModelDatas;
 
 	bool m_isBossSpawn = false;
+	bool m_isEventHold = false;	// ムービー中の待機中か
 
 	std::shared_ptr<KdModelData> m_spEnemySwordData = nullptr;	// 雑魚の刀のモデル(全員共通)
 	std::vector<float> m_swordDitherRates;	// 刀ごとのアルファディザ割合(m_swordWorldsと同じ並び)

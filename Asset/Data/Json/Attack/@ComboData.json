@@ -1079,7 +1079,7 @@
 			"StartFrame": 0,
 			"BlendTime": 3,
 			"AnimSpeed": 1,
-			"EnableCnt": 45,
+			"EnableCnt": 50,
 			"InputStart": 12,
 			"CancelableFrame": 20,
 			"WaitHitEnd": true,
@@ -1593,8 +1593,8 @@
 				"Num": 5
 			},
 			"Trail": {
-				"Tip": [ 1, 0.95, 0.6, 1 ],
-				"Base": [ 1.0, 0.3, 0.05, 0.7 ]
+				"Tip": [ 1, 1, 1, 1 ],
+				"Base": [ 0.25, 0.6, 1.0, 0.45 ]
 			},
 			"Fx": [
 				{

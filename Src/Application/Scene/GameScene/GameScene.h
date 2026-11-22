@@ -13,12 +13,13 @@ class UIButtonManager;
 class Sword;
 class TriggerBox;
 class MapObject;
+class Transition;
 
 class GameScene : public BaseScene
 {
-public :
+public:
 
-	GameScene()  { Init(); }
+	GameScene() { Init(); }
 	~GameScene() {}
 
 	void Enter() override;
@@ -39,6 +40,11 @@ private:
 	void UpdateMovie();
 	void PlayGameBGM();
 
+	// ボス登場: 暗転 → ボスマップへ移動 → 歩き → 顔アップ
+	void StartBossIntro();
+	void UpdateBossIntro();
+	void SetBossWalkCamera();
+
 	void StartBossMovie();
 	void UpdateBossMovie();
 
@@ -58,6 +64,7 @@ private:
 	std::shared_ptr<UIButtonManager>m_spButtonManager = nullptr;
 	std::shared_ptr<Sword>			m_spSword = nullptr;
 	std::shared_ptr<TriggerBox>		m_spBossTrigger = nullptr;
+	std::shared_ptr<Transition>		m_spBossTransition = nullptr;
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};
@@ -69,6 +76,17 @@ private:
 
 	bool m_isMovie = false;		// カメラ演出中か
 	bool m_isBossMovie = false;
+
+	// ボス登場の前半(暗転と歩き)
+	enum class BossIntroPhase
+	{
+		None,
+		FadeOut,	// 暗転して、真っ暗になるのを待つ
+		Walk,		// ボスマップの入口からプレイヤーが歩く
+		Hold,		// プレイヤーの後ろへ切り替えたカメラを、少し止める
+	};
+	BossIntroPhase m_bossIntroPhase = BossIntroPhase::None;
+	float m_bossIntroTimer = 0.0f;	// Holdの経過時間(秒)
 
 	// ボスがプレイヤーを見つけたかどうかのフラグ
 	bool m_isFindBoss = false;

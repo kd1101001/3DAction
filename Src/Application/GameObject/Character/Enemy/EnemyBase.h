@@ -86,6 +86,10 @@ public:
 
 	void SetEnemyManager(EnemyManager* pEnemyManager);
 
+	// ムービー中など、敵に攻撃・移動をさせない間 true にする
+	// (true にした瞬間に、出ている攻撃は取り消され、待機に戻る)
+	void SetEventHold(bool isHold);
+
 	void SetKnockOutCntFlg(bool isKnockOutCntFlg) { m_isKnockOutCntFlg = isKnockOutCntFlg; }
 	bool IsKnockOutCntFlg() const { return m_isKnockOutCntFlg; }
 
@@ -333,6 +337,12 @@ protected:
 
 	// trueの間は、追跡・攻撃・被弾をすべて行わない
 	bool m_isForcedKnockDown = false;
+
+	// ムービー中の待機中か(攻撃・移動をしない)
+	bool m_isEventHold = false;
+
+	// 待機のまま、アニメーションと落下だけ進める
+	void HoldForEvent();
 
 	// 死亡演出が終わったら、リストから消すか(消したくない敵はfalseを返す)
 	virtual bool IsRemoveOnDead() const { return true; }
