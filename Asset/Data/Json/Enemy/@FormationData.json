@@ -60,17 +60,17 @@
 		{
 			"AngY": 45.0,
 			"Columns": 7,
-			"Count": 50,
+			"Count": 40,
 			"EnemyAngY": 0.0,
 			"EnemyType": "Ashigaru",
 			"FacingMode": "Formation",
 			"Id": 3,
 			"Pos": [
-				-15.56072998046875,
+				-14.8345308303833,
 				0.0,
-				55.49811553955078
+				55.91426467895508
 			],
-			"Radius": 2.0,
+			"Radius": 1.0,
 			"Seed": 0,
 			"Spacing": 1.7999999523162842,
 			"Type": "Sparse",
@@ -229,25 +229,6 @@
 			"Wave": 1
 		},
 		{
-			"AngY": 180.0,
-			"Columns": 8,
-			"Count": 70,
-			"EnemyAngY": 0.0,
-			"EnemyType": "Ashigaru",
-			"FacingMode": "Formation",
-			"Id": 12,
-			"Pos": [
-				0.0,
-				0.0,
-				23.813013076782227
-			],
-			"Radius": 10.0,
-			"Seed": 0,
-			"Spacing": 2.0,
-			"Type": "Rect",
-			"Wave": 1
-		},
-		{
 			"AngY": 270.0,
 			"Columns": 5,
 			"Count": 14,
@@ -379,6 +360,44 @@
 			"Spacing": 2.0,
 			"Type": "Line",
 			"Wave": 2
+		},
+		{
+			"AngY": 180.0,
+			"Columns": 5,
+			"Count": 40,
+			"EnemyAngY": 0.0,
+			"EnemyType": "Ashigaru",
+			"FacingMode": "Formation",
+			"Id": 21,
+			"Pos": [
+				0.0,
+				0.0,
+				17.83038330078125
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Spacing": 1.5,
+			"Type": "Sparse",
+			"Wave": 1
+		},
+		{
+			"AngY": 180.0,
+			"Columns": 5,
+			"Count": 30,
+			"EnemyAngY": 0.0,
+			"EnemyType": "Ashigaru",
+			"FacingMode": "Formation",
+			"Id": 22,
+			"Pos": [
+				0.0,
+				0.0,
+				-8.296347618103027
+			],
+			"Radius": 10.0,
+			"Seed": 0,
+			"Spacing": 2.0,
+			"Type": "Sparse",
+			"Wave": 1
 		}
 	],
 	"Version": 1

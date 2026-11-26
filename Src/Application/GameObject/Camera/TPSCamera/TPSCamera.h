@@ -72,6 +72,8 @@ public:
 	// 通常時のカメラ姿勢(ムービーの終了位置に使う)
 	const Math::Vector3& GetDefaultLocalPos() const { return m_LocalPos; }
 	const Math::Vector3& GetDefaultDegAng()   const { return m_DefaultDegAng; }
+	
+	Math::Vector3 GetForward()const;
 
 private:
 	void ScreenShake();

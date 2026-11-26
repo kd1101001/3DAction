@@ -62,6 +62,11 @@ public:
 	// moveRotY が設定されている(イベントの対象の)マップオブジェクトを集める
 	std::vector<std::weak_ptr<MapObject>> FindEventMapObjects() const;
 
+	// 引数で入力したオブジェクト名のマップオブジェクトを取得する
+	std::vector<std::weak_ptr<MapObject>> FindNameMapObjects(const std::string& objName) const;
+
+	std::weak_ptr<MapObject> FindNameMapObject(const std::string& objName) const;
+
 private:
 
 	//===========================================================

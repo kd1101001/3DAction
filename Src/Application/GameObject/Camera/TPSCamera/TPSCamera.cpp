@@ -129,7 +129,7 @@ void TPSCamera::PostUpdate()
 			_wallRay.m_pos = _origin;
 			_wallRay.m_dir = _toCam;
 			_wallRay.m_range = _camDist + kWallMargin;	// カメラの少し後ろの壁も拾う
-			_wallRay.m_type = KdCollider::TypeBumpObject;
+			_wallRay.m_type = KdCollider::TypeCameraWall;
 
 			// 一番プレイヤーに近い壁を探す
 			float _nearest = FLT_MAX;
@@ -268,6 +268,14 @@ void TPSCamera::GetNormalPose(Math::Vector3& pos, Math::Vector3& lookAt)
 
 	pos = _world.Translation();
 	lookAt = pos + _world.Backward() * 10.0f;
+}
+
+Math::Vector3 TPSCamera::GetForward() const
+{
+	// このカメラは +Z(Backward)の向きを見る
+	Math::Vector3 _dir = m_mWorld.Backward();
+	_dir.Normalize();
+	return _dir;
 }
 
 void TPSCamera::ScreenShake()

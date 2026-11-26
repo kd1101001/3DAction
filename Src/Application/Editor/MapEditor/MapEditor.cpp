@@ -523,6 +523,7 @@ void MapEditor::GuiProcess()
 			bool damageLine = flags & KdCollider::TypeDamageLine;
 			bool sight = flags & KdCollider::TypeSight;
 			bool event = flags & KdCollider::TypeEvent;
+			bool cameraWall = flags & KdCollider::TypeCameraWall;
 
 			bool flagChanged = false;
 
@@ -557,6 +558,10 @@ void MapEditor::GuiProcess()
 			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
+			flagChanged |= ImGui::Checkbox(U8("カメラ衝突"), &cameraWall);
+			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
 			if (flagChanged)
 			{
 				UINT newFlags = KdCollider::TypeEditorPick;
@@ -567,6 +572,7 @@ void MapEditor::GuiProcess()
 				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
 				if (sight)      newFlags |= KdCollider::TypeSight;
 				if (event)      newFlags |= KdCollider::TypeEvent;
+				if (cameraWall) newFlags |= KdCollider::TypeCameraWall;
 				spObj->SetHitType(newFlags);
 			}
 
@@ -1754,6 +1760,34 @@ std::vector<std::weak_ptr<MapObject>> MapEditor::FindEventMapObjects() const
 	}
 
 	return _mapObjects;
+}
+
+std::vector<std::weak_ptr<MapObject>> MapEditor::FindNameMapObjects(const std::string& objName) const
+{
+	std::vector<std::weak_ptr<MapObject>> _mapObjects;
+
+	for (const auto& _spObj : m_mapObjects)
+	{
+		std::string pureBase = _spObj->GetObjectName();
+		size_t copyPos = pureBase.find(U8("_copy("));
+		if (copyPos != std::string::npos)
+		{
+			pureBase = pureBase.substr(0, copyPos);
+		}
+
+		if (pureBase == objName)
+		{
+			_mapObjects.push_back(_spObj);
+		}
+	}
+
+	return _mapObjects;
+}
+
+std::weak_ptr<MapObject> MapEditor::FindNameMapObject(const std::string& objName) const
+{
+	const auto _found = FindNameMapObjects(objName);
+	return _found.empty() ? std::weak_ptr<MapObject>() : _found.front();
 }
 
 void MapEditor::DrawCollisionWire()

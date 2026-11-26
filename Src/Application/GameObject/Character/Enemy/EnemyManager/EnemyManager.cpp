@@ -82,6 +82,8 @@ void EnemyManager::Init()
 	m_batches.clear();
 	m_placements.clear();
 	m_wpGatekeepers.clear();
+	m_isFinalWaveDormant = false;
+	m_dormantEnemies.clear();
 	if (_formationDataJson.contains("Placements"))
 	{
 		m_placements = _formationDataJson["Placements"].get<std::vector<FormationPlacement>>();
@@ -95,6 +97,8 @@ void EnemyManager::Init()
 	}
 
 	m_waveCnt = wave1;
+
+	m_groupId = 0;
 
 	if (m_placements.empty())
 	{
@@ -178,9 +182,19 @@ void EnemyManager::PreUpdate()
 		}
 		else if (m_waveCnt == wave2)
 		{
-			m_waveCnt = wave3;
-			SpawnWave(m_waveCnt);
+			SpawnFinalWave();
 		}
+	}
+
+	std::unordered_set<int> _alertGroups;
+	for (auto& _e : m_enemyList)
+	{
+		if (_e->IsAlive() && _e->IsEngaged() && _e->GetGroupId() >= 0)
+			_alertGroups.insert(_e->GetGroupId());
+	}
+	for (auto& _e : m_enemyList)
+	{
+		_e->SetGroupAlert(_alertGroups.contains(_e->GetGroupId()));
 	}
 }
 
@@ -281,7 +295,7 @@ void EnemyManager::DrawLitMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordDrawMax);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordDrawMax);
 }
 
 void EnemyManager::GenerateDepthMapFromLightMDInstanced()
@@ -293,7 +307,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordShadowMax);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordShadowMax);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -394,8 +408,36 @@ void EnemyManager::SetEventHold(bool isHold)
 
 	for (auto& spEnemy : m_enemyList)
 	{
-		spEnemy->SetEventHold(isHold);
+		// 最後のエリアの敵は、登場演出が始まるまで、ムービー中でなくても動かさない
+		const bool _isDormant = m_isFinalWaveDormant && m_dormantEnemies.contains(spEnemy.get());
+		spEnemy->SetEventHold(isHold || _isDormant);
 	}
+}
+
+void EnemyManager::SpawnFinalWave()
+{
+	// すでに出している(または、クリア後)なら何もしない
+	if (m_waveCnt >= wave3) return;
+
+	m_waveCnt = wave3;
+
+	const size_t _firstIndex = m_enemyList.size();
+	SpawnWave(m_waveCnt);
+
+	// 出した敵とボスを、登場演出が始まるまで動かさない
+	m_isFinalWaveDormant = true;
+	for (size_t n = _firstIndex; n < m_enemyList.size(); ++n)
+	{
+		m_enemyList[n]->SetEventHold(true);
+		m_dormantEnemies.insert(m_enemyList[n].get());
+	}
+}
+
+void EnemyManager::WakeFinalWave()
+{
+	// 実際に動くのは、次の SetEventHold() から(演出中は、ムービーの待機が続く)
+	m_isFinalWaveDormant = false;
+	m_dormantEnemies.clear();
 }
 
 void EnemyManager::RemoveEnemiesOutside(const Math::Vector3& center, const Math::Vector3& extents)
@@ -443,6 +485,9 @@ void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 		case EnemyType::Shogun:		SpawnShogun(offset, _angY);		break;
 		}
 	}
+
+	// グループIDをカウントアップする
+	++m_groupId;
 }
 
 void EnemyManager::SpawnWave(int wave)
@@ -466,6 +511,7 @@ void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, cons
 	spEnemy->SetPos(pos);
 	spEnemy->SetRotY(angY);
 	spEnemy->SetHitPoint(hp);
+	spEnemy->SetGroupId(m_groupId);
 
 	if (auto spPlayer = m_wpPlayer.lock())
 	{
@@ -646,7 +692,7 @@ void EnemyManager::BuildSwordWorlds()
 
 	for (const auto& candidate : m_candidates)
 	{
-		if ((int)m_swordWorlds.size() >= kSwordDrawMax) break;
+		if (static_cast<int>(m_swordWorlds.size()) >= kSwordDrawMax) break;
 
 		const auto& _enemy = candidate.m_spEnemy;
 
@@ -674,7 +720,7 @@ void EnemyManager::EquipSword(const std::shared_ptr<EnemyBase>& spEnemy)
 {
 	auto spSword = std::make_shared<Sword>();
 	spSword->SetTrailEnable(false);
-	spSword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
+	spSword->SetInstancedDraw(true);	// 通常は、描画はEnemyManagerがまとめて行う
 	spSword->Init();
 	spSword->SetOwner(spEnemy);
 	spSword->SetParam(kSwordAssetName, kSwordBoneName, CreateEnemySwordOffset());

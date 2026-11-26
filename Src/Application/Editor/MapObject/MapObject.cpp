@@ -43,10 +43,9 @@ void MapObject::SetAsset(const std::string& fileName)
 	m_spModel->Load(fileName);
 
 	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
-
-	// クリック選択用の当たり判定登録(モデル形状そのまま使用)
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType);
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
+	SetHitType(m_hitType);
 
 	LoadLodModels();
 }
@@ -58,9 +57,9 @@ void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const st
 	m_spModel = modelData;
 
 	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
-
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", modelData, m_hitType);
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
+	SetHitType(m_hitType);
 
 	LoadLodModels();
 }
@@ -103,7 +102,7 @@ std::shared_ptr<KdModelData> MapObject::GetDrawModel(const Math::Vector3& camPos
 	m_lodLevel = _level;
 
 	// 選んだLODのモデルが無ければ、近いほうの用意されているモデルを使う
-	for (int n = m_lodLevel; n > 0; --n)
+	for (int n = std::min(m_lodLevel, kLodNum); n > 0; --n)
 	{
 		if (m_spLodModels[n - 1]) return m_spLodModels[n - 1];
 	}
@@ -127,4 +126,10 @@ void MapObject::ResetEvent()
 	m_isRotating = false;
 	m_RotFrame = 0.0f;
 	m_progress = 0.0f;
+}
+
+void MapObject::SetHit(bool isHit)
+{
+	m_isHit = isHit;
+	if (m_pCollider) { m_pCollider->SetEnable(static_cast<int>(KdCollider::TypeBumpObject), isHit); }
 }

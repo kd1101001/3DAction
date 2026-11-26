@@ -309,6 +309,9 @@ void Shogun::ChaseTarget()
 	{
 		m_animSpeed = kDefaultAnimSpeed;
 		m_moveStartSpeed = 0.0f;
+
+		// 止まったら待機に戻す(見失った・止まる距離に着いた・味方に塞がれた、のどれでも)
+		PlayAnimation(kAnimIdle, true, kIdleBlend);
 	}
 
 	// 止まる距離に近づくほど、moveStartSpeedとは別に速度を落とす
@@ -488,7 +491,7 @@ void Shogun::ForwardAttack()
 		m_isAttackHitCreated = false;
 		m_isDashDone = false;
 		m_dashDistance = std::clamp(m_targetDistance, kDashMinDistance, kDashMaxDistance);
-
+		m_dashDistance = LimitDashDistance(m_dashDistance);
 		m_baseDepth = m_dashDistance + kDashLaneMargin;
 		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, kWarnBoxWidth, m_baseDepth, m_rotYMat);
 
@@ -773,6 +776,34 @@ void Shogun::BeginAttack(AttackKind attackKind)
 
 	m_isAttack = true;
 	m_attackKind = attackKind;
+}
+
+float Shogun::LimitDashDistance(float distance) const
+{
+	Math::Vector3 _forward = m_mWorld.Forward();
+	_forward.y = 0.0f;
+	_forward.Normalize();
+
+	const Math::Vector3 _rayStart = m_pos + Math::Vector3(0.0f, kBumpRadius, 0.0f);
+	const float _range = distance + kBumpRadius;
+
+	KdCollider::RayInfo _ray(KdCollider::TypeBumpObject, _rayStart, _forward, _range);
+
+	std::list<KdCollider::CollisionResult> _retList;
+	for (auto& _mapObj : MapEditor::Instance().GetMapObject())
+	{
+		if (!_mapObj) continue;
+		_mapObj->Intersects(_ray, &_retList);
+	}
+
+	float _nearest = _range;
+	for (auto& _ret : _retList)
+	{
+		_nearest = std::min(_nearest, _range - _ret.m_overlapDistance);
+	}
+
+	// 壁の手前(半径ぶん手前)まで
+	return std::min(distance, std::max(0.0f, _nearest - kBumpRadius));
 }
 
 void Shogun::UpdateMist()

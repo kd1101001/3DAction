@@ -151,7 +151,7 @@ private:
 	static constexpr float kHitBlendTime = 1.0f;
 	static constexpr float kKnockDownStartBlendTime = 3.0f;
 	static constexpr float kKnockDownLoopBlendTime = 1.0f;
-	static constexpr AnimationInfo kIdleAnimInfo = { "Idle", true, 5.0f, 0.0f, 0.0f };
+	AnimationInfo kIdleAnimInfo = { "Idle", true, 5.0f, 0.0f, 0.0f };
 
 	// --- 走るSE・土埃 ---
 	static constexpr const char* kRunSEPath = "Asset/Sound/SE/Character/RunSE.wav";

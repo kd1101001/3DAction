@@ -88,6 +88,13 @@ public:
 	// 門番が全員、完全に消えたか(死亡演出が終わるまでは false。まだ1体も出ていない間も false)
 	bool IsGatekeeperDefeated() const;
 
+	// 最後のエリアの敵とボスを出す(門が開くタイミングで呼ぶ)。出した敵は、WakeFinalWave()まで動かない
+	// すでに出していれば何もしない
+	void SpawnFinalWave();
+
+	// 最後のエリアの敵を動けるようにする(ボス登場演出を始めるときに呼ぶ)
+	void WakeFinalWave();
+
 	// ムービー中は true にして、全ての敵に攻撃・移動をさせない(あとから出る敵にも反映する)
 	void SetEventHold(bool isHold);
 
@@ -171,6 +178,10 @@ private:
 	bool m_isBossSpawn = false;
 	bool m_isEventHold = false;	// ムービー中の待機中か
 
+	// 最後のエリアの敵(ボス含む)。登場演出が始まるまで、ムービー中でなくても動かさない
+	bool m_isFinalWaveDormant = false;
+	std::unordered_set<EnemyBase*> m_dormantEnemies = {};
+
 	std::shared_ptr<KdModelData> m_spEnemySwordData = nullptr;	// 雑魚の刀のモデル(全員共通)
 	std::vector<float> m_swordDitherRates;	// 刀ごとのアルファディザ割合(m_swordWorldsと同じ並び)
 
@@ -200,4 +211,6 @@ private:
 
 	// 門番か(攻撃権の枠を決めるのに使う)
 	bool IsGatekeeper(EnemyBase* enemy) const;
+
+	int m_groupId = 0;
 };

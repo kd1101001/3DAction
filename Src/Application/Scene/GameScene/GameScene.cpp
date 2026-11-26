@@ -10,6 +10,7 @@
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
 #include "../../Editor/MapEditor/MapEditor.h"
+#include "../../Editor/MapObject/Torch/TorchManager.h"
 
 #include "../../GameObject/Environment/Sky/Sky.h"
 
@@ -32,12 +33,20 @@
 namespace
 {
 	// ボス登場演出を始める範囲
-	const Math::Vector3 kBossTriggerCenter = Math::Vector3(18.5f, 1.0f, 0.0f);
+	const Math::Vector3 kBossTriggerCenter = Math::Vector3(19.0f, 1.0f, 0.0f);
 	const Math::Vector3 kBossTriggerExtents = Math::Vector3(2.5f, 1.0f, 10.0f);
+	
+	constexpr const char* kBossMapBlockName = "@BossGateWall";
 
 	// ボス登場演出：ボスマップの範囲(この外の敵は、演出の暗転中に消す)  ※仮の値。マップに合わせて直す
 	const Math::Vector3 kBossAreaCenter = Math::Vector3(50.0f, 0.0f, 0.0f);
 	const Math::Vector3 kBossAreaExtents = Math::Vector3(30.0f, 10.0f, 30.0f);
+
+	// 門が開くマップイベントの番号(このイベントで、ボスと最後のエリアの敵を出す)
+	constexpr int kGateOpenMapEventStep = 1;
+
+	// 影の範囲の中心を、カメラの向きへずらす距離(m)。遠くの影が切れて見えるのを減らす
+	constexpr float kShadowForwardShift = 60.0f;
 
 	// ボス登場演出：暗転中にプレイヤーを移す入口と、そこから歩いて止まる位置(Yは0固定)  ※仮の値
 	const Math::Vector3 kBossEntryPos = Math::Vector3(22.0f, 0.0f, 0.0f);
@@ -423,6 +432,9 @@ void GameScene::StartBossIntro()
 	m_isBossShown = true;
 	m_bossIntroPhase = BossIntroPhase::FadeOut;
 
+	// 最後のエリアの敵を動けるようにする(演出中は、ムービーの待機で止まったまま)
+	m_spEnemyManager->WakeFinalWave();
+
 	// 演出中はプレイヤー操作とマウスカメラを止める
 	m_spPlayer->SetIsTitle(true);
 	m_spPlayer->StopForEvent();
@@ -554,11 +566,24 @@ void GameScene::UpdateBossMovie()
 		m_spTPSCamera->EndMovie();
 		m_spTPSCamera->SetRotateByMouse(true);
 		m_spPlayer->SetIsTitle(false);
+
+		auto _wpInvisiblaWall = MapEditor::Instance().FindNameMapObject(kBossMapBlockName);
+		if (auto _spObj = _wpInvisiblaWall.lock())
+		{
+			_spObj->SetHit(true);
+		}
 	}
 }
 
 void GameScene::StartMapEventMovie()
 {
+	// 門が開くイベントなら、ムービーを始める前に、ボスと最後のエリアの敵を出しておく
+	// (出した敵は、ボス登場演出が始まるまで動かない)
+	if (m_mapEventStep == kGateOpenMapEventStep)
+	{
+		m_spEnemyManager->SpawnFinalWave();
+	}
+
 	// 今回のイベント番号のオブジェクトの中心を求める
 	Math::Vector3 _center = Math::Vector3::Zero;
 	int _targetNum = 0;
@@ -711,8 +736,16 @@ void GameScene::Enter()
 		}
 	}
 
+	auto _wpInvisiblaWall = MapEditor::Instance().FindNameMapObject(kBossMapBlockName);
+	if (auto _spObj = _wpInvisiblaWall.lock())
+	{
+		_spObj->SetHit(false);
+	}
+
 	const bool isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
+
+	KdShaderManager::Instance().SetShadowForwardShift(kShadowForwardShift);
 
 	if (m_spTPSCamera)
 	{
@@ -760,6 +793,14 @@ void GameScene::Enter()
 	m_objList.push_back(m_spBossTrigger);
 
 	// =================================================
+	// プレイヤー(メニュー中は操作なし)
+	// =================================================
+	m_spTorchManager = std::make_shared<TorchManager>();
+	m_spTorchManager->Init();
+	m_spTorchManager->SetTarget(m_spTPSCamera);
+	m_objList.push_back(m_spTorchManager);
+
+	// =================================================
 	// 敵
 	// =================================================
 	m_spEnemyManager = std::make_shared<EnemyManager>();
@@ -788,6 +829,8 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
+	KdShaderManager::Instance().SetShadowForwardShift(0.0f);
+
 	SpriteEffectManager::Instance().Clear();
 
 	if (m_spBossTrigger)
@@ -814,6 +857,12 @@ void GameScene::Exit()
 	{
 		m_spResultUI->SetExpired(true);
 		m_spResultUI = nullptr;
+	}
+
+	if (m_spTorchManager)
+	{
+		m_spTorchManager->SetExpired(true);
+		m_spTorchManager = nullptr;
 	}
 
 	if (m_spEnemyManager)

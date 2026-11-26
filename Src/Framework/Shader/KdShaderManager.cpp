@@ -1,6 +1,12 @@
 ﻿#include "Framework/KdFramework.h"
 #include "KdShaderManager.h"
 
+namespace
+{
+	// カメラの向きを水平に直したときの長さ(の2乗)がこれ以下なら、真下・真上を向いているとして、ずらさない
+	constexpr float kMinShadowForwardLengthSq = 0.0001f;
+}
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 全てのシェーダーオブジェクトの生成
 // ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
@@ -54,36 +60,36 @@ void KdShaderManager::Init()
 	// パイプラインステート関係
 	//============================================
 	//深度ステンシルステート作成（奥行情報の使い方・手前にあるものを無視して描画したりできる
-	m_depthStencilStates[(int)KdDepthStencilState::ZEnable]			= KdDirect3D::Instance().CreateDepthStencilState(true, true);
-	m_depthStencilStates[(int)KdDepthStencilState::ZWriteDisable]	= KdDirect3D::Instance().CreateDepthStencilState(true, false);
-	m_depthStencilStates[(int)KdDepthStencilState::ZDisable]		= KdDirect3D::Instance().CreateDepthStencilState(false, false);
+	m_depthStencilStates[(int)KdDepthStencilState::ZEnable] = KdDirect3D::Instance().CreateDepthStencilState(true, true);
+	m_depthStencilStates[(int)KdDepthStencilState::ZWriteDisable] = KdDirect3D::Instance().CreateDepthStencilState(true, false);
+	m_depthStencilStates[(int)KdDepthStencilState::ZDisable] = KdDirect3D::Instance().CreateDepthStencilState(false, false);
 
 	// 初期深度ステートの設定
 	KdDirect3D::Instance().WorkDevContext()->OMSetDepthStencilState(m_depthStencilStates[(int)KdDepthStencilState::ZEnable], 0);
 
 	// ラスタライザステート作成（ポリゴンの任意の面の描画を省略できる、処理を軽減する目的で運用する事が多い
-	m_rasterizerStates[(int)KdRasterizerState::CullNone]	= KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_NONE, D3D11_FILL_SOLID, true, false);
-	m_rasterizerStates[(int)KdRasterizerState::CullFront]	= KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_FRONT, D3D11_FILL_SOLID, true, false);
-	m_rasterizerStates[(int)KdRasterizerState::CullBack]	= KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_BACK, D3D11_FILL_SOLID, true, false);
+	m_rasterizerStates[(int)KdRasterizerState::CullNone] = KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_NONE, D3D11_FILL_SOLID, true, false);
+	m_rasterizerStates[(int)KdRasterizerState::CullFront] = KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_FRONT, D3D11_FILL_SOLID, true, false);
+	m_rasterizerStates[(int)KdRasterizerState::CullBack] = KdDirect3D::Instance().CreateRasterizerState(D3D11_CULL_BACK, D3D11_FILL_SOLID, true, false);
 
 	// 初期ラスタライザステートの設定
 	KdDirect3D::Instance().WorkDevContext()->RSSetState(m_rasterizerStates[(int)KdRasterizerState::CullBack]);
 
 	// ブレンドステート作成（ピクセルの最終色を決めるときに既に塗られている色と、どう合成するのかの選択ができる
-	m_blendStates[(int)KdBlendState::Alpha]	= KdDirect3D::Instance().CreateBlendState(KdBlendMode::Alpha);
-	m_blendStates[(int)KdBlendState::Add]	= KdDirect3D::Instance().CreateBlendState(KdBlendMode::Add);
+	m_blendStates[(int)KdBlendState::Alpha] = KdDirect3D::Instance().CreateBlendState(KdBlendMode::Alpha);
+	m_blendStates[(int)KdBlendState::Add] = KdDirect3D::Instance().CreateBlendState(KdBlendMode::Add);
 
 	// 初期ブレンドステートの設定
 	KdDirect3D::Instance().WorkDevContext()->OMSetBlendState(m_blendStates[(int)KdBlendState::Alpha], Math::Color(0, 0, 0, 0), 0xFFFFFFFF);
 
 	// サンプラーステート作成（テクスチャのピクセル色を取得する際にどのような補間や扱いで取得するかを選択できる
-	m_samplerStates[(int)KdSamplerState::Anisotropic_Wrap]	= KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Anisotropic, 4, KdSamplerAddressingMode::Wrap, false);
+	m_samplerStates[(int)KdSamplerState::Anisotropic_Wrap] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Anisotropic, 4, KdSamplerAddressingMode::Wrap, false);
 	m_samplerStates[(int)KdSamplerState::Anisotropic_Clamp] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Anisotropic, 4, KdSamplerAddressingMode::Clamp, false);
-	m_samplerStates[(int)KdSamplerState::Linear_Clamp]		= KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Linear, 0, KdSamplerAddressingMode::Clamp, false);
-	m_samplerStates[(int)KdSamplerState::Linear_Clamp_Cmp]	= KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Linear, 0, KdSamplerAddressingMode::Clamp, true);
-	m_samplerStates[(int)KdSamplerState::Point_Wrap]		= KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Point, 0, KdSamplerAddressingMode::Wrap, false);
-	m_samplerStates[(int)KdSamplerState::Point_Clamp]		= KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Point, 0, KdSamplerAddressingMode::Clamp, false);
-	
+	m_samplerStates[(int)KdSamplerState::Linear_Clamp] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Linear, 0, KdSamplerAddressingMode::Clamp, false);
+	m_samplerStates[(int)KdSamplerState::Linear_Clamp_Cmp] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Linear, 0, KdSamplerAddressingMode::Clamp, true);
+	m_samplerStates[(int)KdSamplerState::Point_Wrap] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Point, 0, KdSamplerAddressingMode::Wrap, false);
+	m_samplerStates[(int)KdSamplerState::Point_Clamp] = KdDirect3D::Instance().CreateSamplerState(KdSamplerFilterMode::Point, 0, KdSamplerAddressingMode::Clamp, false);
+
 	// 初期サンプラーステートの設定
 	if (m_pixelArtStyle)
 	{
@@ -169,7 +175,7 @@ void KdShaderManager::UndoVertexShader()
 	m_vs_Undo.pop();
 }
 
-void KdShaderManager::ChangePixelShader(ID3D11PixelShader * pSetPS)
+void KdShaderManager::ChangePixelShader(ID3D11PixelShader* pSetPS)
 {
 	m_ps_Undo.push(m_currentPS);
 	SetPixelShader(pSetPS);
@@ -381,7 +387,7 @@ void KdShaderManager::UndoBlendState()
 
 	ID3D11BlendState* pNowBs = nullptr;
 	KdDirect3D::Instance().WorkDevContext()->OMGetBlendState(&pNowBs, nullptr, nullptr);
-	
+
 	if (pNowBs != m_bs_Undo.top())
 	{
 		KdDirect3D::Instance().WorkDevContext()->OMSetBlendState(m_bs_Undo.top(), Math::Color(0, 0, 0, 0), 0xFFFFFFFF);
@@ -518,7 +524,23 @@ void KdShaderManager::WriteCBShadowArea(const Math::Matrix& proj, float dirLight
 {
 	Math::Vector3 lightDir = m_cb9_Light.Get().DirLight_Dir;
 	Math::Vector3 lightPos = m_cb7_Camera.Get().CamPos;
-	Math::Vector3 upVec = (lightDir == Math::Vector3::Up) ? Math::Vector3::Right : Math::Vector3::Up ;
+
+	// 影の範囲の中心を、カメラが向いている方向(水平)へずらす(カメラの後ろに無駄な範囲が出ないように)
+	if (m_shadowForwardShift != 0.0f)
+	{
+		// ビュー行列の3列目が、カメラのワールドでの前方向
+		const Math::Matrix& _mView = m_cb7_Camera.Get().mView;
+		Math::Vector3 _camForward(_mView._13, _mView._23, _mView._33);
+		_camForward.y = 0.0f;
+
+		if (_camForward.LengthSquared() > kMinShadowForwardLengthSq)
+		{
+			_camForward.Normalize();
+			lightPos += _camForward * m_shadowForwardShift;
+		}
+	}
+
+	Math::Vector3 upVec = (lightDir == Math::Vector3::Up) ? Math::Vector3::Right : Math::Vector3::Up;
 
 	// ライトの中心をテクセルの整数倍にそろえる(カメラが動いても影の縁がちらつかない)
 	const float _width = 2.0f / proj._11;

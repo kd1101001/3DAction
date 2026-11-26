@@ -165,7 +165,7 @@ public:
 	{
 		ColorBoxData() {}
 		ColorBoxData(const Math::Vector3& pos, float width, float depth, float baseDepth, const Math::Vector2& forward)
-			: Pos(pos), Width(width), Depth(depth), BaseDepth(baseDepth), Forward(forward){}
+			: Pos(pos), Width(width), Depth(depth), BaseDepth(baseDepth), Forward(forward) {}
 
 		Math::Vector3 Pos;
 		float Width = 0.0f;
@@ -267,6 +267,9 @@ public:
 	void WriteCBAmbientLight(const Math::Vector4& col);
 	void WriteCBDirectionalLight(const Math::Vector3& dir, const Math::Vector3& col);
 	void WriteCBShadowArea(const Math::Matrix& proj, float dirLightHeight);
+
+	// 影の範囲の中心を、カメラが向いている方向(水平)へずらす距離(m)。0ならカメラ位置が中心
+	void SetShadowForwardShift(float shift) { m_shadowForwardShift = shift; }
 	void WriteCBPointLight(const std::list<PointLight>& pointLights);
 
 	void WriteCBColorSphereEnable(bool enable);
@@ -316,6 +319,9 @@ private:
 
 	bool m_pixelArtStyle = true;
 
+	// 影の範囲の中心を、カメラの向きへずらす距離(m)
+	float m_shadowForwardShift = 0.0f;
+
 	// 現在バインドされているVS/PS/入力レイアウトの記憶(Undo用スタック)
 	ID3D11VertexShader* m_currentVS = nullptr;
 	ID3D11PixelShader* m_currentPS = nullptr;
@@ -330,7 +336,7 @@ private:
 	// パイプラインステート
 	//
 	//==========================
-	 
+
 	//深度ステンシル（奥行情報の使い方・手前にあるものを無視して描画したりできる
 	ID3D11DepthStencilState* m_depthStencilStates[(int)KdDepthStencilState::Max] = {};
 	std::stack<ID3D11DepthStencilState*> m_ds_Undo;

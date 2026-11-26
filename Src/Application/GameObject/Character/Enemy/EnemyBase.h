@@ -93,6 +93,12 @@ public:
 	void SetKnockOutCntFlg(bool isKnockOutCntFlg) { m_isKnockOutCntFlg = isKnockOutCntFlg; }
 	bool IsKnockOutCntFlg() const { return m_isKnockOutCntFlg; }
 
+	// グループIDをセットする
+	void SetGroupId(int groupId) { m_groupId = groupId; }
+	void SetGroupAlert(bool isAlert) { m_isGroupAlert = isAlert; }
+	bool IsEngaged() const { return m_isEngaged; }
+	int GetGroupId() const { return m_groupId; }
+
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
 	void UpdateRotate();
@@ -351,4 +357,9 @@ protected:
 	float m_cameraFadeRate = 0.0f;
 	// 倒れてから、消え始めるフレーム
 	static constexpr float kDitherStartFrame = 90.0f;
+
+	// --- 同じグループ内での敵の処理 ---
+	int		m_groupId		= -1;		// 敵ごとにグループIDを持たせる
+	bool	m_isEngaged		= false;	// プレイヤーに絡んでいるか（追跡・攻撃・待機）
+	bool	m_isGroupAlert	= false;	// 同じグループの誰かが、プレイヤーに絡んでいるか
 };

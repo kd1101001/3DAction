@@ -61,6 +61,9 @@ private:
 	// 攻撃を始める。のけぞり・転倒より攻撃を優先し、それらを打ち切ってから始める
 	void BeginAttack(AttackKind attackKind);
 
+	// 突進の距離を、壁の手前までに制限する
+	float LimitDashDistance(float distance) const;
+
 	// 黒い靄を出し続ける(生きている間)
 	void UpdateMist();
 	float m_mistTimer = 0.0f;
@@ -186,6 +189,10 @@ private:
 
 	std::weak_ptr<Sword>			 m_wpSword = {};
 
+	// SE
+	static constexpr float kSEVolume = 0.08f;
+
+	std::weak_ptr<KdSoundInstance>	 m_wpAttackSE = {};
 	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};

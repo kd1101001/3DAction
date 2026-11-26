@@ -48,9 +48,9 @@ void KdGameObject::SetHitType(const UINT _hitType)
 
 	// KdColliderが認識している全タイプを、m_hitTypeの状態に同期する
 	constexpr UINT kAllTypes =
-		KdCollider::TypeGround | KdCollider::TypeBump | KdCollider::TypeDamage |
-		KdCollider::TypeDamageLine | KdCollider::TypeSight | KdCollider::TypeEvent |
-		KdCollider::TypeEditorPick;
+		KdCollider::TypeGround | KdCollider::TypeBump | KdCollider::TypeBumpObject |
+		KdCollider::TypeDamage | KdCollider::TypeDamageLine | KdCollider::TypeSight |
+		KdCollider::TypeEvent | KdCollider::TypeEditorPick | KdCollider::TypeCameraWall;
 
 	for (UINT remain = kAllTypes; remain; remain &= (remain - 1))
 	{

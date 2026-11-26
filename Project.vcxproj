@@ -290,6 +290,7 @@
     <ClInclude Include="Src\Application\Editor\MapEditor\ImGuiAppLog.h" />
     <ClInclude Include="Src\Application\Editor\MapEditor\MapEditor.h" />
     <ClInclude Include="Src\Application\Editor\MapObject\MapObject.h" />
+    <ClInclude Include="Src\Application\Editor\MapObject\Torch\TorchManager.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\CameraBase.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.h" />
     <ClInclude Include="Src\Application\GameObject\Camera\FPSCamera\FPSCamera.h" />
@@ -391,6 +392,7 @@
     <ClCompile Include="Src\Application\Editor\FormationEditor\FormationEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\MapEditor\MapEditor.cpp" />
     <ClCompile Include="Src\Application\Editor\MapObject\MapObject.cpp" />
+    <ClCompile Include="Src\Application\Editor\MapObject\Torch\TorchManager.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\CameraBase.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\CameraMovie\CameraMovie.cpp" />
     <ClCompile Include="Src\Application\GameObject\Camera\FPSCamera\FPSCamera.cpp" />

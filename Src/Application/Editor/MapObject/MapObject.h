@@ -51,6 +51,10 @@ public:
 	int GetEventId() const { return m_eventId; }
 	void SetEventId(int eventId) { m_eventId = eventId; }
 
+	// 当たり判定をするか
+	void SetHit(bool isHit);
+	bool IsHit()const { return m_isHit; }
+
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
@@ -74,7 +78,8 @@ private:
 	// 回転まで何フレームか？
 	float m_RotFrame = 0.0f;
 
-	bool  m_isRotating = false;   // 回転を開始済みか
+	bool	m_isRotating	= false;	// 回転を開始済みか
+	bool	m_isHit			= true;		// 当たり判定をするか？
 
 	float        m_moveRotY = 0.0f;
 	Math::Matrix m_eventStartWorld = Math::Matrix::Identity;	// 回転を始める前の行列

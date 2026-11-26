@@ -68,4 +68,26 @@ private:
 	static constexpr float kRetryMinRate = 0.5f;  // 戻した後の最小(上限に対する割合)
 	static constexpr float kRetryMaxRate = 0.9f;  // 戻した後の最大
 
+	// --- 敵を集団で動かせる処理 ---
+	// 前に出る/左に動く/右に動く(付き添いの動き)
+	enum class FollowMove { Forward, Left, Right };
+
+	// 付き添いの動き
+	void FollowGroup(const Math::Vector3& toTarget);
+
+	// 付き添いの速さ(通常の速さに対する割合)とアニメーション速度
+	static constexpr float kFollowSpeedRate = 0.3f;
+	static constexpr float kFollowAnimSpeed = 0.6f;
+	// 動きを決め直す間隔(60FPS換算のフレーム)
+	static constexpr float kFollowIntervalMin = 90.0f;
+	static constexpr float kFollowIntervalMax = 180.0f;
+	// 動きを決めるときの乱数の範囲と、境目(0〜0.5=前、0.5〜0.75=左、0.75〜1=右)
+	static constexpr float kFollowRollMin = 0.0f;
+	static constexpr float kFollowRollMax = 1.0f;
+	static constexpr float kFollowForwardRate = 0.5f;
+	static constexpr float kFollowLeftRate = 0.75f;
+
+	FollowMove m_followMove = FollowMove::Forward;
+	float m_followMoveFrame = 0.0f;
+
 };

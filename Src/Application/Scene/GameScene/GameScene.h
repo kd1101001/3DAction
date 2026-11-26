@@ -14,6 +14,7 @@ class Sword;
 class TriggerBox;
 class MapObject;
 class Transition;
+class TorchManager;
 
 class GameScene : public BaseScene
 {
@@ -65,6 +66,7 @@ private:
 	std::shared_ptr<Sword>			m_spSword = nullptr;
 	std::shared_ptr<TriggerBox>		m_spBossTrigger = nullptr;
 	std::shared_ptr<Transition>		m_spBossTransition = nullptr;
+	std::shared_ptr<TorchManager>	m_spTorchManager = nullptr;
 
 	std::weak_ptr<KdSoundInstance>	m_wpTitleBGM = {};
 	std::weak_ptr<KdSoundInstance>	m_wpGameBGM = {};

@@ -235,6 +235,9 @@
     <Filter Include="Src\Application\GameObject\Character\WallGrid">
       <UniqueIdentifier>{d2a07654-2dc5-44ff-a03b-3f723ba9af11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Src\Application\Editor\MapObject\Torch">
+      <UniqueIdentifier>{306f783b-d2c6-4ee1-b93a-1e6c6f098ea5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\Pch.h">
@@ -561,6 +564,9 @@
     <ClInclude Include="Src\Application\GameObject\Character\WallGrid\WallGrid.h">
       <Filter>Src\Application\GameObject\Character\WallGrid</Filter>
     </ClInclude>
+    <ClInclude Include="Src\Application\Editor\MapObject\Torch\TorchManager.h">
+      <Filter>Src\Application\Editor\MapObject\Torch</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Pch.cpp">
@@ -847,6 +853,9 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\WallGrid\WallGrid.cpp">
       <Filter>Src\Application\GameObject\Character\WallGrid</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Editor\MapObject\Torch\TorchManager.cpp">
+      <Filter>Src\Application\Editor\MapObject\Torch</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
