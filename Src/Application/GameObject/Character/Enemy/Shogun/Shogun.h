@@ -54,6 +54,8 @@ private:
 	void ForwardAttack();
 	void RotationAttack();
 	void AttackManager();
+	// 攻撃のSEを鳴らす
+	void PlayAttackSE(const char* sePath, float vol);
 
 	// 通常攻撃の判定・エフェクト・デカールを出す
 	void CreateNormalAttackHit(const Math::Vector3& efkPos);
@@ -103,6 +105,11 @@ private:
 	static constexpr float kNormalBlurFrame = 20.0f;
 	static constexpr float kNormalChromaFrame = 25.0f;
 	static constexpr const char* kNormalEfkPath = "Attack/BossAttack/Attack/BossAttack.efkefc";
+
+	// 攻撃のSE
+	static constexpr const char* kNormalAttackSEPath = "Asset/Sound/SE/Character/Boss/BossNormalAttackSE.wav";
+	static constexpr const char* kRotationAttackSEPath = "Asset/Sound/SE/Character/Boss/BossRotationAttackSE.wav";
+	static constexpr const char* kDashAttackSEPath = "Asset/Sound/SE/Character/Boss/BossForwardAttackSE.wav";
 
 	// ----- 突進攻撃 -----
 	static constexpr float kDashMinDistance = 5.0f;
@@ -190,7 +197,7 @@ private:
 	std::weak_ptr<Sword>			 m_wpSword = {};
 
 	// SE
-	static constexpr float kSEVolume = 0.08f;
+	static constexpr float kSEVolume = 0.14f;
 
 	std::weak_ptr<KdSoundInstance>	 m_wpAttackSE = {};
 	std::weak_ptr<KdEffekseerObject> m_wpAttackEfk = {};
@@ -200,6 +207,7 @@ private:
 	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackRainEfk = {};
 	bool							 m_isAtkBumpEfk = false;
 	bool							 m_isAtkRainEfk = false;
+	bool							 m_isAttackSEDone = false;	// 今の攻撃で、SEを鳴らしたか
 	bool							 m_isRotationDecalDone = false;
 
 	// カラースフィアのID

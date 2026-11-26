@@ -412,7 +412,15 @@ void Shogun::AttackAction()
 	{
 		m_warnDepth = 0.0f;
 		m_isAttackHitCreated = false;
+		m_isAttackSEDone = false;
 		m_colorShapeID = ColorShapeManager::Instance().AddBox(m_pos, kWarnBoxWidth, kNormalWarnDepth, m_rotYMat);
+	}
+
+	// ブレンドが終わったら、SEを1回だけ鳴らす
+	if (!m_isAttackSEDone && !m_upAnimator->IsBlendTime())
+	{
+		m_isAttackSEDone = true;
+		PlayAttackSE(kNormalAttackSEPath, kSEVolume);
 	}
 
 	// 予告ボックスを、少しずつ奥へ伸ばす
@@ -500,6 +508,14 @@ void Shogun::ForwardAttack()
 		m_wpForwardAttackEfk = KdEffekseerManager::GetInstance().Play(kDashEfkPath, m_pos, kDashEfkScale);
 
 		m_isAtkBumpEfk = false;
+		m_isAttackSEDone = false;
+	}
+
+	// ブレンドが終わったら、SEを1回だけ鳴らす
+	if (!m_isAttackSEDone && !m_upAnimator->IsBlendTime())
+	{
+		m_isAttackSEDone = true;
+		PlayAttackSE(kDashAttackSEPath, kSEVolume);
 	}
 
 	Math::Vector3 _efkPos = m_pos;
@@ -623,10 +639,18 @@ void Shogun::RotationAttack()
 		);
 
 		m_isAtkRainEfk = false;
+		m_isAttackSEDone = false;
 	}
 
 	if (!m_upAnimator->IsBlendTime())
 	{
+		// ブレンドが終わったら、SEを1回だけ鳴らす
+		if (!m_isAttackSEDone)
+		{
+			m_isAttackSEDone = true;
+			PlayAttackSE(kRotationAttackSEPath, kSEVolume);
+		}
+
 		if (!m_isAtkRainEfk)
 		{
 			m_wpRotationAttackRainEfk = KdEffekseerManager::GetInstance().Play
@@ -751,6 +775,16 @@ void Shogun::AttackManager()
 		}
 
 		return;
+	}
+}
+
+void Shogun::PlayAttackSE(const char* sePath, float vol)
+{
+	m_wpAttackSE = KdAudioManager::Instance().Play(sePath);
+
+	if (auto _spSE = m_wpAttackSE.lock())
+	{
+		_spSE->SetVolume(vol);
 	}
 }
 
