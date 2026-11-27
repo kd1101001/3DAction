@@ -202,7 +202,7 @@ float4 main(VSOutput In) : SV_Target0
 		// 射影座標 -> UV座標へ変換
 		float2 uv = liPos.xy * float2(1, -1) * 0.5 + 0.5;
 		// ライトカメラからの距離
-		float z = liPos.z - 0.0008; // シャドウアクネ対策
+		float z = liPos.z - 0.0005; // シャドウアクネ対策
 
 		if (camDist < 25.0)
 		{
