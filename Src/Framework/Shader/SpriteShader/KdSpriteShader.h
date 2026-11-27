@@ -105,7 +105,7 @@ public:
 
 private:
 	// フォント描画
-	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, float scale,
+	void DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, int antiAliasingFlag, float scale,
 		const Math::Vector2& pivot, const Math::Color* outlineColor, int outlineThickness);
 
 	ID3D11VertexShader*		m_VS = nullptr;				// 頂点シェーダー

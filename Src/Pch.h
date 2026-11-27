@@ -89,8 +89,11 @@
 #pragma comment(lib, "EffekseerRendererDX11.lib")
 #endif
 
+#pragma warning(push)
+#pragma warning(disable : 4100)
 #include <Effekseer.h>
 #include <EffekseerRendererDX11.h>
+#pragma warning(pop)
 
 //===============================================
 // 文字コード変換
@@ -122,7 +125,11 @@
 //===============================================
 #include "Framework/KdFramework.h"
 
+#pragma warning(push)
+#pragma warning(disable : 26819 26495)
 #include "json.hpp"
+#pragma warning(pop)
+#include "AssetManager.h"
 #include "Framework/ImGuizmo/ImGuizmo.h"
 #include "Application/GameSystem/HitStopController/HitStopController.h"
 //#include "Framework/GameObject/Component/Component.h"

@@ -19,7 +19,8 @@ void KdFPSController::Update()
 
 	// デルタ時間の計算
 	DWORD _currentTime = timeGetTime();
-	m_DeltaTime = (_currentTime - m_frameStartTime) / static_cast<float>(kSecond);
+	const float _rawDelta = (_currentTime - m_frameStartTime) / static_cast<float>(kSecond);
+	m_DeltaTime = std::min(_rawDelta, kMaxDeltaTime);
 
 	Monitoring();
 }

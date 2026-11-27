@@ -15,7 +15,7 @@
 class EnemyBase;
 class Player;
 class Sword;
-class Boss;
+class Shogun;
 
 class EnemyManager : public KdGameObject
 {
@@ -85,6 +85,23 @@ public:
 
 	bool IsBossKnockDown() const { return m_isAllKnockDown; }
 
+	// 門番が全員、完全に消えたか(死亡演出が終わるまでは false。まだ1体も出ていない間も false)
+	bool IsGatekeeperDefeated() const;
+
+	// 最後のエリアの敵とボスを出す(門が開くタイミングで呼ぶ)。出した敵は、WakeFinalWave()まで動かない
+	// すでに出していれば何もしない
+	void SpawnFinalWave();
+
+	// 最後のエリアの敵を動けるようにする(ボス登場演出を始めるときに呼ぶ)
+	void WakeFinalWave();
+
+	// ムービー中は true にして、全ての敵に攻撃・移動をさせない(あとから出る敵にも反映する)
+	void SetEventHold(bool isHold);
+
+	// 指定した範囲(XZ平面の箱)の外にいる敵を、K.O.に数えずに消す(ボスは消さない)
+	//   center, extents … 範囲の中心と、各軸の「半分」の大きさ(TriggerBoxと同じ)
+	void RemoveEnemiesOutside(const Math::Vector3& center, const Math::Vector3& extents);
+
 	// ---------------------------------
 	// 
 	// 攻撃権の管理
@@ -97,9 +114,17 @@ public:
 
 private:
 
+	// 配置データ1件ぶんの敵を出す(敵の種類で、出す敵が変わる)
 	void SpawnEnemy(const FormationPlacement& placement);
 	void SpawnWave(int wave);
-	void SpawnBoss();
+
+	void SpawnAshigaru(const Math::Vector3& pos, float angY);
+	void SpawnGatekeeper(const Math::Vector3& pos, float angY);
+	void SpawnShogun(const Math::Vector3& pos, float angY);
+
+	// 敵の共通の設定を行い、リストとシーンへ登録する
+	void RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, const std::string& assetName,
+		const Math::Vector3& pos, float angY, int hp);
 	waveType m_waveCnt = wave1;
 
 	// 描画候補(プレイヤーからの距離つき)
@@ -110,9 +135,9 @@ private:
 	};
 	std::vector<DrawCandidate> m_candidates;
 
-	static constexpr int kEnemyShadowMax	= 150;	// 影を描く敵の最大数
-	static constexpr int kSwordDrawMax		= 100;	// 描く刀の最大数
-	static constexpr int kSwordShadowMax	= 80;	// 影を描く刀の最大数
+	static constexpr int kEnemyShadowMax = 150;	// 影を描く敵の最大数
+	static constexpr int kSwordDrawMax = 100;	// 描く刀の最大数
+	static constexpr int kSwordShadowMax = 80;	// 影を描く刀の最大数
 
 	// 敵のリスト(仮：実際のEnemy型ができたら差し替える)
 	std::vector<std::shared_ptr<EnemyBase>> m_enemyList = {};
@@ -121,7 +146,7 @@ private:
 	std::weak_ptr<Player> m_wpPlayer = {};
 
 	std::shared_ptr<Sword>			m_spSword = nullptr;
-	std::shared_ptr<Boss>			m_spBoss  = nullptr;
+	std::shared_ptr<Shogun>			m_spBoss = nullptr;
 
 	nlohmann::json m_json;
 	std::vector<FormationPlacement> m_placements{};
@@ -132,13 +157,13 @@ private:
 	// 同じモデルデータで描くインスタンスのまとまり
 	struct InstanceBatch
 	{
-		std::shared_ptr<KdModelData>				m_spMeshData	= nullptr;	// 描画に使うモデルデータ(LOD)
-		std::vector<std::shared_ptr<KdModelWork>>	m_models		= {};		// ポーズを持つ、敵のモデルワーク
-		std::vector<Math::Matrix>					m_worlds		= {};		// 敵のワールド行列
-		bool										m_isBoss		= false;	// ボスのバッチか
-		std::vector<float>							m_ditherRates	= {};		// アルファディザ割合のベクター配列
-		UINT										m_batchIndex	= 0;		// バッチ番号
-		int											m_shadowCount	= 0;		// 影を描く敵の数
+		std::shared_ptr<KdModelData>				m_spMeshData = nullptr;	// 描画に使うモデルデータ(LOD)
+		std::vector<std::shared_ptr<KdModelWork>>	m_models = {};		// ポーズを持つ、敵のモデルワーク
+		std::vector<Math::Matrix>					m_worlds = {};		// 敵のワールド行列
+		bool										m_isBoss = false;	// ボスのバッチか
+		std::vector<float>							m_ditherRates = {};		// アルファディザ割合のベクター配列
+		UINT										m_batchIndex = 0;		// バッチ番号
+		int											m_shadowCount = 0;		// 影を描く敵の数
 		void										Clear();
 	};
 	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
@@ -151,6 +176,11 @@ private:
 	std::vector<std::shared_ptr<KdModelData>> m_lodModelDatas;
 
 	bool m_isBossSpawn = false;
+	bool m_isEventHold = false;	// ムービー中の待機中か
+
+	// 最後のエリアの敵(ボス含む)。登場演出が始まるまで、ムービー中でなくても動かさない
+	bool m_isFinalWaveDormant = false;
+	std::unordered_set<EnemyBase*> m_dormantEnemies = {};
 
 	std::shared_ptr<KdModelData> m_spEnemySwordData = nullptr;	// 雑魚の刀のモデル(全員共通)
 	std::vector<float> m_swordDitherRates;	// 刀ごとのアルファディザ割合(m_swordWorldsと同じ並び)
@@ -162,12 +192,25 @@ private:
 
 	int m_frameCount = 0;
 
+	// 出した門番(死んで消えても判定できるよう weak_ptr で持つ)
+	std::vector<std::weak_ptr<EnemyBase>> m_wpGatekeepers = {};
+
+	// 敵に刀を持たせる
+	void EquipSword(const std::shared_ptr<EnemyBase>& spEnemy);
+
 	// -----------------
 	// 敵の攻撃権の管理
 	// -----------------
-	// 権利保持をリストで管理
+	// 権利保持をリストで管理(足軽と門番は枠を分ける)
 	std::vector<EnemyBase*> m_pAttackerVec = {};
+	std::vector<EnemyBase*> m_pGatekeeperAttackerVec = {};
 
 	// 攻撃者の上限を設定
 	static constexpr int kAttackTokenMax = 3;
+	static constexpr int kGatekeeperAttackTokenMax = 1;
+
+	// 門番か(攻撃権の枠を決めるのに使う)
+	bool IsGatekeeper(EnemyBase* enemy) const;
+
+	int m_groupId = 0;
 };

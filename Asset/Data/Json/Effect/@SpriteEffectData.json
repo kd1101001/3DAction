@@ -267,18 +267,20 @@
 		"Blend": "Alpha",
 		"Count": [ 1, 1 ],
 		"Life": [ 15, 20 ],
-		"Speed": [ 1.5, 1.2 ],
+		"Speed": [ 1.2, 1.5 ],
 		"Spread": 1.0,
 		"Gravity": 1,
 		"Drag": 1,
 		"PosRadius": 0.1,
 		"StartSize": [ 0.12, 0.12 ],
-		"EndSize": [ 0.01, 0.01 ],
+		"EndSize": [ 0.12, 0.12 ],
+		"GrowRate": 0.1,
+		"FadeStart": 0.7,
 		"Rotation": [ 0, 360 ],
 		"RotationSpeed": [ -90, 90 ],
 		"StartColor": [ 1, 1, 1, 1 ],
 		"EndColor": [ 1, 1, 1, 1 ],
-		"MaxParticles": 1024
+		"MaxParticles": 2048
 	},
 	"ThunderSlash": {
 		"Texture": "FxSlashThunderVerticalTex",
@@ -530,5 +532,27 @@
 		"StartColor": [ 1.4, 0.8, 0.3, 1.0 ],
 		"EndColor": [ 1.0, 0.3, 0.05, 0.0 ],
 		"MaxParticles": 16
+	},
+	"TorchFire": {
+		"Texture": "FxFlameSheetTex",
+		"Billboard": "Camera",
+		"Blend": "Add",
+		"Split": [ 4, 1 ],
+		"FrameSpeed": 2.5,
+		"Count": [ 1, 2 ],
+		"Life": [ 0.45, 0.7 ],
+		"Speed": [ 0.3, 0.8 ],
+		"Spread": 0.15,
+		"UpBias": 1.0,
+		"Gravity": -1.2,
+		"Drag": 1.0,
+		"PosRadius": 0.04,
+		"StartSize": [ 0.35, 0.45 ],
+		"EndSize": [ 0.4, 0.65 ],
+		"SizeEase": "OutSine",
+		"Rotation": [ 0, 0 ],
+		"StartColor": [ 1.4, 1.0, 0.5, 1.0 ],
+		"EndColor": [ 1.0, 0.3, 0.05, 0.0 ],
+		"MaxParticles": 384
 	}
 }

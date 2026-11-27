@@ -5,6 +5,7 @@
 #include "../../Scene/SceneManager.h"
 
 #include "../../GameSystem/FrustumCuller/FrustumCuller.h"
+#include "../../GameObject/Character/WallGrid/WallGrid.h"
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // モデル全体(全メッシュノード)を包む、ワールド空間でのバウンディングボックスを計算する
@@ -51,7 +52,7 @@ namespace
 {
 	float RoundToDecimal(float value, int decimalPlaces)
 	{
-		float scale = std::pow(10.0f, decimalPlaces);
+		float scale = (float)std::pow(10.0f, decimalPlaces);
 		return std::round(value * scale) / scale;
 	}
 }
@@ -66,6 +67,34 @@ namespace
 		const double _result = std::round(static_cast<double>(value) * _scale) / _scale;
 
 		return _result + 0.0;	// -0 を 0 にする
+	}
+}
+
+namespace
+{
+	// 角度(度)を -180〜180 の範囲にそろえる
+	float WrapDegree(float deg)
+	{
+		while (deg > 180.0f)   deg -= 360.0f;
+		while (deg <= -180.0f) deg += 360.0f;
+
+		return deg;
+	}
+
+	// 行列を、座標・回転(オイラー角:度)・スケールに分解する
+	// ImGuizmoの分解は、Yだけ回しているのに(180,Y,180)のように出ることがある(同じ向きの別の表し方)
+	// Xが±90度を超えるときは、同じ向きの別の表し方(X,Zに180度足して、Yを180-Yにする)に直して、
+	// Yだけ回したときは(0,Y,0)になるようにする。ついでにYが±90度で止まることもなくなる
+	void DecomposeMatrix(const Math::Matrix& mat, float* t, float* r, float* s)
+	{
+		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+
+		if (std::abs(r[0]) > 90.0f)
+		{
+			r[0] = WrapDegree(r[0] + 180.0f);
+			r[1] = WrapDegree(180.0f - r[1]);
+			r[2] = WrapDegree(r[2] + 180.0f);
+		}
 	}
 }
 
@@ -91,7 +120,7 @@ void MapEditor::GuiInit(int w, int h)
 	//ImGui::StyleColorsDark();
 	ImGui::StyleColorsClassic();
 	// Setup Platform/Renderer bindings
-	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2(w, h));
+	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2((float)w, (float)h));
 	ImGui_ImplDX11_Init(KdDirect3D::Instance().WorkDev(), KdDirect3D::Instance().WorkDevContext());
 
 #include "imgui/ja_glyph_ranges.h"
@@ -305,6 +334,7 @@ void MapEditor::GuiProcess()
 		{
 			m_gizmoOperation = ImGuizmo::SCALE;
 		}
+		ImGui::Checkbox(U8("COLを表示"), &m_isShowCollision);
 
 		ImGui::Separator();
 
@@ -434,7 +464,7 @@ void MapEditor::GuiProcess()
 			Math::Matrix mat = spObj->GetMatrix();
 
 			float t[3], r[3], s[3];
-			ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+			DecomposeMatrix(mat, t, r, s);
 
 			bool changed = false;
 
@@ -493,6 +523,7 @@ void MapEditor::GuiProcess()
 			bool damageLine = flags & KdCollider::TypeDamageLine;
 			bool sight = flags & KdCollider::TypeSight;
 			bool event = flags & KdCollider::TypeEvent;
+			bool cameraWall = flags & KdCollider::TypeCameraWall;
 
 			bool flagChanged = false;
 
@@ -527,6 +558,10 @@ void MapEditor::GuiProcess()
 			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
+			flagChanged |= ImGui::Checkbox(U8("カメラ衝突"), &cameraWall);
+			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+
 			if (flagChanged)
 			{
 				UINT newFlags = KdCollider::TypeEditorPick;
@@ -537,6 +572,7 @@ void MapEditor::GuiProcess()
 				if (damageLine) newFlags |= KdCollider::TypeDamageLine;
 				if (sight)      newFlags |= KdCollider::TypeSight;
 				if (event)      newFlags |= KdCollider::TypeEvent;
+				if (cameraWall) newFlags |= KdCollider::TypeCameraWall;
 				spObj->SetHitType(newFlags);
 			}
 
@@ -599,10 +635,7 @@ void MapEditor::GuiProcess()
 
 		ImGui::Separator();
 
-		const float thumbnailSize = 64.0f;
-		const float cellPadding = 8.0f;
-		float panelWidth = ImGui::GetContentRegionAvail().x;
-		int columnCount = std::max(1, (int)(panelWidth / (thumbnailSize + cellPadding)));
+		constexpr float kThumbnailSize = 64.0f;
 
 		for (int i = 0; i < (int)m_assetEntries.size(); ++i)
 		{
@@ -617,11 +650,11 @@ void MapEditor::GuiProcess()
 			{
 				ImGui::ImageButton(asset.fileName.c_str(),
 					(ImTextureID)(intptr_t)asset.thumbnail->WorkSRView(),
-					ImVec2(thumbnailSize, thumbnailSize));
+					ImVec2(kThumbnailSize, kThumbnailSize));
 			}
 			else
 			{
-				ImGui::Button(asset.fileName.c_str(), ImVec2(thumbnailSize, thumbnailSize));
+				ImGui::Button(asset.fileName.c_str(), ImVec2(kThumbnailSize, kThumbnailSize));
 			}
 
 			//===========================================================
@@ -699,11 +732,11 @@ void MapEditor::GuiProcess()
 
 					// ドラッグ開始時点の値(比較用)
 					float startT[3], startR[3], startS[3];
-					ImGuizmo::DecomposeMatrixToComponents(&m_gizmoDragStartMatrices[i].m[0][0], startT, startR, startS);
+					DecomposeMatrix(m_gizmoDragStartMatrices[i], startT, startR, startS);
 
 					// ドラッグ終了時点の値
 					float t[3], r[3], s[3];
-					ImGuizmo::DecomposeMatrixToComponents(&m.m[0][0], t, r, s);
+					DecomposeMatrix(m, t, r, s);
 
 					const float kEpsilon = 0.0001f; // 誤差レベルの微小変化は「変化なし」とみなす
 
@@ -824,7 +857,7 @@ void MapEditor::SaveJson(const std::string& path)
 		Math::Matrix mat = spObj->GetMatrix();
 
 		float t[3], r[3], s[3];
-		ImGuizmo::DecomposeMatrixToComponents(&mat.m[0][0], t, r, s);
+		DecomposeMatrix(mat, t, r, s);
 
 		nlohmann::json objJson;
 		objJson["name"] = spObj->GetObjectName();
@@ -1449,10 +1482,10 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 		radius = extents.Length(); // バウンディングボックスの対角半分の長さ
 	}
 
-	const float fovY = DirectX::XMConvertToRadians(45.0f);
-	const float marginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
+	constexpr float kFovY = DirectX::XMConvertToRadians(45.0f);
+	constexpr float kMarginRate = 0.9f; // 余白の余裕分(大きいほどモデルが小さく写る)
 
-	float distance = (radius / sinf(fovY * 0.5f)) * marginRate;
+	float distance = (radius / sinf(kFovY * 0.5f)) * kMarginRate;
 
 	// カメラの見る角度(斜め上から見下ろす方向ベクトル)
 	Math::Vector3 dir(0.8f, 0.8f, -0.8f);
@@ -1463,7 +1496,7 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 	Math::Matrix desiredView = Math::Matrix::CreateLookAt(eyePos, center, Math::Vector3::Up);
 	Math::Matrix camWorldForThumbnail = desiredView.Invert();
 
-	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(fovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
+	Math::Matrix proj = Math::Matrix::CreatePerspectiveFieldOfView(kFovY, 1.0f, 0.1f, distance + radius * 2.0f + 1.0f);
 
 	KdShaderManager::Instance().WriteCBCamera(camWorldForThumbnail, proj);
 
@@ -1555,6 +1588,8 @@ void MapEditor::DrawDebug()
 	if (m_isExpired) return;
 
 	m_formationEditor.DrawDebug();
+
+	DrawCollisionWire();
 }
 
 void MapEditor::DrawLitMDInstanced()
@@ -1665,6 +1700,32 @@ void MapEditor::RebuildBumpCache()
 			m_bumpMapObjects.push_back(spObj);
 		}
 	}
+
+	// 壁の数・種類・位置が変わったときだけ、グリッドを作り直す
+	size_t _signature = m_bumpMapObjects.size();
+	for (const auto& spObj : m_bumpMapObjects)
+	{
+		const Math::Matrix& _m = spObj->GetMatrix();
+		_signature = _signature * 31 + std::hash<const void*>()(spObj.get());
+		for (int i = 0; i < 16; ++i)
+		{
+			_signature = _signature * 31 + std::hash<float>()((&_m._11)[i]);
+		}
+	}
+
+	if (!m_spWallGrid || _signature != m_wallGridSignature)
+	{
+		if (!m_spWallGrid) m_spWallGrid = std::make_shared<WallGrid>();
+		m_spWallGrid->Build(m_bumpMapObjects);
+		m_wallGridSignature = _signature;
+	}
+}
+
+void MapEditor::ResolveWall(Math::Vector3& pos, float radius, float resolveRatio) const
+{
+	if (!m_spWallGrid) return;
+
+	m_spWallGrid->Resolve(pos, radius, resolveRatio);
 }
 
 std::vector<std::weak_ptr<MapObject>> MapEditor::FindMapObjects(const std::vector<std::string>& nameVec) const
@@ -1699,4 +1760,79 @@ std::vector<std::weak_ptr<MapObject>> MapEditor::FindEventMapObjects() const
 	}
 
 	return _mapObjects;
+}
+
+std::vector<std::weak_ptr<MapObject>> MapEditor::FindNameMapObjects(const std::string& objName) const
+{
+	std::vector<std::weak_ptr<MapObject>> _mapObjects;
+
+	for (const auto& _spObj : m_mapObjects)
+	{
+		std::string pureBase = _spObj->GetObjectName();
+		size_t copyPos = pureBase.find(U8("_copy("));
+		if (copyPos != std::string::npos)
+		{
+			pureBase = pureBase.substr(0, copyPos);
+		}
+
+		if (pureBase == objName)
+		{
+			_mapObjects.push_back(_spObj);
+		}
+	}
+
+	return _mapObjects;
+}
+
+std::weak_ptr<MapObject> MapEditor::FindNameMapObject(const std::string& objName) const
+{
+	const auto _found = FindNameMapObjects(objName);
+	return _found.empty() ? std::weak_ptr<MapObject>() : _found.front();
+}
+
+void MapEditor::DrawCollisionWire()
+{
+	if (!m_isShowCollision) return;
+
+	if (!m_upDebugWire)
+	{
+		m_upDebugWire = std::make_unique<KdDebugWireFrame>();
+	}
+
+	for (auto& spObj : m_mapObjects)
+	{
+		const auto _spModel = spObj->GetModel();
+		if (!_spModel) continue;
+
+		// COLノードを持たないモデルは、見た目 = 判定なので描かない
+		const auto& _colNodes = _spModel->GetCollisionMeshNodeIndices();
+		if (_colNodes == _spModel->GetDrawMeshNodeIndices()) continue;
+
+		const auto& _nodes = _spModel->GetOriginalNodes();
+
+		for (int nodeIdx : _colNodes)
+		{
+			const auto& _node = _nodes[nodeIdx];
+			if (!_node.m_spMesh) continue;
+
+			const Math::Matrix _mat = _node.m_worldTransform * spObj->GetMatrix();
+			const auto& _positions = _node.m_spMesh->GetVertexPositions();
+
+			for (const auto& face : _node.m_spMesh->GetFaces())
+			{
+				const Math::Vector3 _a = Math::Vector3::Transform(_positions[face.Idx[0]], _mat);
+				const Math::Vector3 _b = Math::Vector3::Transform(_positions[face.Idx[1]], _mat);
+				const Math::Vector3 _c = Math::Vector3::Transform(_positions[face.Idx[2]], _mat);
+
+				m_upDebugWire->AddDebugLine(_a, _b, kGreenColor);
+				m_upDebugWire->AddDebugLine(_b, _c, kGreenColor);
+				m_upDebugWire->AddDebugLine(_c, _a, kGreenColor);
+			}
+		}
+	}
+
+	// COLは壁の見た目の内側にあるので、奥でも見えるよう深度テストを切る
+	KdShaderManager::Instance().ChangeDepthStencilState(KdDepthStencilState::ZDisable);
+	m_upDebugWire->Draw();
+	KdShaderManager::Instance().UndoDepthStencilState();
 }

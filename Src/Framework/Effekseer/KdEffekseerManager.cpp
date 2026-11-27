@@ -259,7 +259,7 @@ void KdEffekseerManager::UpdateEffekseerEffect()
 {
 	if (m_isPause) { return; }
 
-	float deltaTime = Application::Instance().GetDeltaTime() * 60;
+	float deltaTime = Application::Instance().GetDeltaFrame();
 	m_efkManager->Update(deltaTime);
 
 	m_efkManager->BeginUpdate();

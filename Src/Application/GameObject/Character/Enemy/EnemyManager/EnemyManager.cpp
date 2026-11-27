@@ -1,7 +1,8 @@
 ﻿#include "EnemyManager.h"
 
-#include "../EvilSpirit/EvilSpiri.h"
-#include "../Boss/Boss.h"
+#include "../Ashigaru/Ashigaru.h"
+#include "../Shogun/Shogun.h"
+#include "../Gatekeeper/Gatekeeper.h"
 
 #include "../Formation/FormationGenerator.h"
 
@@ -11,8 +12,6 @@
 
 #include "../../../Weapon/Sword/Sword.h"
 
-#include "AssetManager.h"
-
 #include "../../../../Editor/MapEditor/MapEditor.h"
 
 #include "../../../../GameSystem/FrustumCuller/FrustumCuller.h"
@@ -21,13 +20,41 @@
 
 namespace
 {
+	// 敵の刀の大きさ(雑魚 / ボス)
+	constexpr float kSwordScale = 1.5f;
+	constexpr float kBossSwordScale = 2.0f;
+	// 刀を手に持たせるときの回転(度)とずらし
+	constexpr float kSwordRotX = 270.0f;
+	constexpr float kSwordRotY = 270.0f;
+	const Math::Vector3 kSwordOffset = Math::Vector3(-0.05f, 0.05f, -0.05f);
+	// ボスの刀の先端(攻撃の軌跡用)
+	const Math::Vector3 kBossSwordTipPos = Math::Vector3(0.0f, 0.0f, 0.7f);
+	// 刀を持たせる手の骨と、刀のモデル
+	constexpr const char* kSwordAssetName = "Wakizashi";
+	constexpr const char* kSwordBoneName = "ik_hand_gun";
+
+	// リムライト(縁の光)。色は 雑魚=赤 ボス=黒
+	const Math::Vector3 kEnemyRimColor = Math::Vector3(1.0f, 0.0f, 0.0f);
+	const Math::Vector3 kBossRimColor = Math::Vector3(0.0f, 0.0f, 0.0f);
+	constexpr float kRimPower = 2.0f;
+	constexpr float kRimIntensity = 0.4f;
+
+	// デバッグ用: 押している間、全員にダメージを与える
+	constexpr int kDebugDamageKey = 'Y';
+	constexpr int kDebugDamage = 20;
+
+	// カメラとプレイヤーの間の敵を透けさせる計算で、体の中心として見る高さ
+	constexpr float kFadeTargetHeight = 1.0f;
+	// これより短いカメラ→プレイヤーの距離は、計算しない
+	constexpr float kMinFadeLength = 0.001f;
+
 	// 敵(ボス・雑魚共通)の刀のオフセット
-	Math::Matrix CreateEnemySwordOffset(float scale = 1.5f)
+	Math::Matrix CreateEnemySwordOffset(float scale = kSwordScale)
 	{
 		return Math::Matrix::CreateScale(scale) *
-			Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
-			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
-			Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+			Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(kSwordRotX)) *
+			Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(kSwordRotY)) *
+			Math::Matrix::CreateTranslation(kSwordOffset);
 	}
 
 	// 刀を描く敵のメッシュLODの上限（０～２）
@@ -54,6 +81,9 @@ void EnemyManager::Init()
 
 	m_batches.clear();
 	m_placements.clear();
+	m_wpGatekeepers.clear();
+	m_isFinalWaveDormant = false;
+	m_dormantEnemies.clear();
 	if (_formationDataJson.contains("Placements"))
 	{
 		m_placements = _formationDataJson["Placements"].get<std::vector<FormationPlacement>>();
@@ -68,6 +98,8 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
+	m_groupId = 0;
+
 	if (m_placements.empty())
 	{
 		assert(0 && "m_placements is empty");
@@ -77,9 +109,10 @@ void EnemyManager::Init()
 
 	m_knockOutNum = 0;
 
-	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath("Wakizashi"));
+	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kSwordAssetName));
 
 	m_pAttackerVec.clear();
+	m_pGatekeeperAttackerVec.clear();
 }
 
 void EnemyManager::PreUpdate()
@@ -119,32 +152,16 @@ void EnemyManager::PreUpdate()
 		}
 	}
 
-	// 攻撃者が生存してなければベクターから削除
-	auto _it = m_pAttackerVec.begin();
-
-	while (_it != m_pAttackerVec.end())
+	// 攻撃者が生存してなければベクターから削除(足軽用・門番用の両方)
+	for (auto* pAttackers : { &m_pAttackerVec, &m_pGatekeeperAttackerVec })
 	{
-		if ((*_it) == nullptr)
-		{
-			_it = m_pAttackerVec.erase(_it);
-			continue;
-		}
-
-		if (!(*_it)->IsAlive())
-		{
-			// 生存していなければ攻撃権を削除
-			_it = m_pAttackerVec.erase(_it);
-		}
-		else
-		{
-			++_it;
-		}
+		std::erase_if(*pAttackers, [](const EnemyBase* enemy) { return !enemy || !enemy->IsAlive(); });
 	}
 
-	static Math::Vector3 playerPos = Math::Vector3::Zero;
-	if (auto spPlayer = m_wpPlayer.lock())
+	Math::Vector3 _playerPos = Math::Vector3::Zero;
+	if (auto _spPlayer = m_wpPlayer.lock())
 	{
-		playerPos = spPlayer->GetPos();
+		_playerPos = _spPlayer->GetPos();
 
 		// フレームカウンタ(Mid/Farランクの間引き周期の判定に使う。ここで1回だけ進める)
 		++m_frameCount;
@@ -152,8 +169,8 @@ void EnemyManager::PreUpdate()
 
 	for (auto& enemy : m_enemyList)
 	{
-		float distSq = (enemy->GetPos() - playerPos).LengthSquared();
-		enemy->UpdateLod(distSq, m_frameCount);
+		const float _distSq = (enemy->GetPos() - _playerPos).LengthSquared();
+		enemy->UpdateLod(_distSq, m_frameCount);
 	}
 
 	if (m_enemyList.empty())
@@ -165,10 +182,19 @@ void EnemyManager::PreUpdate()
 		}
 		else if (m_waveCnt == wave2)
 		{
-			m_waveCnt = wave3;
-			SpawnWave(m_waveCnt);
-			SpawnBoss();
+			SpawnFinalWave();
 		}
+	}
+
+	std::unordered_set<int> _alertGroups;
+	for (auto& _e : m_enemyList)
+	{
+		if (_e->IsAlive() && _e->IsEngaged() && _e->GetGroupId() >= 0)
+			_alertGroups.insert(_e->GetGroupId());
+	}
+	for (auto& _e : m_enemyList)
+	{
+		_e->SetGroupAlert(_alertGroups.contains(_e->GetGroupId()));
 	}
 }
 
@@ -183,11 +209,11 @@ void EnemyManager::Update()
 		}
 	}
 
-	if (GetAsyncKeyState('Y') & 0x8000)
+	if (GetAsyncKeyState(kDebugDamageKey) & 0x8000)
 	{
 		for (auto& _enemy : m_enemyList)
 		{
-			_enemy->OnHit(Math::Vector3::Zero, false, 0, 20);
+			_enemy->OnHit(Math::Vector3::Zero, false, 0, kDebugDamage);
 		}
 	}
 }
@@ -230,14 +256,12 @@ void EnemyManager::DrawLitInstanced()
 
 		if (_batch.m_models.empty()) continue;
 
-		const Math::Vector3 _rimColor = _batch.m_isBoss
-			? Math::Vector3(0.0f, 0.0f, 0.0f)	// ボス: 黒
-			: Math::Vector3(1.0f, 0.0f, 0.0f);	// 雑魚: 赤
+		const Math::Vector3& _rimColor = _batch.m_isBoss ? kBossRimColor : kEnemyRimColor;
 
 		// リムライトの有効化
 		_shader.SetRimLightEnable(true);
 		// リムライトの設定
-		_shader.SetRimLight(_rimColor, 2.0f, 0.4f);
+		_shader.SetRimLight(_rimColor, kRimPower, kRimIntensity);
 
 		_shader.DrawSkinModelInstanced(
 			_batch.m_spMeshData, _batch.m_models, _batch.m_worlds,
@@ -271,7 +295,7 @@ void EnemyManager::DrawLitMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordDrawMax);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordDrawMax);
 }
 
 void EnemyManager::GenerateDepthMapFromLightMDInstanced()
@@ -283,7 +307,7 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	//===================================================
 	if (m_swordWorlds.empty()) return;
 
-	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, (UINT)kSwordShadowMax);
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordShadowMax);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -316,13 +340,34 @@ int EnemyManager::GetBossHP() const
 	return m_spBoss->GetHP();
 }
 
+bool EnemyManager::IsGatekeeperDefeated() const
+{
+	// まだ出ていないなら、倒したことにはしない
+	if (m_wpGatekeepers.empty()) return false;
+
+	for (const auto& _wpGatekeeper : m_wpGatekeepers)
+	{
+		// 完全に消えるまで(死亡演出が終わって Expired になるまで)は未達成
+		const auto _spGatekeeper = _wpGatekeeper.lock();
+		if (_spGatekeeper && !_spGatekeeper->IsExpired()) return false;
+	}
+
+	return true;
+}
+
+bool EnemyManager::IsGatekeeper(EnemyBase* enemy) const
+{
+	return dynamic_cast<Gatekeeper*>(enemy) != nullptr;
+}
+
 bool EnemyManager::HasAttackToken(EnemyBase* enemy)
 {
 	// ヌルポインタ、ボスはfalseを返す
 	if (!enemy || enemy == m_spBoss.get()) return false;
 
-	// 攻撃権を所持しているか確認する
-	for (auto _enemy : m_pAttackerVec)
+	// 攻撃権を所持しているか確認する(足軽用・門番用で枠が違う)
+	const auto& _attackerVec = IsGatekeeper(enemy) ? m_pGatekeeperAttackerVec : m_pAttackerVec;
+	for (auto _enemy : _attackerVec)
 	{
 		if (_enemy == enemy)
 		{
@@ -341,15 +386,76 @@ bool EnemyManager::TryAcquireAttackToken(EnemyBase* enemy)
 	// すでに権利を持っていれば追加処理をしない
 	if (HasAttackToken(enemy)) return true;
 
-	// 攻撃者が上限値より小さいなら追加
-	if (m_pAttackerVec.size() < kAttackTokenMax)
+	// 攻撃者が上限値より小さいなら追加(足軽用・門番用で枠が違う)
+	const bool _isGatekeeper = IsGatekeeper(enemy);
+	auto& _attackerVec = _isGatekeeper ? m_pGatekeeperAttackerVec : m_pAttackerVec;
+	const size_t _tokenMax = _isGatekeeper ? kGatekeeperAttackTokenMax : kAttackTokenMax;
+
+	if (_attackerVec.size() < _tokenMax)
 	{
-		m_pAttackerVec.push_back(enemy);
+		_attackerVec.push_back(enemy);
 		return true;
 	}
 	else
 	{
 		return false;
+	}
+}
+
+void EnemyManager::SetEventHold(bool isHold)
+{
+	m_isEventHold = isHold;
+
+	for (auto& spEnemy : m_enemyList)
+	{
+		// 最後のエリアの敵は、登場演出が始まるまで、ムービー中でなくても動かさない
+		const bool _isDormant = m_isFinalWaveDormant && m_dormantEnemies.contains(spEnemy.get());
+		spEnemy->SetEventHold(isHold || _isDormant);
+	}
+}
+
+void EnemyManager::SpawnFinalWave()
+{
+	// すでに出している(または、クリア後)なら何もしない
+	if (m_waveCnt >= wave3) return;
+
+	m_waveCnt = wave3;
+
+	const size_t _firstIndex = m_enemyList.size();
+	SpawnWave(m_waveCnt);
+
+	// 出した敵とボスを、登場演出が始まるまで動かさない
+	m_isFinalWaveDormant = true;
+	for (size_t n = _firstIndex; n < m_enemyList.size(); ++n)
+	{
+		m_enemyList[n]->SetEventHold(true);
+		m_dormantEnemies.insert(m_enemyList[n].get());
+	}
+}
+
+void EnemyManager::WakeFinalWave()
+{
+	// 実際に動くのは、次の SetEventHold() から(演出中は、ムービーの待機が続く)
+	m_isFinalWaveDormant = false;
+	m_dormantEnemies.clear();
+}
+
+void EnemyManager::RemoveEnemiesOutside(const Math::Vector3& center, const Math::Vector3& extents)
+{
+	for (auto& spEnemy : m_enemyList)
+	{
+		if (spEnemy == m_spBoss) continue;
+
+		const Math::Vector3 _pos = spEnemy->GetPos();
+		const bool _isInside =
+			std::abs(_pos.x - center.x) <= extents.x &&
+			std::abs(_pos.z - center.z) <= extents.z;
+		if (_isInside) continue;
+
+		// 攻撃権を返し、倒した数に数えないようにしてから消す
+		AttackTokenRelease(spEnemy.get());
+		spEnemy->SetKnockOutCntFlg(false);
+		spEnemy->SetExpired(true);
 	}
 }
 
@@ -359,54 +465,29 @@ void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 
 	// 指定した攻撃者を削除
 	std::erase(m_pAttackerVec, enemy);
+	std::erase(m_pGatekeeperAttackerVec, enemy);
 }
 
 void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 {
-	// モデルのパスを取得
-	const auto& _modelPath = ASSET_MGR.GetFilePath("EnemyLOD1");
-
 	// 配置のベクターを取得
 	const auto _posVec = FormationGenerator::CreatePositions(placement);
 
-	// HPの設定
-	const int _hp = m_json["Enemy"]["HP"];
+	// 敵の向き
+	const float _angY = FormationGenerator::GetEnemyAngY(placement);
 
 	for (const auto& offset : _posVec)
 	{
-		auto _spModel = std::make_shared<KdModelWork>();
-		_spModel->SetModelData(_modelPath);
-
-		auto _enemy = std::make_shared<EvilSpirit>();
-		_enemy->SetModel(_spModel);
-		_enemy->SetJsonData(m_json);
-		_enemy->Init();
-		_enemy->SetPos(offset);
-		_enemy->SetRotY(FormationGenerator::GetEnemyAngY(placement));
-		_enemy->SetHitPoint(_hp);
-
-		if (auto spPlayer = m_wpPlayer.lock())
+		switch (placement.enemyType)
 		{
-			_enemy->SetTarget(spPlayer);
+		case EnemyType::Ashigaru:	SpawnAshigaru(offset, _angY);	break;
+		case EnemyType::Gatekeeper:	SpawnGatekeeper(offset, _angY);	break;
+		case EnemyType::Shogun:		SpawnShogun(offset, _angY);		break;
 		}
-
-		// this(EnemyManager)ポインタを渡す
-		_enemy->SetEnemyManager(this);
-
-		m_enemyList.push_back(_enemy);
-		SceneManager::Instance().AddObject(_enemy);
-
-		// 刀の生成
-		auto spEnemySword = std::make_shared<Sword>();
-		spEnemySword->SetTrailEnable(false);
-		spEnemySword->SetInstancedDraw(true);	// 描画はEnemyManagerがまとめて行う
-		spEnemySword->Init();
-		spEnemySword->SetOwner(_enemy);
-		spEnemySword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset());
-		SceneManager::Instance().AddObject(spEnemySword);
-
-		_enemy->SetWeapon(spEnemySword);
 	}
+
+	// グループIDをカウントアップする
+	++m_groupId;
 }
 
 void EnemyManager::SpawnWave(int wave)
@@ -414,54 +495,67 @@ void EnemyManager::SpawnWave(int wave)
 	for (const auto& placement : m_placements)
 	{
 		// 指定されたウェーブの配置データだけを使って敵を生成
-		if (placement.wave == wave)
-		{
-			SpawnEnemy(placement);
-		}
+		if (placement.wave == wave) { SpawnEnemy(placement); }
 	}
 }
 
-void EnemyManager::SpawnBoss()
+void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, const std::string& assetName,
+	const Math::Vector3& pos, float angY, int hp)
 {
-	auto _spModel = std::make_shared<KdModelWork>();
-	_spModel->SetModelData(ASSET_MGR.GetFilePath("Enemy"));
+	auto spModel = std::make_shared<KdModelWork>();
+	spModel->SetModelData(ASSET_MGR.GetFilePath(assetName));
 
-	m_spBoss = std::make_shared<Boss>();
-	m_spBoss->SetModel(_spModel);
-	m_spBoss->SetJsonData(m_json);
-	m_spBoss->Init();
-
-	Math::Vector3 pos =
-	{
-		m_json["Boss"]["Pos"]["X"],
-		m_json["Boss"]["Pos"]["Y"],
-		m_json["Boss"]["Pos"]["Z"]
-	};
-
-	m_spBoss->SetPos(pos);
-	m_spBoss->SetHitPoint(m_json["Boss"]["HP"]);
-	m_spBoss->SetRotY(m_json["Boss"]["AngY"]);
+	spEnemy->SetModel(spModel);
+	spEnemy->SetJsonData(m_json);
+	spEnemy->Init();
+	spEnemy->SetPos(pos);
+	spEnemy->SetRotY(angY);
+	spEnemy->SetHitPoint(hp);
+	spEnemy->SetGroupId(m_groupId);
 
 	if (auto spPlayer = m_wpPlayer.lock())
 	{
-		m_spBoss->SetTarget(spPlayer);
+		spEnemy->SetTarget(spPlayer);
 	}
 
-	m_enemyList.push_back(m_spBoss);
+	// this(EnemyManager)ポインタを渡す
+	spEnemy->SetEnemyManager(this);
+	spEnemy->SetEventHold(m_isEventHold);
 
-	SceneManager::Instance().AddObject(m_spBoss);
+	m_enemyList.push_back(spEnemy);
+	SceneManager::Instance().AddObject(spEnemy);
+}
 
-	//Math::Matrix mSwordOffsetWorld =
-	//	Math::Matrix::CreateScale(2.0f) *
-	//	Math::Matrix::CreateRotationX(DirectX::XMConvertToRadians(270)) *
-	//	Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(270)) *
-	//	Math::Matrix::CreateTranslation(Math::Vector3(-0.05f, 0.05f, -0.05f));
+void EnemyManager::SpawnAshigaru(const Math::Vector3& pos, float angY)
+{
+	auto spEnemy = std::make_shared<Ashigaru>();
+	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Enemy"]["HP"].get<int>());
 
+	EquipSword(spEnemy);
+}
+
+void EnemyManager::SpawnGatekeeper(const Math::Vector3& pos, float angY)
+{
+	// 足軽と同じモデルと刀を使う(体の大きさは Gatekeeper が決める)
+	auto spEnemy = std::make_shared<Gatekeeper>();
+	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Gatekeeper"]["HP"].get<int>());
+
+	m_wpGatekeepers.push_back(spEnemy);
+
+	EquipSword(spEnemy);
+}
+
+void EnemyManager::SpawnShogun(const Math::Vector3& pos, float angY)
+{
+	m_spBoss = std::make_shared<Shogun>();
+	RegisterEnemy(m_spBoss, "Enemy", pos, angY, m_json["Boss"]["HP"].get<int>());
+
+	// 将軍の刀は、インスタンシングせず単独で描く
 	m_spSword = std::make_shared<Sword>();
 	m_spSword->Init();
 	m_spSword->SetOwner(m_spBoss);
-	m_spSword->SetTipPos(Math::Vector3(0, 0, 0.7f));
-	m_spSword->SetParam("Wakizashi", "ik_hand_gun", CreateEnemySwordOffset(2.0f));
+	m_spSword->SetTipPos(kBossSwordTipPos);
+	m_spSword->SetParam(kSwordAssetName, kSwordBoneName, CreateEnemySwordOffset(kBossSwordScale));
 	SceneManager::Instance().AddObject(m_spSword);
 
 	m_spBoss->SetSword(m_spSword);
@@ -488,9 +582,11 @@ void EnemyManager::BuildInstanceBatches()
 		const bool _isFade = spPlayer && spPlayer->IsEnemyFade();
 		const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
 
-		Math::Vector3 _toPlayer = _playerPos + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+		const Math::Vector3 _targetOffset = Math::Vector3(0.0f, kFadeTargetHeight, 0.0f);
+
+		Math::Vector3 _toPlayer = _playerPos + _targetOffset - _camPos;
 		const float _length = _toPlayer.Length();
-		const bool _isValid = _isFade && _length > 0.001f;
+		const bool _isValid = _isFade && _length > kMinFadeLength;
 		if (_isValid) { _toPlayer /= _length; }
 
 		const float _step = kFadeMax / kFadeTime * Application::Instance().GetDeltaTime();
@@ -501,7 +597,7 @@ void EnemyManager::BuildInstanceBatches()
 
 			if (_isValid)
 			{
-				const Math::Vector3 _v = _enemy->GetPos() + Math::Vector3(0.0f, 1.0f, 0.0f) - _camPos;
+				const Math::Vector3 _v = _enemy->GetPos() + _targetOffset - _camPos;
 				const float _along = _v.Dot(_toPlayer);	// カメラからプレイヤー方向への距離
 
 				if (_along > 0.0f && _along < _length - kFadeNearPlayer)
@@ -596,7 +692,7 @@ void EnemyManager::BuildSwordWorlds()
 
 	for (const auto& candidate : m_candidates)
 	{
-		if ((int)m_swordWorlds.size() >= kSwordDrawMax) break;
+		if (static_cast<int>(m_swordWorlds.size()) >= kSwordDrawMax) break;
 
 		const auto& _enemy = candidate.m_spEnemy;
 
@@ -618,6 +714,19 @@ void EnemyManager::BuildSwordWorlds()
 		m_swordWorlds.push_back(_mWorld);
 		m_swordDitherRates.push_back(_ditherRate);
 	}
+}
+
+void EnemyManager::EquipSword(const std::shared_ptr<EnemyBase>& spEnemy)
+{
+	auto spSword = std::make_shared<Sword>();
+	spSword->SetTrailEnable(false);
+	spSword->SetInstancedDraw(true);	// 通常は、描画はEnemyManagerがまとめて行う
+	spSword->Init();
+	spSword->SetOwner(spEnemy);
+	spSword->SetParam(kSwordAssetName, kSwordBoneName, CreateEnemySwordOffset());
+	SceneManager::Instance().AddObject(spSword);
+
+	spEnemy->SetWeapon(spSword);
 }
 
 void EnemyManager::InstanceBatch::Clear()

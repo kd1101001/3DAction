@@ -11,7 +11,7 @@ public:
 	static const int maxBoneBufferSize = 300;
 
 	// シャドウマップの解像度
-	static constexpr int kShadowMapSize = 3072;
+	static constexpr int kShadowMapSize = 2048;
 
 	// インスタンシングのバッチ上限数
 	static constexpr int kMaxInstancedBatch = 8;

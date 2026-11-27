@@ -6,8 +6,6 @@
 
 #include "../../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
 
-#include "AssetManager.h"
-
 #include "../../../main.h"
 
 void GameUI::Init()
@@ -67,7 +65,7 @@ void GameUI::PreUpdate()
 	{
 		if ((*it)->IsExpired())
 		{
-			m_uiList.erase(it);
+			it = m_uiList.erase(it);
 		}
 		else
 		{
@@ -78,7 +76,7 @@ void GameUI::PreUpdate()
 
 void GameUI::Update()
 {
-	const float dt = Application::Instance().GetDeltaTime() * 60;
+	const float dt = Application::Instance().GetDeltaFrame();
 
 	for (auto& ui : m_uiList)
 	{
@@ -136,7 +134,7 @@ void GameUI::Update()
 		srcRect.x = 0;
 		srcRect.y = 0;
 		srcRect.width = (long)(m_playerHPSize.x * ratio);
-		srcRect.height = m_spPlayerHP->GetSize().y;
+		srcRect.height = static_cast<long>(m_spPlayerHP->GetSize().y);
 		m_spPlayerHP->SetRectangle(srcRect);
 	}
 
@@ -161,7 +159,7 @@ void GameUI::Update()
 			srcRect.x = 0;
 			srcRect.y = 0;
 			srcRect.width = (long)(m_bossHPSize.x * ratio);
-			srcRect.height = m_spBossHP->GetSize().y;
+			srcRect.height = static_cast<long>(m_spBossHP->GetSize().y);
 			m_spBossHP->SetRectangle(srcRect);
 		}
 	}
@@ -204,7 +202,7 @@ void GameUI::DrawSprite()
 					y = 360 - _letterBoxTex->GetHeight() / 2.0f :
 					y = -360 + _letterBoxTex->GetHeight() / 2.0f;
 
-				KdShaderManager::Instance().m_spriteShader.DrawTex(_letterBoxTex, 0, y, nullptr, &col);
+				KdShaderManager::Instance().m_spriteShader.DrawTex(_letterBoxTex, 0, static_cast<int>(y), nullptr, &col);
 			}
 		}
 	}

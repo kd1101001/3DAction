@@ -1,5 +1,4 @@
 ﻿#include "Sky.h"
-#include "AssetManager.h"
 
 void Sky::Init()
 {

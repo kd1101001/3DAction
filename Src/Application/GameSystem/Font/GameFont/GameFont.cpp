@@ -2,8 +2,6 @@
 
 #include "../../../main.h"
 
-#include "AssetManager.h"
-
 void GameFont::Init()
 {
 	m_knockOutNum = 0;
@@ -11,7 +9,6 @@ void GameFont::Init()
 	m_size = 0.5f;
 	m_koPos = { 0,-330 };
 
-	m_spWidthFrame = std::make_shared<KdTexture>();
 	m_spWidthFrame = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath("WidthFrameTex"));
 	m_widthSize = { 470,150 };
 
@@ -78,7 +75,7 @@ void GameFont::SetAttackCoolRate(int index, float rate)
 
 void GameFont::Update()
 {
-	const float _dt = Application::Instance().GetDeltaTime() * 60;
+	const float _dt = Application::Instance().GetDeltaFrame();
 
 	if (m_isAct)
 	{
@@ -187,8 +184,8 @@ void GameFont::DrawSprite()
 				? kWhiteColor : Math::Color(kIconDimRate, kIconDimRate, kIconDimRate, 1.0f);
 
 			KdShaderManager::Instance().m_spriteShader.DrawTex(
-				_spIcon, kButtonPosX[n], kButtonPosY,
-				_spIcon->GetWidth() * _scale, _spIcon->GetHeight() * _scale,
+				_spIcon, (int)kButtonPosX[n], (int)kButtonPosY,
+				static_cast<int>(_spIcon->GetWidth() * _scale), static_cast<int>(_spIcon->GetHeight() * _scale),
 				nullptr, &_iconColor, Math::Vector2(0.5f, 0.5f));
 
 			// クールタイム中: 黒い画像を、上から削っていく(暗い部分が上から減る)
@@ -227,8 +224,8 @@ void GameFont::DrawSprite()
 			{
 				KdShaderManager::Instance().m_spriteShader.DrawTex(
 					_spBadge,
-					kButtonPosX[n] + kBadgeOffsetX * _scale, kButtonPosY + kBadgeOffsetY * _scale,
-					_spBadge->GetWidth() * _scale, _spBadge->GetHeight() * _scale,
+					static_cast<int>(kButtonPosX[n] + kBadgeOffsetX * _scale), static_cast<int>(kButtonPosY + kBadgeOffsetY * _scale),
+					static_cast<int>(_spBadge->GetWidth() * _scale), static_cast<int>(_spBadge->GetHeight() * _scale),
 					nullptr, nullptr, Math::Vector2(0.5f, 0.5f));
 			}
 			continue;

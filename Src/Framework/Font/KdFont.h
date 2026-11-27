@@ -7,9 +7,9 @@
 //=====================================================================
 struct KdFontData
 {
-	std::shared_ptr<KdTexture>	FontTex	= nullptr;	// 文字テクスチャ
-	char						Bytes		= 1;	// 1:1バイト文字 2:2バイト文字
-	uint16_t					Code		= 0;	// 文字コード
+	std::shared_ptr<KdTexture>	FontTex = nullptr;	// 文字テクスチャ
+	char						Bytes = 1;	// 1:1バイト文字 2:2バイト文字
+	uint16_t					Code = 0;	// 文字コード
 
 	// テクスチャの使用容量取得
 	UINT DEBUG_GetBytes()
@@ -27,7 +27,7 @@ struct KdFontData
 //
 // 文字列をテクスチャとして生成することができる
 //=====================================================================
-class KdFontSprite{
+class KdFontSprite {
 	struct TexData;
 
 public:
@@ -36,11 +36,11 @@ public:
 	~KdFontSprite() { Release(); }
 
 	// 文字リスト取得
-	std::vector<std::shared_ptr<KdFontData>>&	GetTexList()	{ return m_TexList;		}
+	std::vector<std::shared_ptr<KdFontData>>& GetTexList() { return m_TexList; }
 	// 文字列の総幅を取得
-	int											GetTotalWidth()	{ return m_TotalWidth;	}
+	int											GetTotalWidth() { return m_TotalWidth; }
 	// 文字列取得
-	std::string									GetString()		{ return m_String;		}
+	std::string									GetString() { return m_String; }
 
 	//------------------------------------------------------------
 	// 解放
@@ -49,8 +49,8 @@ public:
 	{
 		m_TexList.clear();
 
-		m_TotalWidth	= 0;
-		m_String		= "";
+		m_TotalWidth = 0;
+		m_String = "";
 	}
 
 	//------------------------------------------------------------
@@ -125,32 +125,32 @@ public:
 		auto& node = m_FontTbl[fontNo].CreatedFontDataTbl;
 		for (auto& n : node)
 		{
-			totalByes += n->DEBUG_GetBytes();
+			if (n) { totalByes += n->DEBUG_GetBytes(); }
 		}
 		return totalByes;
 	}
-	HFONT								m_hFont;
+	HFONT								m_hFont = {};
 private:
 
 	// フォント登録データ
 	struct FontData
 	{
-		HFONT hFont;														// フォントハンドル
+		HFONT hFont{};														// フォントハンドル
 		std::array<std::shared_ptr<KdFontData>, 65536>	CreatedFontDataTbl;	// 作成済みフォントデータ配列
 	};
 	std::array<FontData, 10>			m_FontTbl;							// 登録されたフォントの配列
 
 	HWND								m_hWnd = 0;							// ウィンドウハンドル
 	HDC									m_hDC = 0;							// デバイスコンテキスト
-	
+
 	std::map<std::string, int>			m_LoadedFontMap;					// 追加したttfファイルのリスト
 
 	//=====================================================
 	// シングルトンパターン
 	//=====================================================
 private:
-	KdFontManager()		{}
-	~KdFontManager()	{}
+	KdFontManager() {}
+	~KdFontManager() {}
 
 public:
 	static KdFontManager& Instance()

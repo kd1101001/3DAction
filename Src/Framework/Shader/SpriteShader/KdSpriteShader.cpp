@@ -217,7 +217,7 @@ void KdSpriteShader::SetScissorRect(const Math::Rectangle& rect)
 	KdDirect3D::Instance().WorkDevContext()->RSSetScissorRects(1, &rc);
 }
 
-void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, const int antiAliasingFlag, float scale, const Math::Vector2& pivot = { 0.5f, 0.5f }, const Math::Color* outlineColor = &kBlackColor, int outlineThickness = 1)
+void KdSpriteShader::DrawFont(std::shared_ptr<KdFontSprite>& fontSprite, const Math::Vector2& Pos, const Math::Color* color, int /*antiAliasingFlag*/, float scale, const Math::Vector2& pivot = { 0.5f, 0.5f }, const Math::Color* outlineColor = &kBlackColor, int outlineThickness = 1)
 {
 	if (fontSprite == nullptr)					return;
 	if (fontSprite->GetTexList().size() == 0)	return;

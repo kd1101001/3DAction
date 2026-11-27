@@ -319,7 +319,7 @@ void KdPostProcessShader::RadialBlurProcess()
 {
 	if (m_radialBlurTimer <= 0.0f) return;
 
-	m_radialBlurTimer -= (Application::Instance().GetDeltaTime() * 60);
+	m_radialBlurTimer -= (Application::Instance().GetDeltaFrame());
 	if (m_radialBlurTimer < 0.0f) m_radialBlurTimer = 0.0f;
 
 	m_cb0_RadialBlurInfo.Work().Strength = (m_radialBlurTimer / m_radialBlurDuration) * kRadialBlurStrength;
@@ -333,7 +333,7 @@ void KdPostProcessShader::ChromaticAberrationProcess()
 {
 	if (m_chromaticAberrationTimer <= 0.0f) return;
 
-	m_chromaticAberrationTimer -= (Application::Instance().GetDeltaTime() * 60);
+	m_chromaticAberrationTimer -= (Application::Instance().GetDeltaFrame());
 	if (m_chromaticAberrationTimer < 0.0f) m_chromaticAberrationTimer = 0.0f;
 
 	m_cb0_ChromaticAberrationInfo.Work().Strength =

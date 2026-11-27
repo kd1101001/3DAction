@@ -22,6 +22,24 @@ namespace
 		return FormationType::Circle;	// 未知の文字列は円にする
 	}
 
+	const char* ToString(EnemyType type)
+	{
+		switch (type)
+		{
+		case EnemyType::Ashigaru:   return "Ashigaru";
+		case EnemyType::Gatekeeper: return "Gatekeeper";
+		case EnemyType::Shogun:     return "Shogun";
+		}
+		return "Ashigaru";
+	}
+
+	EnemyType ToEnemyType(const std::string& name)
+	{
+		if (name == "Gatekeeper") return EnemyType::Gatekeeper;
+		if (name == "Shogun")     return EnemyType::Shogun;
+		return EnemyType::Ashigaru;	// 未知の文字列、古いJsonは足軽にする
+	}
+
 	const char* ToString(FacingMode mode)
 	{
 		switch (mode)
@@ -45,6 +63,7 @@ void to_json(nlohmann::json& json, const FormationPlacement& placement)
 	{
 		{ "Id",         placement.id },
 		{ "Type",       ToString(placement.type) },
+		{ "EnemyType",  ToString(placement.enemyType) },
 		{ "Pos",        { placement.pos.x, placement.pos.y, placement.pos.z } },
 		{ "AngY",       placement.angY },
 		{ "Count",      placement.spawnNum },
@@ -53,24 +72,27 @@ void to_json(nlohmann::json& json, const FormationPlacement& placement)
 		{ "Columns",    placement.columns },
 		{ "FacingMode", ToString(placement.facingMode) },
 		{ "EnemyAngY",  placement.enemyAngY },
-		{ "Radius",     placement.sparseRadius }
+		{ "Radius",     placement.sparseRadius },
+		{ "Spacing",    placement.spacing }
 	};
 }
 
-void from_json(const nlohmann::json & json, FormationPlacement & placement)
+void from_json(const nlohmann::json& json, FormationPlacement& placement)
 {
-	placement.id		= json.value("Id", 0);
-	placement.type		= ToFormationType(json.value("Type", std::string("Circle")));
-	placement.angY		= json.value("AngY", 0.0f);
-	placement.spawnNum	= json.value("Count", 1);
-	placement.seed		= json.value("Seed", 0);
-	placement.wave		= json.value("Wave", 0);
+	placement.id = json.value("Id", 0);
+	placement.type = ToFormationType(json.value("Type", std::string("Circle")));
+	placement.angY = json.value("AngY", 0.0f);
+	placement.spawnNum = json.value("Count", 1);
+	placement.seed = json.value("Seed", 0);
+	placement.wave = json.value("Wave", 0);
 
 	// 新しい項目は、無い場合(古いJson)でも既定値で読める
-	placement.columns		= json.value("Columns", 5);
-	placement.facingMode	= ToFacingMode(json.value("FacingMode", std::string("Formation")));
-	placement.enemyAngY		= json.value("EnemyAngY", 0.0f);
-	placement.sparseRadius	= json.value("Radius", 10.0f);
+	placement.enemyType = ToEnemyType(json.value("EnemyType", std::string("Ashigaru")));
+	placement.columns = json.value("Columns", 5);
+	placement.facingMode = ToFacingMode(json.value("FacingMode", std::string("Formation")));
+	placement.enemyAngY = json.value("EnemyAngY", 0.0f);
+	placement.sparseRadius = json.value("Radius", 10.0f);
+	placement.spacing = std::max(kMinFormationSpacing, json.value("Spacing", kDefaultFormationSpacing));
 
 	if (json.contains("Pos") && json["Pos"].size() == 3)
 	{

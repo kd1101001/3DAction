@@ -7,7 +7,7 @@ struct KdFPSController
 {
 	// FPS制御
 	int		m_nowfps = 0;		// 現在のFPS値
-	int		m_maxFps = 120;		// 最大FPS
+	int		m_maxFps = 240;		// 最大FPS
 
 	void Init();
 
@@ -30,5 +30,6 @@ private:
 
 	float		m_DeltaTime = 0;			// デルタタイム
 
-	const int	kSecond = 1000;				// １秒のミリ秒
+	static constexpr float kMaxDeltaTime = 0.05f;	// 20FPS相当。これ以上は1フレームで進めない
+	static constexpr int   kSecond = 1000;			// １秒のミリ秒
 };

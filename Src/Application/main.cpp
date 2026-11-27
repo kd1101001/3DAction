@@ -1,7 +1,5 @@
 ﻿#include "main.h"
 
-#include "AssetManager.h"
-
 #include "Scene/SceneManager.h"
 
 #include "Editor/MapEditor/MapEditor.h"
@@ -168,7 +166,7 @@ bool Application::Init(int w, int h)
 	//===================================================================
 	// ウィンドウ作成
 	//===================================================================
-	if (m_window.Create(w, h, "攻城無双", "Window") == false) {
+	if (m_window.Create(w, h, "百斬一閃", "Window") == false) {
 		MessageBoxA(nullptr, "ウィンドウ作成に失敗", "エラー", MB_OK);
 		return false;
 	}
@@ -392,7 +390,7 @@ void Application::Execute()
 
 		m_hitStopController.Update(m_fpsController.GetDeltaTime());
 
-		std::string titleBar = "攻城無双｜FPS:" + std::to_string(m_fpsController.m_nowfps);
+		std::string titleBar = "百斬一閃｜FPS:" + std::to_string(m_fpsController.m_nowfps);
 		SetWindowTextA(m_window.GetWndHandle(), titleBar.c_str());
 	}
 

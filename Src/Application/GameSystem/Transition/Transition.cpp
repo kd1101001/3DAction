@@ -1,7 +1,5 @@
 ﻿#include "Transition.h"
 
-#include "AssetManager.h"
-
 #include "../../main.h"
 
 void Transition::Init()
@@ -16,7 +14,7 @@ void Transition::Init()
 
 void Transition::Update()
 {
-	m_alpha += m_alphaAdd * (Application::Instance().GetDeltaTime() * 60);
+	m_alpha += m_alphaAdd * (Application::Instance().GetDeltaFrame());
 	m_color = { 1,1,1,m_alpha };
 
 	m_alpha = std::clamp(m_alpha, 0.0f, 1.0f);

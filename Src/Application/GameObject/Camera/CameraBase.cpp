@@ -78,8 +78,6 @@ void CameraBase::UpdateRotateByMouse()
 
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 
-	// デルタタイムを取得
-	float dt = Application::Instance().GetDeltaTime() * 60;
 	// カメラ回転の補正値
 	float value = 0.15f;
 

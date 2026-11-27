@@ -17,7 +17,7 @@ void LightKnockBack::Update()
 	// ノックバック対象の座標確定処理
 	// 
 	// ===============================================
-	*m_spPos += m_dir * m_knockBackSpeed * (Application::Instance().GetDeltaTime() * 60);
+	*m_spPos += m_dir * m_knockBackSpeed * (Application::Instance().GetDeltaFrame());
 
 
 	// ===============================================

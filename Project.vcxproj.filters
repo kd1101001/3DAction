@@ -127,9 +127,6 @@
     <Filter Include="Src\Application\GameObject\Character\Enemy">
       <UniqueIdentifier>{a8dd80c1-9857-46f0-a886-f1d67fadc0f5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\GameObject\Character\Enemy\EvilSpirit">
-      <UniqueIdentifier>{db2e9da3-257f-4027-9aac-614964978b15}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\Action\Hit">
       <UniqueIdentifier>{8a12cc26-f5ad-4c7f-beaa-febffe601b57}</UniqueIdentifier>
     </Filter>
@@ -184,15 +181,6 @@
     <Filter Include="Src\Application\GameSystem\HitStopController">
       <UniqueIdentifier>{ed8d5761-f95a-4ad7-8322-7ef97e31a963}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Src\Application\GameObject\Character\Enemy\Boss">
-      <UniqueIdentifier>{f51fde99-9d06-413a-a62c-d6be9a66027f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Src\Application\GameObject\Weapon\Arrow">
-      <UniqueIdentifier>{f4ed0577-edf3-4014-988a-1c078d195f6f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Src\Application\GameObject\Weapon\Arrow\Shader">
-      <UniqueIdentifier>{ca3bd38b-4897-4a3c-83a4-4486cbc68d71}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Src\Application\GameSystem\UI\ResultUI">
       <UniqueIdentifier>{3ac11754-a206-40bc-b60f-c287a36c1e1c}</UniqueIdentifier>
     </Filter>
@@ -234,6 +222,21 @@
     </Filter>
     <Filter Include="Src\Application\GameObject\Character\Player\AttackMoveController">
       <UniqueIdentifier>{cdae359f-9a09-4edb-b103-9baf8b10290a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\Ashigaru">
+      <UniqueIdentifier>{db2e9da3-257f-4027-9aac-614964978b15}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\Shogun">
+      <UniqueIdentifier>{f51fde99-9d06-413a-a62c-d6be9a66027f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\Enemy\Gatekeeper">
+      <UniqueIdentifier>{b80435cc-c32c-4a13-96df-63844775687f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\GameObject\Character\WallGrid">
+      <UniqueIdentifier>{d2a07654-2dc5-44ff-a03b-3f723ba9af11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Src\Application\Editor\MapObject\Torch">
+      <UniqueIdentifier>{306f783b-d2c6-4ee1-b93a-1e6c6f098ea5}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -444,9 +447,6 @@
     <ClInclude Include="Src\Application\Action\Attack\Attack.h">
       <Filter>Src\Application\Action\Attack</Filter>
     </ClInclude>
-    <ClInclude Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.h">
-      <Filter>Src\Application\GameObject\Character\Enemy\EvilSpirit</Filter>
-    </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Character\Enemy\EnemyBase.h">
       <Filter>Src\Application\GameObject\Character\Enemy</Filter>
     </ClInclude>
@@ -494,15 +494,6 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\HitStopController\HitStopController.h">
       <Filter>Src\Application\GameSystem\HitStopController</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.h">
-      <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\Arrow.h">
-      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
-    </ClInclude>
-    <ClInclude Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.h">
-      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClInclude>
     <ClInclude Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.h">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
@@ -560,6 +551,21 @@
     </ClInclude>
     <ClInclude Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.h">
       <Filter>Src\Application\GameObject\Character\Player\AttackMoveController</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Ashigaru\Ashigaru.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Ashigaru</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Shogun\Shogun.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Shogun</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\Enemy\Gatekeeper\Gatekeeper.h">
+      <Filter>Src\Application\GameObject\Character\Enemy\Gatekeeper</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\GameObject\Character\WallGrid\WallGrid.h">
+      <Filter>Src\Application\GameObject\Character\WallGrid</Filter>
+    </ClInclude>
+    <ClInclude Include="Src\Application\Editor\MapObject\Torch\TorchManager.h">
+      <Filter>Src\Application\Editor\MapObject\Torch</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -740,9 +746,6 @@
     <ClCompile Include="Src\Application\Action\Attack\Attack.cpp">
       <Filter>Src\Application\Action\Attack</Filter>
     </ClCompile>
-    <ClCompile Include="Src\Application\GameObject\Character\Enemy\EvilSpirit\EvilSpiri.cpp">
-      <Filter>Src\Application\GameObject\Character\Enemy\EvilSpirit</Filter>
-    </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Enemy\EnemyBase.cpp">
       <Filter>Src\Application\GameObject\Character\Enemy</Filter>
     </ClCompile>
@@ -784,15 +787,6 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\HitStopController\HitStopController.cpp">
       <Filter>Src\Application\GameSystem\HitStopController</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Boss\Boss.cpp">
-      <Filter>Src\Application\GameObject\Character\Enemy\Boss</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\Arrow.cpp">
-      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
-    </ClCompile>
-    <ClCompile Include="Src\Application\GameObject\Weapon\Arrow\ArrowManager.cpp">
-      <Filter>Src\Application\GameObject\Weapon\Arrow</Filter>
     </ClCompile>
     <ClCompile Include="Src\Application\GameSystem\UI\ResultUI\ResultUI.cpp">
       <Filter>Src\Application\GameSystem\UI\ResultUI</Filter>
@@ -847,6 +841,21 @@
     </ClCompile>
     <ClCompile Include="Src\Application\GameObject\Character\Player\AttackMoveController\AttackMoveController.cpp">
       <Filter>Src\Application\GameObject\Character\Player\AttackMoveController</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Ashigaru\Ashigaru.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Ashigaru</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Shogun\Shogun.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Shogun</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\Enemy\Gatekeeper\Gatekeeper.cpp">
+      <Filter>Src\Application\GameObject\Character\Enemy\Gatekeeper</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\GameObject\Character\WallGrid\WallGrid.cpp">
+      <Filter>Src\Application\GameObject\Character\WallGrid</Filter>
+    </ClCompile>
+    <ClCompile Include="Src\Application\Editor\MapObject\Torch\TorchManager.cpp">
+      <Filter>Src\Application\Editor\MapObject\Torch</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -920,9 +929,6 @@
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_RadialBlur.hlsl">
       <Filter>Src\Framework\Shader\PostProcessShader</Filter>
-    </FxCompile>
-    <FxCompile Include="Src\Application\GameObject\Weapon\Arrow\Shader\Arrow_CS.hlsl">
-      <Filter>Src\Application\GameObject\Weapon\Arrow\Shader</Filter>
     </FxCompile>
     <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_ChromaticAberration.hlsl">
       <Filter>Src\Framework\Shader\PostProcessShader</Filter>

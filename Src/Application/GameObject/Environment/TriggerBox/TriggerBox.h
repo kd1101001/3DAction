@@ -11,7 +11,7 @@ public:
 	void SetBox(const Math::Vector3& center, const Math::Vector3& extents);
 
 	// 対象のコライダーがボックスに触れているか
-	bool IsHit(const std::shared_ptr<KdGameObject>& spTarget) const;
+	bool IsHit(const std::shared_ptr<KdGameObject>& spTarget);
 
 private:
 	DirectX::BoundingBox m_box = {};

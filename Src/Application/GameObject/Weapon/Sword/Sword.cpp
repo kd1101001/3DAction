@@ -1,9 +1,7 @@
 ﻿#include "Sword.h"
 
-#include "AssetManager.h"
-
 #include "../../Character/Player/Player.h"
-#include "../../Character/Enemy/Boss/Boss.h"
+#include "../../Character/Enemy/Shogun/Shogun.h"
 
 #include "../../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 #include "../../../GameSystem/FrustumCuller/FrustumCuller.h"

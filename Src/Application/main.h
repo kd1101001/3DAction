@@ -21,9 +21,11 @@ public:
 	int		GetNowFPS()			const	{ return m_fpsController.m_nowfps; }
 	int		GetMaxFPS()			const	{ return m_fpsController.m_maxFps; }
 
-	void	StartSlowMotion(const float duration) { m_hitStopController.SetSlowMotion(duration); }
-	void	StartHitStop(const float duration) { m_hitStopController.SetHitStopTimer(duration); }
-	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }
+	void	StartSlowMotion(const float duration)	{ m_hitStopController.SetSlowMotion(duration); }
+	void	StartHitStop(const float duration)		{ m_hitStopController.SetHitStopTimer(duration); }
+
+	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }		// 秒
+	float	GetDeltaFrame()		const	{ return GetDeltaTime() * kBaseFps; }				// 60FPS換算(1.0 = 60FPSの1フレーム)
 
 	bool	IsEditorMode()		const	{ return m_isEditorMode; }
 
@@ -74,6 +76,9 @@ private:
 	bool		m_endFlag = false;
 
 	bool		m_isEditorMode = true; // エディタモードかどうか
+
+	// 「1フレームあたり」で書いた速度や加算量の基準FPS
+	static constexpr float kBaseFps = 60.0f;
 
 //=====================================================
 // シングルトンパターン

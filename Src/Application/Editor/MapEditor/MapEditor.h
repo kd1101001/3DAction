@@ -4,6 +4,8 @@
 
 #include "../FormationEditor/FormationEditor.h"
 
+class WallGrid;
+
 #include "ImGuiAppLog.h"
 
 class FormationEditor;
@@ -47,6 +49,11 @@ public:
 	void RebuildBumpCache();
 	const std::vector<std::shared_ptr<MapObject>>& GetBumpMapObject() const { return m_bumpMapObjects; }
 
+	// 足元の座標(pos)にいる、半径radiusの球を、壁から押し出す(posが書き換わる)
+	//   resolveRatio … 1回でどれだけ解決するか(1.0で完全に押し出す)
+	// 壁は空間グリッドで絞り込むので、マップが広くても軽い
+	void ResolveWall(Math::Vector3& pos, float radius, float resolveRatio) const;
+
 	// 有効期限フラグ false：実行中
 	bool IsExpired()const { return m_isExpired; }
 
@@ -55,6 +62,11 @@ public:
 	// moveRotY が設定されている(イベントの対象の)マップオブジェクトを集める
 	std::vector<std::weak_ptr<MapObject>> FindEventMapObjects() const;
 
+	// 引数で入力したオブジェクト名のマップオブジェクトを取得する
+	std::vector<std::weak_ptr<MapObject>> FindNameMapObjects(const std::string& objName) const;
+
+	std::weak_ptr<MapObject> FindNameMapObject(const std::string& objName) const;
+
 private:
 
 	//===========================================================
@@ -62,10 +74,10 @@ private:
 	//===========================================================
 	struct ObjectState
 	{
-		std::string   fileName;
-		std::string   objectName;
-		Math::Matrix  worldMatrix;
-		UINT          collisionType;
+		std::string   fileName = "";
+		std::string   objectName = "";
+		Math::Matrix  worldMatrix = Math::Matrix::Identity;
+		UINT          collisionType = 0;
 		float         moveRotY = 0.0f;	// イベントオブジェクトの回転角度Y
 		int           eventId = 0;
 	};
@@ -90,6 +102,10 @@ private:
 	// マップオブジェクトの管理
 	std::vector<std::shared_ptr<MapObject>> m_mapObjects;
 	std::vector<std::shared_ptr<MapObject>> m_bumpMapObjects;
+
+	// 壁の絞り込み用グリッドと、それを作ったときの壁の状態(変わったときだけ作り直す)
+	std::shared_ptr<WallGrid> m_spWallGrid;
+	size_t m_wallGridSignature = 0;
 
 	// 選択中のオブジェクトインデックス
 	std::vector<int> m_selectedIndices;
@@ -131,8 +147,8 @@ private:
 	ImGuizmo::OPERATION m_gizmoOperation = ImGuizmo::TRANSLATE;
 
 	// ドラッグ中の状態保持用
-	Math::Matrix				m_gizmoPivotMatrix		= Math::Matrix::Identity;	// Manipulateに毎フレーム渡す作業用行列
-	Math::Matrix				m_gizmoDragStartPivot	= Math::Matrix::Identity;	// ドラッグ開始時のピボット行列
+	Math::Matrix				m_gizmoPivotMatrix = Math::Matrix::Identity;	// Manipulateに毎フレーム渡す作業用行列
+	Math::Matrix				m_gizmoDragStartPivot = Math::Matrix::Identity;	// ドラッグ開始時のピボット行列
 	std::vector<Math::Matrix>	m_gizmoDragStartMatrices;							// ドラッグ開始時の各オブジェクトの行列
 
 	using SceneSnapshot = std::vector<ObjectState>;
@@ -164,7 +180,7 @@ private:
 		std::string fileName;   // 表示名(拡張子なし)
 		std::string filePath;   // フルパス(SetAssetにそのまま渡す用)
 		std::shared_ptr<KdTexture>	 thumbnail = nullptr; // サムネイル対応時に使用
-		std::shared_ptr<KdModelData> spModel   = nullptr;
+		std::shared_ptr<KdModelData> spModel = nullptr;
 	};
 
 	// 同じパスがないか検索する
@@ -186,6 +202,14 @@ private:
 	// ====================================================
 	bool m_isExpired = true;
 	bool m_isKeyFlg = false;
+
+	// ====================================================
+	// COL表示
+	// ====================================================
+	bool m_isShowCollision = false;
+	std::unique_ptr<KdDebugWireFrame> m_upDebugWire;
+
+	void DrawCollisionWire();
 
 private:
 	MapEditor();

@@ -3,6 +3,9 @@
 class Sword;
 class TPSCamera;
 
+// 攻撃1回ぶんの判定・演出を担当するクラス
+//   Update()     … 毎フレーム: 経過フレームの更新、SE・エフェクトを出す
+//   PostUpdate() … 毎フレーム: 当たり判定(ヒット区間の間だけ)
 class Attack
 {
 public:
@@ -57,6 +60,8 @@ public:
 		enum class Trigger { Frame, Hit };
 		// Player … プレイヤーの足元 / Tip … 刀の先 / Root … 刀の根本(向きは根本→先端) / Enemy … 当たった敵(Frameでは足元になる)
 		enum class Anchor { Player, Tip, Root, Enemy };
+		// Preset … 指定なし(プリセットの値) / Fixed … rotation の角度 / Range … rotation〜rotationMax の間でランダム
+		enum class RotationMode { Preset, Fixed, Range };
 
 		Kind			kind = Kind::Sprite;
 		std::string		name = "";		// Sprite … SpriteEffectData.json の名前 / Effekseer … efkefcのパス / Decal … テクスチャ名
@@ -66,18 +71,16 @@ public:
 		Anchor			anchor = Anchor::Enemy;
 		Math::Vector3	offset = Math::Vector3::Zero;	// 基準からのずらし(プレイヤーの 右・上・前)
 		float			scale = 1.0f;	// Effekseer と Decal の大きさ(Spriteはプリセット側で決まる)
-		float yaw = 0.0f;
-		enum class RotationMode { Preset, Fixed, Range };
-
-		RotationMode rotationMode = RotationMode::Preset;	// Preset … 指定なし(プリセットの値)
-		float rotation = 0.0f;			// Fixed … 角度 / Range … 最小
-		float rotationMax = 0.0f;		// Range … 最大
+		float			yaw = 0.0f;		// Effekseer の向きの補正(度)
+		RotationMode	rotationMode = RotationMode::Preset;
+		float			rotation = 0.0f;	// Fixed … 角度 / Range … 最小
+		float			rotationMax = 0.0f;	// Range … 最大
 		std::vector<std::string> names;	// 空でなければ、出すたびにランダムで1つ選ぶ(nameより優先)
 
 		// Effekseer を刀に追従させる(Anchor が Tip / Root のとき。向きは常に根本→先端)
-		bool  isFollow = false;
-		float stopFrame = -1.0f;	// Follow のとき、この経過フレーム(実時間に変換済み)で止める。負なら攻撃が終わるまで
-		Math::Vector3 axis = Math::Vector3::Up;	// Follow のとき、刃に沿わせたいエフェクト側の軸(ローカル)
+		bool			isFollow = false;
+		float			stopFrame = -1.0f;	// Follow のとき、この経過フレーム(実時間に変換済み)で止める。負なら攻撃が終わるまで
+		Math::Vector3	axis = Math::Vector3::Up;	// Follow のとき、刃に沿わせたいエフェクト側の軸(ローカル)
 	};
 
 	enum AttackState
@@ -87,16 +90,14 @@ public:
 		active,
 		end
 	};
+
 	enum ColliderType
 	{
 		sphere,
 		box
 	};
 
-	void SetType(const AttackType _type) { m_type = _type; }
-	AttackType GetType()const { return m_type; }
-
-	Attack() {}
+	Attack() = default;
 	~Attack() { StopFollowFx(); }
 
 	void Init();
@@ -104,10 +105,14 @@ public:
 	void PostUpdate();
 	void DrawDebug();
 
-	void SetPlayerPos(const Math::Vector3& _playerPos)
-	{
-		m_playerPos = _playerPos;
-	}
+	//-------------------------------------------------------------------------
+	// 設定(攻撃を出す側が、Init の後に呼ぶ)
+	//-------------------------------------------------------------------------
+
+	void SetType(const AttackType type) { m_type = type; }
+	AttackType GetType() const { return m_type; }
+
+	void SetPlayerPos(const Math::Vector3& playerPos) { m_playerPos = playerPos; }
 
 	void SetMatrix(const Math::Matrix& mWorld, float angle)
 	{
@@ -115,35 +120,26 @@ public:
 		m_angle = angle;
 	}
 
-	void SetSword(const std::shared_ptr<Sword>& _sword)
-	{
-		m_wpSword = _sword;
-	}
+	void SetSword(const std::shared_ptr<Sword>& sword) { m_wpSword = sword; }
+	void SetCamera(const std::shared_ptr<TPSCamera>& camera) { m_wpCamera = camera; }
 
-	void SetCamera(const std::shared_ptr<TPSCamera>& _camera)
-	{
-		m_wpCamera = _camera;
-	}
-
-	void SetColliderType(ColliderType _type)
-	{
-		m_colliderType = _type;
-	}
+	void SetColliderType(ColliderType type) { m_colliderType = type; }
+	void SetHitType(const KdCollider::Type hitType) { m_hitType = hitType; }
 
 	// 攻撃回数（コンボ数）の設定
-	void SetAttackCnt(int _attackCnt, int _attackCntMax, int dmg)
+	void SetAttackCnt(int attackCnt, int attackCntMax, int dmg)
 	{
-		m_attackCnt = _attackCnt;
-		m_attackCntMax = _attackCntMax;
+		m_attackCnt = attackCnt;
+		m_attackCntMax = attackCntMax;
 		m_dmg = dmg;
 		m_isHitStop = false;
 	}
 
 	// 吹き飛ばす攻撃(最終段)かを直接指定する(コンボデータ用)
 	// 指定しない場合は従来どおり m_attackCnt >= m_attackCntMax で判断する(ボスなど)
-	void SetKnockdown(bool _isKnockdown)
+	void SetKnockdown(bool isKnockdown)
 	{
-		m_isKnockdown = _isKnockdown;
+		m_isKnockdown = isKnockdown;
 		m_isKnockdownSet = true;
 	}
 
@@ -152,39 +148,33 @@ public:
 		return m_isKnockdownSet ? m_isKnockdown : (m_attackCnt >= m_attackCntMax);
 	}
 
-	void SetBoxSize(const Math::Vector3& boxSize)
+	void SetBoxSize(const Math::Vector3& boxSize) { m_boxSize = boxSize; }
+	void SetEarlyBoxSize(const Math::Vector3& size) { m_earlyBoxSize = size; m_isEarlyBox = true; }
+
+	// ボックスの中心位置のオフセットを直接指定する(指定すると、Forwardに基づく自動計算を使わない)
+	// 中心は「SetMatrixの行列の位置 + オフセット」になる。行列の平行移動が0なら、ワールド座標の中心になる
+	void SetBoxOffset(const Math::Vector3& offset) { m_customBoxOffset = offset; m_isCustomBoxOffset = true; }
+
+	void SetSwordPos(const Math::Vector3& swordPos) { m_pos = swordPos; }
+
+	void SetRadius(float radius)
 	{
-		m_boxSize = boxSize;
+		m_radius = radius;
+		m_isCustomRadius = true;
 	}
 
-	void SetSwordPos(const Math::Vector3& _swordPos)
-	{
-		m_pos = _swordPos;
-	}
-
-	void SetEnableCnt(const int _cnt)
-	{
-		m_enableCnt = _cnt;
-	}
+	// 攻撃の有効時間(フレーム)
+	void SetEnableCnt(int cnt) { m_enableCnt = static_cast<float>(cnt); }
 
 	// 攻撃判定が出現するフレーム（アタック開始からの経過フレーム）
-	void SetHitStartFrame(const float _frame)
-	{
-		m_hitStartFrame = _frame;
-	}
+	void SetHitStartFrame(float frame) { m_hitStartFrame = frame; }
 
 	// 攻撃判定が出続けるフレーム数
-	void SetHitFrame(const float _frame)
-	{
-		m_hitFrame = _frame;
-	}
+	void SetHitFrame(const float frame) { m_hitFrame = frame; }
 
 	// 複数のヒット区間を設定する(乱撃など、1回の再生で何度もヒットさせたい攻撃用)
 	// これを設定した場合、SetHitStartFrame/SetHitFrameより優先される
-	void SetHitWindows(const std::vector<HitWindow>& windows)
-	{
-		m_hitWindows = windows;
-	}
+	void SetHitWindows(const std::vector<HitWindow>& windows) { m_hitWindows = windows; }
 
 	void SetSlashEffect(const SlashEffectParam& param) { m_slashEffect = param; }
 
@@ -216,10 +206,7 @@ public:
 		m_isHitEffectSet = true;
 	}
 
-	void SetAttackPath(const std::string& path)
-	{
-		m_attackPath = path;
-	}
+	void SetAttackPath(const std::string& path) { m_attackPath = path; }
 
 	void SetSEStartFrame(const std::string& attackSEName, float frame, int attackSENum)
 	{
@@ -228,30 +215,18 @@ public:
 		m_attackSENum = attackSENum;
 	}
 
-	void SetRadius(float _radius)
-	{
-		m_radius = _radius;
-		m_isCustomRadius = true;
-	}
-
-	// ボックスの中心位置のオフセットを直接指定する(指定すると、Forwardに基づく自動計算を使わない)
-	// 中心は「SetMatrixの行列の位置 + オフセット」になる。行列の平行移動が0なら、ワールド座標の中心になる
-	void SetBoxOffset(const Math::Vector3& _offset) { m_customBoxOffset = _offset; m_isCustomBoxOffset = true; }
-
-	void SetEarlyBoxSize(const Math::Vector3& size) { m_earlyBoxSize = size; m_isEarlyBox = true; }
-
+	// 指定した相手にだけ攻撃する(指定しなければ、敵のリスト全体が対象)
 	void SetTarget(const std::shared_ptr<KdGameObject>& target)
 	{
 		m_wpSpecificTarget = target;
 		m_isSpecificTarget = true;
 	}
 
-	void SetHitType(const KdCollider::Type hitType)
-	{
-		m_hitType = hitType;
-	}
+	//-------------------------------------------------------------------------
+	// 状態
+	//-------------------------------------------------------------------------
 
-	bool IsExpired()const { return m_isExpired; }
+	bool IsExpired() const { return m_isExpired; }
 
 	bool IsHitWindowOver() const
 	{
@@ -268,13 +243,69 @@ public:
 
 private:
 
+	// 刀に追従しているエフェクト(Follow)。毎フレーム、刀の位置と向きに合わせる
+	struct FollowFx
+	{
+		std::weak_ptr<KdEffekseerObject> wpEfk;
+		FxParam fx;
+	};
+
+	// 1フレームに、ヒット時エフェクトを出す敵の数の上限(密集時の負荷対策)
+	static constexpr int kMaxHitFxEnemies = 4;
+
+	//-------------------------------------------------------------------------
+	// Update の部品
+	//-------------------------------------------------------------------------
+	void UpdateRadius();
+	void UpdateSpecialEffect();
+	void UpdateTimers();
+	void UpdateSE();
+	void UpdateWindowSE();		// 複数ヒット区間モード: 区間ごとにSEを1回ずつ
+	void UpdateSingleSE();		// 単発モード: 回数方式
+	void PlaySE(const std::string& seName);
+	void UpdateFrameFx();
+	void UpdateFollowFx();
+	void StopFollowFx();
+	void UpdateFlurryEffect();
+
+	//-------------------------------------------------------------------------
+	// PostUpdate の部品(当たり判定)
+	//-------------------------------------------------------------------------
+	// いまがヒット判定を出す時間か(複数区間モードでは、区間が切り替わるたびにヒット済み記録をリセットする)
+	bool UpdateHitWindow();
+	Math::Vector3 GetCurrentBoxSize() const;
 	void SphereCheck();
 	void BoxCheck();
+	void UpdateHitStop();
+	// 対象(指定された相手 or 敵のリスト)に当たり判定を行い、当たった相手に OnHit を呼ぶ。1体でも当たれば true
+	template<class Info>
+	bool HitTargets(Info& info);
+
+	//-------------------------------------------------------------------------
+	// ヒット時
+	//-------------------------------------------------------------------------
 	void OnHit(const std::shared_ptr<KdGameObject>& obj);
+	void PlayHitFx(const std::shared_ptr<KdGameObject>& obj, const Math::Vector3& knockBackDir);
+	void ApplyHitEffect();
+
+	//-------------------------------------------------------------------------
+	// エフェクト
+	//-------------------------------------------------------------------------
 	// 乱撃：プレイヤーの周りに斬撃を出す
 	void PlaySlashEffects();
 	// 技ごとのエフェクトを1つ出す(enemyPos … Enemy基準の位置 / dir … 向き)
 	void PlayFx(const FxParam& fx, const Math::Vector3& enemyPos, const Math::Vector3& dir);
+	void PlaySpriteFx(const FxParam& fx, const Math::Vector3& pos, const Math::Vector3& dir);
+	void PlayEffekseerFx(const FxParam& fx, const Math::Vector3& pos);
+	void PlayDecalFx(const FxParam& fx, const Math::Vector3& pos);
+	// エフェクトの出す位置(基準 + プレイヤーの 右・上・前 へのずらし)
+	Math::Vector3 ResolveFxPos(const FxParam& fx, const Math::Vector3& enemyPos) const;
+	// 基準の位置から、プレイヤーの 右・上・前 へずらす
+	Math::Vector3 OffsetByPlayer(const Math::Vector3& base, const Math::Vector3& offset) const;
+
+	//-------------------------------------------------------------------------
+	// メンバ
+	//-------------------------------------------------------------------------
 
 	// ヒット時に呼ぶ関数(設定されていなければ何もしない)
 	std::function<void()> m_onHit = nullptr;
@@ -283,52 +314,44 @@ private:
 	// (同じ振りの間、同じ敵に何度も当たらないようにするため)
 	std::unordered_set<KdGameObject*> m_hitObjects;
 
-	// 当たり判定クラス
-	std::unique_ptr<KdCollider> m_pCollider = nullptr;
-
 	// デバッグ情報クラス
-	std::unique_ptr<KdDebugWireFrame> m_pDebugWire = nullptr;
+	std::unique_ptr<KdDebugWireFrame> m_upDebugWire = nullptr;
 
 	std::weak_ptr<Sword> m_wpSword;
 	std::weak_ptr<TPSCamera> m_wpCamera;
 	std::weak_ptr<KdSoundInstance> m_wpAttackSE = {};
-
 	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
-	std::weak_ptr<KdEffekseerObject> m_wpHeavyAttackGroundEffect;
 
 	// 指定されていればそのターゲットにのみ攻撃する
 	std::weak_ptr<KdGameObject> m_wpSpecificTarget;
+	bool m_isSpecificTarget = false;
 
-	// エフェクトのパス
-	std::string m_effectPath = "";
+	// 攻撃の種類・当たり判定
 	std::string m_attackPath = "";
+	AttackType m_type = light;
+	ColliderType m_colliderType = box;		// 通常はボックス
+	KdCollider::Type m_hitType = KdCollider::TypeDamage;
 
 	// 座標
-	Math::Vector3 m_pos = {};
+	Math::Vector3 m_pos = {};				// 刀の先端(Updateで更新)
 	Math::Vector3 m_offsetPos = {};
-
-	// プレイヤーの座標
 	Math::Vector3 m_playerPos = {};
 
-	// ボックス当たり判定のサイズ
+	// ボックス当たり判定
 	Math::Vector3 m_boxSize = {};
 	Math::Vector3 m_earlyBoxSize = {};
 	bool m_isEarlyBox = false;
-
+	Math::Vector3 m_customBoxOffset = {};
+	bool m_isCustomBoxOffset = false;
 	Math::Matrix m_mBoxWorld = Math::Matrix::Identity;
+
 	Math::Matrix m_mPlayerWorld = Math::Matrix::Identity;
 	float m_angle = 0.0f;
 
-	// 攻撃タイプ
-	AttackType m_type = light;
-
-	// 通常はボックス
-	ColliderType m_colliderType = box;
-
-	KdCollider::Type m_hitType = KdCollider::TypeDamage;
-
-	// 半径の設定
+	// 球の当たり判定の半径
 	float m_radius = 1.0f;
+	// 半径をカスタム設定したかどうか
+	bool m_isCustomRadius = true;
 
 	// 攻撃の回数（コンボ数）
 	int m_attackCnt = 0;
@@ -337,6 +360,10 @@ private:
 	// 吹き飛ばす攻撃か(SetKnockdownで指定されたときだけ使う)
 	bool m_isKnockdown = false;
 	bool m_isKnockdownSet = false;
+
+	// ダメージ量
+	int m_dmg = 0;
+
 	// ヒット演出(SetHitEffectで指定されたときだけ使う)
 	HitEffectParam m_hitEffect;
 	bool m_isHitEffectSet = false;
@@ -355,60 +382,35 @@ private:
 	std::vector<HitWindow> m_hitWindows;
 	// 直前のPostUpdateでどの区間にいたか(-1は「区間外」)。区間が切り替わったらm_hitObjectsをリセットするために使う
 	int m_lastWindowIndex = -1;
-	int m_nextWindowSEIndex = 0;   // 次にSEを鳴らす区間のインデックス
-
-	float m_effectAngleY = 0.0f;
+	int m_nextWindowSEIndex = 0;		// 次にSEを鳴らす区間のインデックス
+	int m_nextWindowEffectIndex = 0;	// 次に斬撃を出す区間のインデックス
 
 	// ヒットストップフラグ
 	bool m_isHitStop = false;
 	// ヒットカウントのキャッシュ
 	int m_hitCntCache = -1;
 
-	// エフェクトが出ているか
+	// 必殺技のエフェクトが出ているか
 	bool m_isEffect = false;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;
 
+	// SE(単発モード)
 	float m_SEStartFrame = 0.0f;
 	bool m_isAttackSE = false;
 	std::string m_attackSEName = "";
-
 	int m_attackSENum = 0;
 	float m_attackSEFrame = 0.0f;
 
-	// 特定のターゲットにのみ攻撃するかどうか
-	bool m_isSpecificTarget = false;
-
-	// 半径をカスタム設定したかどうか
-	bool m_isCustomRadius = true;
-
-	Math::Vector3 m_customBoxOffset = {};
-	bool m_isCustomBoxOffset = false;
-
-	// ダメージ量
-	int m_dmg = 0;
-
 	// 乱撃エフェクト
 	SlashEffectParam m_slashEffect;
-	int m_nextWindowEffectIndex = 0;   // 次に斬撃を出す区間のインデックス
 
 	// 技ごとのエフェクト
 	std::vector<FxParam> m_frameFx;		// フレーム指定(早い順)
-
-	// 刀に追従しているエフェクト(Follow)。毎フレーム、刀の位置と向きに合わせる
-	struct FollowFx
-	{
-		std::weak_ptr<KdEffekseerObject> wpEfk;
-		FxParam fx;
-	};
-	std::vector<FollowFx> m_followFx;
-	void UpdateFollowFx();
-	void StopFollowFx();
 	std::vector<FxParam> m_hitFx;		// ヒット時
+	std::vector<FollowFx> m_followFx;	// 刀に追従中のもの
 	int m_nextFrameFx = 0;				// 次に出すフレーム指定のエフェクト
 	int m_hitFxEnemyCount = 0;			// このフレームに、ヒット時エフェクトを出した敵の数
 	bool m_isFxSet = false;				// SetFxで技のデータが渡されたか(プレイヤーの技だけ。ボスなどは渡さない)
-	// 1フレームに、ヒット時エフェクトを出す敵の数の上限(密集時の負荷対策)
-	static constexpr int kMaxHitFxEnemies = 4;
 };

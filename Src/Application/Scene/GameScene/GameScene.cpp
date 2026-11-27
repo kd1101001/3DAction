@@ -1,21 +1,16 @@
 ﻿#include "GameScene.h"
-#include"../SceneManager.h"
-
-#include "AssetManager.h"
 
 #include "../../GameObject/Camera/FPSCamera/FPSCamera.h"
 #include "../../GameObject/Camera/TPSCamera/TPSCamera.h"
 
 #include "../../GameObject/Character/Player/Player.h"
-#include "../../GameObject/Character/Enemy/EvilSpirit/EvilSpiri.h"
-#include "../../GameObject/Character/Enemy/Boss/Boss.h"
+#include "../../GameObject/Character/Enemy/EnemyBase.h"
 #include "../../GameObject/Character/Enemy/EnemyManager/EnemyManager.h"
-
-#include "../../GameObject/Weapon/Arrow/ArrowManager.h"
 
 #include "../../GameObject/Weapon/Sword/Sword.h"
 
 #include "../../Editor/MapEditor/MapEditor.h"
+#include "../../Editor/MapObject/Torch/TorchManager.h"
 
 #include "../../GameObject/Environment/Sky/Sky.h"
 
@@ -29,13 +24,67 @@
 #include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
 #include "../../GameObject/Environment/TriggerBox/TriggerBox.h"
 
+#include "../../GameSystem/Transition/Transition.h"
+
+#include "../../../Framework/Shader/ColorShapeManager.h"
+
 #include "../../main.h"
 
 namespace
 {
 	// ボス登場演出を始める範囲
-	const Math::Vector3 kBossTriggerCenter = Math::Vector3(10.0f, 1.0f, -29.0f);
+	const Math::Vector3 kBossTriggerCenter = Math::Vector3(19.0f, 1.0f, 0.0f);
 	const Math::Vector3 kBossTriggerExtents = Math::Vector3(2.5f, 1.0f, 10.0f);
+	
+	constexpr const char* kBossMapBlockName = "@BossGateWall";
+
+	// ボス登場演出：ボスマップの範囲(この外の敵は、演出の暗転中に消す)  ※仮の値。マップに合わせて直す
+	const Math::Vector3 kBossAreaCenter = Math::Vector3(50.0f, 0.0f, 0.0f);
+	const Math::Vector3 kBossAreaExtents = Math::Vector3(30.0f, 10.0f, 30.0f);
+
+	// 門が開くマップイベントの番号(このイベントで、ボスと最後のエリアの敵を出す)
+	constexpr int kGateOpenMapEventStep = 1;
+
+	// 影の範囲の中心を、カメラの向きへずらす距離(m)。遠くの影が切れて見えるのを減らす
+	constexpr float kShadowForwardShift = 60.0f;
+
+	// ボス登場演出：暗転中にプレイヤーを移す入口と、そこから歩いて止まる位置(Yは0固定)  ※仮の値
+	const Math::Vector3 kBossEntryPos = Math::Vector3(22.0f, 0.0f, 0.0f);
+	const Math::Vector3 kBossWalkGoalPos = Math::Vector3(30.0f, 0.0f, 0.0f);
+
+	// 歩きの間のカメラ(位置固定。プレイヤーの右側面を正面にとらえ、足元を映す。画面の左から右へ走る)
+	constexpr float kBossWalkCamDistRatio = 0.1f;	// 歩く距離に対する、カメラまでの距離の割合(小さいと寄る)
+	constexpr float kBossWalkCamHeight = 0.3f;		// カメラの高さ(低く)
+	constexpr float kBossWalkLookY = 0.6f;			// 注視点の高さ(足元)
+
+	// 歩き終わりの切り替え後のカメラ(プレイヤーの後ろ。タイトルと同じ構図)
+	constexpr float kBossStartCamBack = 1.35f;		// プレイヤーの後ろへの距離
+	constexpr float kBossStartCamSide = 0.75f;		// プレイヤーの右への距離(負にすると左)
+	constexpr float kBossStartCamHeight = 1.0f;		// カメラの高さ
+	constexpr float kBossCamLookDist = 10.0f;		// 向きから注視点を作るときの距離
+	constexpr float kBossStartHoldTime = 1.0f;		// 切り替えたあと、顔アップへ動き出すまで止める時間(秒)
+
+	// 入口から目的地へ向かう、水平の向き(長さ1)
+	Math::Vector3 CalcBossWalkDir()
+	{
+		Math::Vector3 _dir = kBossWalkGoalPos - kBossEntryPos;
+		_dir.y = 0.0f;
+		_dir.Normalize();
+		return _dir;
+	}
+
+	// 歩き終わりの、プレイヤーの後ろからのカメラ(タイトルと同じ構図)
+	CameraMovie::WorldPose CalcBossStartPose(const Math::Vector3& playerPos)
+	{
+		const Math::Vector3 _walkDir = CalcBossWalkDir();
+		const Math::Vector3 _playerRight = Math::Vector3::Up.Cross(_walkDir);
+
+		CameraMovie::WorldPose _pose;
+		_pose.pos = playerPos - _walkDir * kBossStartCamBack + _playerRight * kBossStartCamSide + Math::Vector3(0.0f, kBossStartCamHeight, 0.0f);
+		_pose.lookAt = _pose.pos + _walkDir * kBossCamLookDist;
+		_pose.degAng = Math::Vector3(0.0f, DirectX::XMConvertToDegrees(atan2f(_walkDir.x, _walkDir.z)), 0.0f);
+		return _pose;
+	}
 }
 
 namespace
@@ -48,8 +97,8 @@ namespace
 
 	// ボス登場演出
 	constexpr float kBossCamDist = 0.9f;		// ボスからカメラまでの水平距離
-	constexpr float kBossCamHeight = 3.7f;		// カメラの高さ(注視点より低くして、下から見る)
-	constexpr float kBossLookY = 3.8f;		// 注視点(顔)の高さ
+	constexpr float kBossCamHeight = 3.8f;		// カメラの高さ(注視点より低くして、下から見る)
+	constexpr float kBossLookY = 3.9f;		// 注視点(顔)の高さ
 	constexpr float kBossFaceSide = 0.25f;		// 注視点を、ボスから見て右にずらす距離(右ほほ)
 	constexpr float kBossCamYaw = 0.0f;		// 正面からの角度のずらし(度)
 	constexpr float kBossGoTime = 2.0f;		// 行き(秒)
@@ -73,19 +122,19 @@ namespace
 
 void GameScene::Event()
 {
+	ColorShapeManager::Instance().Update();
+
 	// 向き＝プレイヤー側へ、少し上向き
 	Math::Vector3 _cherryBlossomPos = m_spTPSCamera->GetPos();
 	_cherryBlossomPos += {KdRandom::GetFloat(-30, 30), KdRandom::GetFloat(-2, 5), KdRandom::GetFloat(-30, 30)};
 	Math::Vector3 _cherryBlossomDir = { KdRandom::GetFloat(-1, 1), KdRandom::GetFloat(-0.2f, -0.1f), KdRandom::GetFloat(-1, 1) };
 	SpriteEffectManager::Instance().Play("CherryBlossom", _cherryBlossomPos, _cherryBlossomDir);
 
-	static bool startFlg = false;
 	if (m_isMenu)
 	{
 		if (m_spTitleUI && m_spTitleUI->IsStartRequested())
 		{
 			m_isStarting = true;
-			startFlg = true;
 		}
 
 		// 開始ボタンのクリックで攻撃が出ないよう、左クリックが離されてから開始する
@@ -96,17 +145,31 @@ void GameScene::Event()
 		return;
 	}
 
+	// 何かしらのムービーが再生されているか？
+	const bool _isPlayMovie = m_isMovie || m_isBossMovie || m_isMapEventMovie || m_bossIntroPhase != BossIntroPhase::None;
+
 	if (m_spGameUI)
 	{
-		// 何かしらのムービーが再生されているか？
-		bool _isPlayMovie = m_isMovie || m_isBossMovie || m_isMapEventMovie;
 		m_spGameUI->SetMovie(_isPlayMovie);
+	}
+
+	// ムービー中は、敵に攻撃も移動もさせない
+	if (m_spEnemyManager)
+	{
+		m_spEnemyManager->SetEventHold(_isPlayMovie);
 	}
 
 	// 開始演出(ドアップ → 通常位置)
 	if (m_isMovie)
 	{
 		UpdateMovie();
+		return;
+	}
+
+	// ボス登場演出の前半(暗転と歩き)
+	if (m_bossIntroPhase != BossIntroPhase::None)
+	{
+		UpdateBossIntro();
 		return;
 	}
 
@@ -130,7 +193,7 @@ void GameScene::Event()
 	if (!m_isBossShown && m_spEnemyManager && m_spEnemyManager->IsSpawnBoss()
 		&& m_spBossTrigger && m_spBossTrigger->IsHit(m_spPlayer))
 	{
-		StartBossMovie();
+		StartBossIntro();
 		return;
 	}
 
@@ -351,12 +414,6 @@ void GameScene::UpdateMovie()
 	if (m_cameraMovie.IsFinished())
 	{
 		StartGame();
-
-		// 矢を出す
-		//if (m_spArrowManager)
-		//{
-		//	m_spArrowManager->SetPlayFlg(true);
-		//}
 	}
 }
 
@@ -370,20 +427,99 @@ void GameScene::PlayGameBGM()
 	if (auto bgm = m_wpGameBGM.lock()) { bgm->SetVolume(0.1f); }
 }
 
+void GameScene::StartBossIntro()
+{
+	m_isBossShown = true;
+	m_bossIntroPhase = BossIntroPhase::FadeOut;
+
+	// 最後のエリアの敵を動けるようにする(演出中は、ムービーの待機で止まったまま)
+	m_spEnemyManager->WakeFinalWave();
+
+	// 演出中はプレイヤー操作とマウスカメラを止める
+	m_spPlayer->SetIsTitle(true);
+	m_spPlayer->StopForEvent();
+	m_spTPSCamera->SetRotateByMouse(false);
+
+	// 暗転を始める(シーンのオブジェクトとして置くので、終わると自分で消える)
+	m_spBossTransition = std::make_shared<Transition>();
+	m_spBossTransition->Init();
+	m_objList.push_back(m_spBossTransition);
+}
+
+void GameScene::UpdateBossIntro()
+{
+	switch (m_bossIntroPhase)
+	{
+	case BossIntroPhase::FadeOut:
+		// 真っ暗になるまで待つ
+		if (!m_spBossTransition || !m_spBossTransition->IsSceneChange()) return;
+
+		// 暗転中に、プレイヤーを入口へ移し、ボスマップ外の敵を消す
+		m_spPlayer->WarpTo(kBossEntryPos, kBossWalkGoalPos);
+		m_spEnemyManager->RemoveEnemiesOutside(kBossAreaCenter, kBossAreaExtents);
+		m_spPlayer->StartScriptedWalk(kBossWalkGoalPos);
+
+		// 明けたときにカメラが飛んで見えないよう、先に置いておく
+		SetBossWalkCamera();
+
+		m_bossIntroPhase = BossIntroPhase::Walk;
+		break;
+
+	case BossIntroPhase::Walk:
+		// 着いたら、プレイヤーの後ろ(タイトルと同じ構図)へ切り替えて、少し止める
+		if (!m_spPlayer->IsScriptedWalking())
+		{
+			const CameraMovie::WorldPose _startPose = CalcBossStartPose(m_spPlayer->GetPos());
+			m_spTPSCamera->SetMovieWorld(_startPose.pos, _startPose.lookAt, _startPose.degAng);
+
+			m_bossIntroTimer = 0.0f;
+			m_bossIntroPhase = BossIntroPhase::Hold;
+		}
+		break;
+
+	case BossIntroPhase::Hold:
+		m_bossIntroTimer += Application::Instance().GetDeltaTime();
+
+		// 止め終わったら、ボスの顔アップへ
+		if (m_bossIntroTimer >= kBossStartHoldTime)
+		{
+			m_bossIntroPhase = BossIntroPhase::None;
+			m_spBossTransition = nullptr;
+			StartBossMovie();
+		}
+		break;
+
+	default:
+		break;
+	}
+}
+
+void GameScene::SetBossWalkCamera()
+{
+	// 歩く道の真ん中を見る。向きは、画面の右が進む向きになるようにする
+	const Math::Vector3 _walkDir = CalcBossWalkDir();
+	const Math::Vector3 _walkCenter = (kBossEntryPos + kBossWalkGoalPos) * 0.5f;
+	const float _walkLength = (kBossWalkGoalPos - kBossEntryPos).Length();
+
+	// 進む向きから見て右側(プレイヤーの右側面が見える側)にカメラを置く
+	const Math::Vector3 _right = Math::Vector3::Up.Cross(_walkDir);
+
+	const Math::Vector3 _camPos = _walkCenter + _right * (_walkLength * kBossWalkCamDistRatio) + Math::Vector3(0.0f, kBossWalkCamHeight, 0.0f);
+	const Math::Vector3 _lookAt = _walkCenter + Math::Vector3(0.0f, kBossWalkLookY, 0.0f);
+
+	m_spTPSCamera->SetMovieWorld(_camPos, _lookAt, m_spTPSCamera->GetDegAng());
+}
+
 void GameScene::StartBossMovie()
 {
 	m_isBossMovie = true;
-	m_isBossShown = true;
 
 	// 演出中はプレイヤー操作とマウスカメラを止める
 	m_spPlayer->SetIsTitle(true);
 	m_spTPSCamera->SetRotateByMouse(false);
 
-	// 開始: 今のカメラ位置と向き
-	CameraMovie::WorldPose _from;
-	_from.pos = m_spTPSCamera->GetPos();
-	_from.lookAt = _from.pos + m_spTPSCamera->GetMatrix().Backward() * 10.0f;
-	_from.degAng = m_spTPSCamera->GetDegAng();
+	// 開始: プレイヤーの後ろ(タイトルと同じ構図)
+	const CameraMovie::WorldPose _from = CalcBossStartPose(m_spPlayer->GetPos());
 
 	// ボス側: ボスの正面から見る位置
 	Math::Vector3 _bossPos = m_spEnemyManager->GetBossPos();
@@ -412,8 +548,8 @@ void GameScene::StartBossMovie()
 	if (auto gameBGM = m_wpGameBGM.lock())
 	{
 		gameBGM->Stop();
-		m_wpResultBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
-		if (auto bgm = m_wpResultBGM.lock()) { bgm->SetVolume(0.1f); }
+		m_wpBossBGM = KdAudioManager::Instance().Play("Asset/Sound/BGM/Boss/@BossBGM.wav", true);
+		if (auto bgm = m_wpBossBGM.lock()) { bgm->SetVolume(0.1f); }
 	}
 }
 
@@ -430,11 +566,24 @@ void GameScene::UpdateBossMovie()
 		m_spTPSCamera->EndMovie();
 		m_spTPSCamera->SetRotateByMouse(true);
 		m_spPlayer->SetIsTitle(false);
+
+		auto _wpInvisiblaWall = MapEditor::Instance().FindNameMapObject(kBossMapBlockName);
+		if (auto _spObj = _wpInvisiblaWall.lock())
+		{
+			_spObj->SetHit(true);
+		}
 	}
 }
 
 void GameScene::StartMapEventMovie()
 {
+	// 門が開くイベントなら、ムービーを始める前に、ボスと最後のエリアの敵を出しておく
+	// (出した敵は、ボス登場演出が始まるまで動かない)
+	if (m_mapEventStep == kGateOpenMapEventStep)
+	{
+		m_spEnemyManager->SpawnFinalWave();
+	}
+
 	// 今回のイベント番号のオブジェクトの中心を求める
 	Math::Vector3 _center = Math::Vector3::Zero;
 	int _targetNum = 0;
@@ -554,9 +703,9 @@ bool GameScene::IsMapEventTrigger() const
 	// イベント番号ごとの条件を書く(今は仮：ウェーブが進むたびに次の番号)
 	switch (m_mapEventStep)
 	{
-	case 0:  return m_spEnemyManager->GetWave() >= 1;	// 1回目のイベント
-	case 1:  return m_spEnemyManager->GetWave() >= 2;	// 2回目のイベント
-	default: return false;								// 以降はなし
+	case 0:  return m_spEnemyManager->GetWave() >= 1;			// 1回目のイベント
+	case 1:  return m_spEnemyManager->IsGatekeeperDefeated();	// 2回目のイベント：門番を倒したら
+	default: return false;										// 以降はなし
 	}
 
 }
@@ -568,10 +717,11 @@ void GameScene::Enter()
 
 	m_isBossShown = false;
 	m_isBossMovie = false;
+	m_bossIntroPhase = BossIntroPhase::None;
+	m_spBossTransition = nullptr;
 	m_isMovie = false;
 
 	// マップイベントの準備：前回の途中状態を元に戻して、対象を集め直す
-	m_isMapEvent = false;
 	m_isMapEventMovie = false;
 	m_isMapEventRotating = false;
 	m_isMapEventRotated = false;
@@ -586,8 +736,16 @@ void GameScene::Enter()
 		}
 	}
 
+	auto _wpInvisiblaWall = MapEditor::Instance().FindNameMapObject(kBossMapBlockName);
+	if (auto _spObj = _wpInvisiblaWall.lock())
+	{
+		_spObj->SetHit(false);
+	}
+
 	const bool isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
+
+	KdShaderManager::Instance().SetShadowForwardShift(kShadowForwardShift);
 
 	if (m_spTPSCamera)
 	{
@@ -603,11 +761,6 @@ void GameScene::Enter()
 		{
 			m_spTPSCamera->RegistHitObject(mapObj);
 		}
-	}
-
-	if (m_spArrowManager)
-	{
-		m_spArrowManager->SetPlayFlg(false);
 	}
 
 	// =================================================
@@ -640,20 +793,20 @@ void GameScene::Enter()
 	m_objList.push_back(m_spBossTrigger);
 
 	// =================================================
+	// プレイヤー(メニュー中は操作なし)
+	// =================================================
+	m_spTorchManager = std::make_shared<TorchManager>();
+	m_spTorchManager->Init();
+	m_spTorchManager->SetTarget(m_spTPSCamera);
+	m_objList.push_back(m_spTorchManager);
+
+	// =================================================
 	// 敵
 	// =================================================
 	m_spEnemyManager = std::make_shared<EnemyManager>();
 	m_spEnemyManager->SetPlayer(m_spPlayer);
 	m_spEnemyManager->Init();
 	m_objList.push_back(m_spEnemyManager);
-
-	// =================================================
-	// 矢
-	// =================================================
-	m_spArrowManager = std::make_shared<ArrowManager>();
-	m_spArrowManager->Init();
-	m_spArrowManager->SetPlayer(m_spPlayer);
-	m_objList.push_back(m_spArrowManager);
 
 	// =================================================
 	// 各オブジェクトの設定
@@ -676,6 +829,8 @@ void GameScene::Enter()
 
 void GameScene::Exit()
 {
+	KdShaderManager::Instance().SetShadowForwardShift(0.0f);
+
 	SpriteEffectManager::Instance().Clear();
 
 	if (m_spBossTrigger)
@@ -704,6 +859,12 @@ void GameScene::Exit()
 		m_spResultUI = nullptr;
 	}
 
+	if (m_spTorchManager)
+	{
+		m_spTorchManager->SetExpired(true);
+		m_spTorchManager = nullptr;
+	}
+
 	if (m_spEnemyManager)
 	{
 		for (auto& enemy : m_spEnemyManager->GetEnemyList())
@@ -715,12 +876,7 @@ void GameScene::Exit()
 		m_spEnemyManager = nullptr;
 	}
 
-	if (m_spArrowManager)
-	{
-		m_spArrowManager->Clear();
-		m_spArrowManager->SetExpired(true);
-		m_spArrowManager = nullptr;
-	}
+	ColorShapeManager::Instance().Clear();
 
 	if (m_spButtonManager)
 	{
