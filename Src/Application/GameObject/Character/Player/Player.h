@@ -146,7 +146,7 @@ private:
 
 	// --- アニメーション ---
 	static constexpr float kDefaultAnimSpeed = 1.0f;		// アニメーション速度の既定値(JSONに設定が無い場合に使う)
-	static constexpr float kRunAnimSpeed = 1.3f;			// 走るアニメーションの速度
+	static constexpr float kRunAnimSpeed = 1.4f;			// 走るアニメーションの速度
 	static constexpr float kRunBlendTime = 3.0f;
 	static constexpr float kHitBlendTime = 1.0f;
 	static constexpr float kKnockDownStartBlendTime = 3.0f;

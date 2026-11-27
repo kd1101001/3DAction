@@ -460,7 +460,9 @@ void Player::GenerateDepthMapFromLight()
 
 void Player::DrawDebug()
 {
-	// 今は何も描かない(攻撃の判定を見たいときは m_spAttack->DrawDebug() を呼ぶ)
+	//if (!m_spAttack) return;
+
+	//m_spAttack->DrawDebug();
 }
 
 // ===========================================================================

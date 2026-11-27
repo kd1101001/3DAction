@@ -201,6 +201,11 @@ void EnemyBase::PostUpdate()
 		}
 	}
 
+	if (m_spKnockBack)
+	{
+		MapEditor::Instance().ResolveWall(m_pos, kBumpRadius * m_bodyScale, kPushWallResolveRatio);
+	}
+
 	if (!m_isAlive) return;
 
 	// ====================================================

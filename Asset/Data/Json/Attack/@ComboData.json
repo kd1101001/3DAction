@@ -15,7 +15,7 @@
 			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 7,
+			"Damage": 3,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -87,7 +87,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.7,
 			"EnableCnt": 39,
 			"InputStart": 15.6,
@@ -97,7 +97,7 @@
 			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 7,
+			"Damage": 5,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -161,7 +161,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.7,
 			"EnableCnt": 78,
 			"InputStart": 23.4,
@@ -171,7 +171,7 @@
 			"HitFrame": 9.1,
 			"HitCount": 2,
 			"HitInterval": 26,
-			"Damage": 7,
+			"Damage": 6,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -253,7 +253,7 @@
 			"Type": "light",
 			"Knockdown": true,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.3,
 			"EnableCnt": 66,
 			"InputStart": 26.4,
@@ -263,7 +263,7 @@
 			"HitFrame": 11,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 15,
+			"Damage": 10,
 			"KnockBackSpeed": 0.25,
 			"BoxSize": {
 				"X": 2,
@@ -356,7 +356,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1.1,
 			"EnableCnt": 44,
 			"InputStart": 17.6,
@@ -366,7 +366,7 @@
 			"HitFrame": 5.5,
 			"HitCount": 2,
 			"HitInterval": 13.2,
-			"Damage": 7,
+			"Damage": 5,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -419,7 +419,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 1,
 			"AnimSpeed": 1.1,
 			"EnableCnt": 33,
 			"InputStart": 13.2,
@@ -437,7 +437,7 @@
 				"Z": 0
 			},
 			"Move": {
-				"Distance": 3,
+				"Distance": 0.7,
 				"Ease": "Linear",
 				"StartFrame": 11,
 				"EndFrame": 33
@@ -457,7 +457,7 @@
 			"Type": "light",
 			"Knockdown": true,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.1,
 			"EnableCnt": 49.5,
 			"InputStart": 19.8,
@@ -467,7 +467,7 @@
 			"HitFrame": 7.7,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 15,
+			"Damage": 10,
 			"KnockBackSpeed": 0.25,
 			"BoxSize": {
 				"X": 2,
@@ -483,7 +483,7 @@
 				"HitStop": 0.08
 			},
 			"Move": {
-				"Distance": 5,
+				"Distance": 1.5,
 				"Ease": "OutSine",
 				"StartFrame": 4.4,
 				"EndFrame": 41.8
@@ -523,7 +523,7 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.5,
 			"EnableCnt": 86.5,
 			"InputStart": 35.8,
@@ -533,7 +533,7 @@
 			"HitFrame": 52,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 5,
+			"Damage": 4,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
 				"X": 2,
@@ -586,7 +586,7 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.5,
 			"EnableCnt": 41,
 			"InputStart": 17.6,
@@ -596,7 +596,7 @@
 			"HitFrame": 13,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 10,
+			"Damage": 8,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -649,7 +649,7 @@
 			"Type": "heavy",
 			"Knockdown": true,
 			"StartFrame": 5,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.5,
 			"EnableCnt": 63.5,
 			"InputStart": 28.4,
@@ -659,7 +659,7 @@
 			"HitFrame": 6.5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 25,
+			"Damage": 20,
 			"KnockBackSpeed": 0.4,
 			"BoxSize": {
 				"X": 2,
@@ -764,17 +764,17 @@
 			"Type": "launch",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1.3,
 			"EnableCnt": 86.5,
 			"InputStart": 35.8,
 			"CancelableFrame": 54,
 			"WaitHitEnd": false,
-			"HitStartFrame": 34.5,
+			"HitStartFrame": 30,
 			"HitFrame": 52,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 5,
+			"Damage": 3,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
 				"X": 2.5,
@@ -787,10 +787,10 @@
 				"HitStop": 0.03
 			},
 			"Move": {
-				"Distance": 1.2,
+				"Distance": 0.6,
 				"Ease": "InSine",
-				"StartFrame": 15,
-				"EndFrame": 34.5
+				"StartFrame": 10,
+				"EndFrame": 25
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
@@ -814,7 +814,7 @@
 					"Kind": "Sprite",
 					"Name": "ShockRing",
 					"On": "Frame",
-					"Frame": 34.5,
+					"Frame": 30,
 					"Anchor": "Player",
 					"Offset": [ 0, 0, 1.0 ]
 				},
@@ -836,7 +836,7 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1.3,
 			"EnableCnt": 60.5,
 			"InputStart": 25.4,
@@ -846,7 +846,7 @@
 			"HitFrame": 13,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 10,
+			"Damage": 7,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -899,7 +899,7 @@
 			"Type": "heavy",
 			"Knockdown": false,
 			"StartFrame": 2,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1.3,
 			"EnableCnt": 41,
 			"InputStart": 17.6,
@@ -931,7 +931,7 @@
 			"Type": "heavy",
 			"Knockdown": true,
 			"StartFrame": 5,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1.3,
 			"EnableCnt": 63.5,
 			"InputStart": 28.4,
@@ -941,7 +941,7 @@
 			"HitFrame": 6.5,
 			"HitCount": 3,
 			"HitInterval": 9.1,
-			"Damage": 25,
+			"Damage": 20,
 			"KnockBackSpeed": 0.4,
 			"BoxSize": {
 				"X": 2,
@@ -990,7 +990,7 @@
 			"Type": "skill",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 1,
 			"AnimSpeed": 1,
 			"EnableCnt": 35,
 			"InputStart": 14,
@@ -1000,7 +1000,7 @@
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 7,
+			"Damage": 4,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -1053,7 +1053,7 @@
 			"Type": "skill",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 1,
 			"AnimSpeed": 1,
 			"EnableCnt": 50,
 			"InputStart": 12,
@@ -1063,7 +1063,7 @@
 			"HitFrame": 3,
 			"HitCount": 2,
 			"HitInterval": 9,
-			"Damage": 7,
+			"Damage": 5,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2,
@@ -1116,7 +1116,7 @@
 			"Type": "skill",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 1,
 			"AnimSpeed": 1.2,
 			"EnableCnt": 36,
 			"InputStart": 14.4,
@@ -1134,7 +1134,7 @@
 				"Z": 0
 			},
 			"Move": {
-				"Distance": -5,
+				"Distance": -6,
 				"Ease": "OutSine",
 				"StartFrame": 20.4,
 				"EndFrame": 36
@@ -1154,17 +1154,17 @@
 			"Type": "skill",
 			"Knockdown": true,
 			"StartFrame": 0,
-			"BlendTime": 3,
+			"BlendTime": 2,
 			"AnimSpeed": 1.5,
-			"EnableCnt": 45,
+			"EnableCnt": 35,
 			"InputStart": 18,
-			"CancelableFrame": 45,
+			"CancelableFrame": 0,
 			"WaitHitEnd": true,
-			"HitStartFrame": 22.5,
-			"HitFrame": 22.5,
+			"HitStartFrame": 15,
+			"HitFrame": 15,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 15,
+			"Damage": 12,
 			"KnockBackSpeed": 0.25,
 			"BoxSize": {
 				"X": 2,
@@ -1177,13 +1177,13 @@
 				"ChromaticAberration": {
 					"Duration": 25
 				},
-				"HitStop": 0.08
+				"HitStop": 0.05
 			},
 			"Move": {
-				"Distance": 10,
+				"Distance": 16,
 				"Ease": "OutSine",
 				"StartFrame": 15,
-				"EndFrame": 45
+				"EndFrame": 30
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
@@ -1254,7 +1254,7 @@
 			"Type": "light",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 0.8,
 			"EnableCnt": 45.5,
 			"InputStart": 45.5,
@@ -1319,7 +1319,7 @@
 			"Type": "special",
 			"Knockdown": true,
 			"StartFrame": 2,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1,
 			"EnableCnt": 120,
 			"InputStart": 36,
@@ -1329,7 +1329,7 @@
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 40,
+			"Damage": 35,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
 				"X": 7,
@@ -1469,7 +1469,7 @@
 			"Type": "special",
 			"Knockdown": true,
 			"StartFrame": 2,
-			"BlendTime": 5,
+			"BlendTime": 1,
 			"AnimSpeed": 1,
 			"EnableCnt": 75,
 			"InputStart": 36,
@@ -1479,7 +1479,7 @@
 			"HitFrame": 3,
 			"HitCount": 7,
 			"HitInterval": 10,
-			"Damage": 5,
+			"Damage": 3,
 			"KnockBackSpeed": 0.35,
 			"BoxSize": {
 				"X": 5,
@@ -1651,7 +1651,7 @@
 			"Type": "finish",
 			"Knockdown": true,
 			"StartFrame": 30,
-			"BlendTime": 3,
+			"BlendTime": 1,
 			"AnimSpeed": 1,
 			"EnableCnt": 100,
 			"InputStart": 58,
@@ -1661,7 +1661,7 @@
 			"HitFrame": 5,
 			"HitCount": 1,
 			"HitInterval": 0,
-			"Damage": 20,
+			"Damage": 15,
 			"KnockBackSpeed": 0.5,
 			"BoxSize": {
 				"X": 6,
@@ -1705,7 +1705,7 @@
 			"Type": "flurry",
 			"Knockdown": false,
 			"StartFrame": 0,
-			"BlendTime": 2,
+			"BlendTime": 1,
 			"AnimSpeed": 1.5,
 			"EnableCnt": 150,
 			"InputStart": 60,
@@ -1739,7 +1739,7 @@
 					"SEName": "Asset/Sound/SE/Attack/AttackCombo3SE.wav"
 				}
 			],
-			"Damage": 4,
+			"Damage": 2,
 			"KnockBackSpeed": 0.2,
 			"BoxSize": {
 				"X": 2.5,
@@ -1882,12 +1882,6 @@
 			}
 		},
 		"Flurry2": {
-			"Attack": "Flurry",
-			"Next": {
-				"Strong": "Flurry3"
-			}
-		},
-		"Flurry3": {
 			"Attack": "Flurry",
 			"Auto": "Finisher"
 		},

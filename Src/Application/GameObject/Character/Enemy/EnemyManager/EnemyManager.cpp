@@ -41,7 +41,7 @@ namespace
 
 	// デバッグ用: 押している間、全員にダメージを与える
 	constexpr int kDebugDamageKey = 'Y';
-	constexpr int kDebugDamage = 20;
+	constexpr int kDebugDamage = 30;
 
 	// カメラとプレイヤーの間の敵を透けさせる計算で、体の中心として見る高さ
 	constexpr float kFadeTargetHeight = 1.0f;
