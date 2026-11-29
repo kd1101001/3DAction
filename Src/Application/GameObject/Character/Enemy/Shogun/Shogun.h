@@ -53,6 +53,12 @@ private:
 	void AttackAction();
 	void ForwardAttack();
 	void RotationAttack();
+	// 回転攻撃の火花のグループを、出す予定として作る
+	void ReserveRotationSparks();
+
+	// 待ち時間が終わったグループから、順に火花を出す
+	void UpdateRotationSparks();
+
 	void AttackManager();
 	// 攻撃のSEを鳴らす
 	void PlayAttackSE(const char* sePath, float vol);
@@ -147,6 +153,19 @@ private:
 	static constexpr float kRotationChromaFrame = 45.0f;
 	static constexpr const char* kRotationEfkPath = "Attack/BossAttack/RotationAttack/BossRotationAttack.efkefc";
 	static constexpr const char* kRotationRainEfkPath = "Attack/BossAttack/RotationAttack/BossRotationAttackRain.efkefc";
+
+	// 回転攻撃の火花(SpriteEffectData.json)。グループごとに、この中からランダムに選ぶ(大きさ違い)
+	static constexpr const char* kRotationSparkNames[] = { "SpinSparkBurstSmall", "SpinSparkBurstMid", "SpinSparkBurstLarge" };
+	static constexpr int   kRotationSparkCenterGroupMin = 2;		// ボスの中心から出すグループ数の範囲
+	static constexpr int   kRotationSparkCenterGroupMax = 4;
+	static constexpr int   kRotationSparkRingGroupMin = 8;			// ボスの周りに出すグループ数の範囲
+	static constexpr int   kRotationSparkRingGroupMax = 12;
+	static constexpr float kRotationSparkCenterRadius = 0.5f;		// 中心から出すときの、位置のばらつき
+	static constexpr float kRotationSparkRingRadiusMin = 2.0f;		// 周りに出すときの、ボスからの距離の範囲
+	static constexpr float kRotationSparkRingRadiusMax = 7.0f;
+	static constexpr float kRotationSparkHeight = 0.3f;				// 火花を出す高さ
+	static constexpr float kRotationSparkDelayMax = 30.0f;
+
 	// 回転攻撃の判定
 	static constexpr float kRotationHitStartTime = 20.0f;	// 判定を出すアニメーション時間
 	static constexpr float kRotationHitFrame = 20.0f;		// 判定が出続けるフレーム数
@@ -204,11 +223,19 @@ private:
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpForwardAttackBumpEfk = {};
 	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackEfk = {};
-	std::weak_ptr<KdEffekseerObject> m_wpRotationAttackRainEfk = {};
 	bool							 m_isAtkBumpEfk = false;
-	bool							 m_isAtkRainEfk = false;
+	bool							 m_isRotationSparkDone = false;
 	bool							 m_isAttackSEDone = false;	// 今の攻撃で、SEを鳴らしたか
 	bool							 m_isRotationDecalDone = false;
+
+	// 回転攻撃の火花のグループ1つぶん(待ち時間が終わったら出す)
+	struct SparkGroup
+	{
+		Math::Vector3	offset = Math::Vector3::Zero;	// ボスからの相対位置
+		float			delay = 0.0f;					// 出すまでの残りフレーム
+		int				nameIndex = 0;					// kRotationSparkNames の番号(大きさ違い)
+	};
+	std::vector<SparkGroup> m_sparkGroups = {};
 
 	// カラースフィアのID
 	int m_colorShapeID = -1;
