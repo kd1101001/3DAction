@@ -257,7 +257,6 @@ private:
 	// Update の部品
 	//-------------------------------------------------------------------------
 	void UpdateRadius();
-	void UpdateSpecialEffect();
 	void UpdateTimers();
 	void UpdateSE();
 	void UpdateWindowSE();		// 複数ヒット区間モード: 区間ごとにSEを1回ずつ
@@ -320,7 +319,6 @@ private:
 	std::weak_ptr<Sword> m_wpSword;
 	std::weak_ptr<TPSCamera> m_wpCamera;
 	std::weak_ptr<KdSoundInstance> m_wpAttackSE = {};
-	std::weak_ptr<KdEffekseerObject> m_wpSpecialEffect;
 
 	// 指定されていればそのターゲットにのみ攻撃する
 	std::weak_ptr<KdGameObject> m_wpSpecificTarget;
@@ -389,9 +387,6 @@ private:
 	bool m_isHitStop = false;
 	// ヒットカウントのキャッシュ
 	int m_hitCntCache = -1;
-
-	// 必殺技のエフェクトが出ているか
-	bool m_isEffect = false;
 
 	// 有効期限フラグ
 	bool m_isExpired = false;

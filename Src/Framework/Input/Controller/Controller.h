@@ -60,4 +60,12 @@ private:
 	uint32_t m_previousInput = 0;
 
 	Math::Vector2 m_rightCursorPos = {};
+
+public:
+
+	static Controller& Instance()
+	{
+		static Controller instance;
+		return instance;
+	}
 };

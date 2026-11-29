@@ -152,7 +152,6 @@ private:
 	static constexpr float kRotationBlurFrame = 35.0f;
 	static constexpr float kRotationChromaFrame = 45.0f;
 	static constexpr const char* kRotationEfkPath = "Attack/BossAttack/RotationAttack/BossRotationAttack.efkefc";
-	static constexpr const char* kRotationRainEfkPath = "Attack/BossAttack/RotationAttack/BossRotationAttackRain.efkefc";
 
 	// 回転攻撃の火花(SpriteEffectData.json)。グループごとに、この中からランダムに選ぶ(大きさ違い)
 	static constexpr const char* kRotationSparkNames[] = { "SpinSparkBurstSmall", "SpinSparkBurstMid", "SpinSparkBurstLarge" };

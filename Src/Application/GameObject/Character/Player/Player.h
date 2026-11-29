@@ -163,7 +163,7 @@ private:
 	static constexpr float kScriptedWalkAnimSpeed = 0.8f;	// ムービーの走りのアニメーション速度(通常は kRunAnimSpeed)
 
 	// --- 攻撃・ダメージ ---
-	static constexpr int   kAttackCoolTimeMax = 40;			// クールタイム最大値
+	static constexpr int   kAttackCoolTimeMax = 80;			// クールタイム最大値
 	static constexpr float kDefaultKnockBackSpeed = 0.2f;	// JSONに設定が無い場合のノックバック速度
 	static constexpr float kSpecialCoolFrame = 600.0f;		// 必殺技のクールタイム(60fpsで10秒)
 	static constexpr float kHitKeepFrame = 150.0f;			// 最後のヒットから、ヒット数を保つフレーム数(60fpsで2.5秒)
