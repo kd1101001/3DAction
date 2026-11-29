@@ -17,7 +17,7 @@ namespace
 	constexpr float kActiveDistance = 30.0f;
 	constexpr float kForwardDist = 30.0f;
 
-	constexpr float kEmitInterval = 0.4f;
+	constexpr float kEmitInterval = 0.35f;
 
 	const Math::Vector3 kFirePos = { 0.0f, 2.1f, 0.0f };
 }

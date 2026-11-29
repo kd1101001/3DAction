@@ -754,7 +754,6 @@ void Player::HandleAttackInput(ComboInput input)
 	if (m_combo.IsActive())
 	{
 		m_combo.PushInput(input);
-		if (input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
 		return;
 	}
 

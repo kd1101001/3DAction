@@ -196,7 +196,7 @@ void BaseScene::Draw()
 			obj->DrawEffect();
 		}
 
-		SpriteEffectManager::Instance().Draw();
+		SpriteEffectManager::Instance().DrawUnLit();
 	}
 	KdShaderManager::Instance().m_StandardShader.EndUnLit();
 
@@ -212,6 +212,8 @@ void BaseScene::Draw()
 		{
 			obj->DrawBright();
 		}
+
+		SpriteEffectManager::Instance().DrawBright();
 	}
 	KdShaderManager::Instance().m_postProcessShader.EndBright();
 }
