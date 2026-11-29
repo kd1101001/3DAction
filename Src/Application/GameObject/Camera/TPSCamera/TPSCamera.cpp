@@ -82,8 +82,8 @@ void TPSCamera::PostUpdate()
 	}
 	else if (m_isRotate)
 	{
-		m_localOffset = Math::Vector3::Zero;
 		UpdateRotateByMouse();
+		UpdateRotateByPad();
 		m_mRotation = GetRotationMatrix();
 	}
 	else

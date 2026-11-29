@@ -542,6 +542,12 @@ void Player::UpdateMoveInput()
 	m_isMove = _moveInput.LengthSquared() > 0.0f;
 
 	m_moveDir = Math::Vector3::TransformNormal(_moveInput, _camRotYMat);
+
+	// 向きの計算(内積)は長さ1が前提。スティックを半分倒したときも向きがずれないようにそろえる
+	if (m_isMove)
+	{
+		m_moveDir.Normalize();
+	}
 }
 
 void Player::UpdateRun()

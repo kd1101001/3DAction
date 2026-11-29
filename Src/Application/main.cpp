@@ -6,6 +6,8 @@
 
 #include "GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "../Framework/Input/Controller/Controller.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エントリーポイント
 // アプリケーションはこの関数から進行する
@@ -52,6 +54,7 @@ void Application::KdBeginUpdate()
 {
 	// 入力状況の更新
 	KdInputManager::Instance().Update();
+	Controller::Instance().Update();
 
 	// 空間環境の更新
 	KdShaderManager::Instance().WorkAmbientController().Update();
