@@ -1,12 +1,14 @@
 ﻿#include "Controller.h"
 #include "../../main.h"
 
-void Controller::Update()
+void Controller::Update(bool isDetectMouseMove)
 {
 	m_previousInput = m_currentInput;
+	m_prevPadButtons = m_state.Gamepad.wButtons;	// UpdatePadState で消える前に、前のフレームの値を取っておく
 	m_currentInput = 0;
 	m_leftStick = {};
 	m_rightStick = {};
+	m_padLeftStick = {};
 
 	UpdatePadState();
 
@@ -20,6 +22,13 @@ void Controller::Update()
 	{
 		m_leftStick.Normalize();
 	}
+
+	UpdateActiveDevice(isDetectMouseMove);
+}
+
+void Controller::SyncCursorPos()
+{
+	GetCursorPos(&m_prevCursorPos);
 }
 
 void Controller::UpdatePadState()
@@ -84,6 +93,7 @@ void Controller::LPad()
 	if (_stick.y < 0.0f) m_currentInput |= INPUT_DOWN;
 	if (_stick.y > 0.0f) m_currentInput |= INPUT_UP;
 
+	m_padLeftStick = _stick;
 	m_leftStick += _stick;
 }
 
@@ -111,4 +121,54 @@ void Controller::KeyPad()
 	if (_buttons & XINPUT_GAMEPAD_B) { m_currentInput |= INPUT_CIRCLE;   m_currentInput |= INPUT_SPECIAL; }
 	if (_buttons & XINPUT_GAMEPAD_X) { m_currentInput |= INPUT_SQUARE;   m_currentInput |= INPUT_WEAK; }
 	if (_buttons & XINPUT_GAMEPAD_Y) { m_currentInput |= INPUT_TRIANGLE; m_currentInput |= INPUT_STRONG; }
+}
+
+void Controller::UpdateActiveDevice(bool isDetectMouseMove)
+{
+	// ---- キーボード・マウスを触ったか ----
+	bool _isKeyMouse = false;
+	for (const int key : kKeyboardKeys)
+	{
+		if (GetAsyncKeyState(key) & 0x8000)
+		{
+			_isKeyMouse = true;
+			break;
+		}
+	}
+
+	// パッドのAボタンで送ったクリックは、マウスの操作に数えない(離した次のフレームまで)
+	const bool _isPadClick = ((m_state.Gamepad.wButtons | m_prevPadButtons) & XINPUT_GAMEPAD_A) != 0;
+	if (!_isPadClick && (GetAsyncKeyState(VK_LBUTTON) & 0x8000))
+	{
+		_isKeyMouse = true;
+	}
+
+	// マウスの移動(ウィンドウが前面のときだけ)
+	POINT _cursorPos = {};
+	GetCursorPos(&_cursorPos);
+	if (isDetectMouseMove && GetActiveWindow() &&
+		(_cursorPos.x != m_prevCursorPos.x || _cursorPos.y != m_prevCursorPos.y))
+	{
+		_isKeyMouse = true;
+	}
+	m_prevCursorPos = _cursorPos;
+
+	// ---- パッドを触ったか ----
+	const XINPUT_GAMEPAD& _pad = m_state.Gamepad;
+	const bool _isPad = m_isPadConnected &&
+		(_pad.wButtons != 0 ||
+			m_padLeftStick.LengthSquared() > 0.0f ||
+			m_rightStick.LengthSquared() > 0.0f ||
+			_pad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD ||
+			_pad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
+
+	// 同じフレームに両方を触ったときは、キーボード・マウスを優先する
+	if (_isKeyMouse)
+	{
+		m_isPadActive = false;
+	}
+	else if (_isPad)
+	{
+		m_isPadActive = true;
+	}
 }

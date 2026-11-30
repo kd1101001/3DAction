@@ -30,7 +30,8 @@ public:
 	}
 
 	// 1フレームに1回、メインループから呼ぶ
-	void Update();
+	//   isDetectMouseMove : マウスの移動も「マウスを触った」とみなすか(カーソルを出している画面だけtrue)
+	void Update(bool isDetectMouseMove = false);
 
 	// 押されている間ずっとtrue
 	bool IsPress(uint32_t bit)   const { return (m_currentInput & bit) != 0; }
@@ -44,7 +45,18 @@ public:
 	// カメラ入力(右スティック。長さは0〜1。x=右、y=上)
 	const Math::Vector2& GetRightStick() const { return m_rightStick; }
 
+	// パッドの左スティックだけ(キーボードを含まない)
+	const Math::Vector2& GetPadLeftStick() const { return m_padLeftStick; }
+	// パッドのボタン(XINPUT_GAMEPAD_～ のビット)
+	WORD GetPadButtons() const { return m_state.Gamepad.wButtons; }
+
 	bool IsPadConnected() const { return m_isPadConnected; }
+
+	// 最後に触ったのがパッドか(false ならキーボード・マウス)
+	bool IsPadActive() const { return m_isPadActive; }
+
+	// パッドでカーソルを動かしたあとに呼ぶ。今のカーソル位置を「前のフレームの位置」にして、マウスの移動に数えない
+	void SyncCursorPos();
 
 private:
 
@@ -56,11 +68,17 @@ private:
 	static constexpr int   kPadIndex = 0;
 	static constexpr int   kReconnectIntervalFrames = 120;	// 未接続のとき、接続を調べ直す間隔
 
+	// 「キーボード・マウスを触った」とみなすキー(LBUTTONは別に調べる)
+	static constexpr int kKeyboardKeys[] = { 'W', 'A', 'S', 'D', 'F', VK_SHIFT, VK_SPACE, VK_RBUTTON };
+
 	void UpdatePadState();
 	void KeyBoard();
 	void LPad();
 	void RPad();
 	void KeyPad();
+
+	// 最後に触った入力機器を更新する
+	void UpdateActiveDevice(bool isDetectMouseMove);
 
 	// スティックの値を、円形のデッドゾーンを引いて0〜1にそろえる
 	Math::Vector2 NormalizeStick(SHORT x, SHORT y, SHORT deadZone) const;
@@ -71,7 +89,12 @@ private:
 
 	uint32_t m_currentInput = 0;
 	uint32_t m_previousInput = 0;
+	WORD m_prevPadButtons = 0;
 
 	Math::Vector2 m_leftStick = {};
 	Math::Vector2 m_rightStick = {};
+	Math::Vector2 m_padLeftStick = {};
+
+	POINT m_prevCursorPos = {};
+	bool m_isPadActive = false;
 };
