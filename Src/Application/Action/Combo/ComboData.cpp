@@ -184,6 +184,7 @@ namespace
 		{
 			out.isFollowEase = true;
 			out.followMaxGap = j["FollowEase"].value("MaxGap", 0.0f);
+			out.isAimAssist = j.value("AimAssist", true);
 		}
 
 		if (j.contains("Camera"))

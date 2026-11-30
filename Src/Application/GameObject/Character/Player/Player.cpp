@@ -335,6 +335,9 @@ void Player::UpdateTransform(float dt)
 
 	m_gravity += kGravityAdd * dt;
 
+	// エイムアシストの回転(攻撃中は UpdateRotateDir が回さないので、別に回す)
+	UpdateAimTurn(dt);
+
 	// プレイヤーの回転方向を更新
 	UpdateRotateDir(dt);
 
@@ -537,26 +540,8 @@ void Player::Control()
 
 void Player::UpdateMoveInput()
 {
-	// カメラの回転座標（Y軸）
-	Math::Matrix _camRotYMat = Math::Matrix::Identity;
-
-	if (auto _spCamera = m_wpCamera.lock())
-	{
-		_camRotYMat = _spCamera->GetRotationYMatrix();
-	}
-
-	const Math::Vector3 _moveInput = m_playerInput.GetMoveDir();
-
-	// 移動中フラグの設定
-	m_isMove = _moveInput.LengthSquared() > 0.0f;
-
-	m_moveDir = Math::Vector3::TransformNormal(_moveInput, _camRotYMat);
-
-	// 向きの計算(内積)は長さ1が前提。スティックを半分倒したときも向きがずれないようにそろえる
-	if (m_isMove)
-	{
-		m_moveDir.Normalize();
-	}
+	m_moveDir = CalcInputDir();
+	m_isMove = m_moveDir.LengthSquared() > 0.0f;
 }
 
 void Player::UpdateRun()
@@ -656,6 +641,7 @@ void Player::StopForEvent()
 	m_attackMove.Clear();
 	m_isAttack = false;
 	m_isHitSmall = false;
+	m_isAimTurn = false;
 
 	// 技のカメラ固定は戻さずに手放す(この後ムービーがカメラを引き継ぐ)
 	m_attackCamera.Detach();
@@ -791,7 +777,13 @@ void Player::HandleAttackInput(ComboInput input)
 
 void Player::StartAttack(const AttackData& data)
 {
-	m_attackMove.Start(data.moves, m_mWorld.Forward());
+	// 前の技の回転が残っていても、いったんやめる
+	m_isAimTurn = false;
+
+	// アシストする技だけ、敵のほうへ向きを回し始める。しない技は、今の前方へ
+	const Math::Vector3 _attackDir = data.isAimAssist ? ApplyAimAssist() : m_mWorld.Forward();
+
+	m_attackMove.Start(data.moves, _attackDir);
 
 	m_attackType = static_cast<int>(data.type);
 
@@ -891,6 +883,7 @@ void Player::EndCombo()
 	m_attackCamera.Release(m_mWorld.Forward());
 
 	m_isAttack = false;
+	m_isAimTurn = false;
 	m_attackMove.Clear();
 	m_animSpeed = kDefaultAnimSpeed;
 	PlayAnimation(kIdleAnimInfo);
@@ -927,6 +920,7 @@ void Player::StartDefeat()
 	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
 	m_isAttack = false;
 	m_isHitSmall = false;
+	m_isAimTurn = false;
 	m_combo.Reset();
 	m_attackCamera.Release(m_mWorld.Forward());
 	m_spAttack = nullptr;
@@ -945,6 +939,117 @@ void Player::StartDefeat()
 
 	// 跪くまでのアニメーション
 	PlayAnimation("KnockDownStart", false, kKnockDownStartBlendTime, 0, 0, true);
+}
+
+Math::Vector3 Player::CalcInputDir()
+{
+	const Math::Vector3 _moveInput = m_playerInput.GetMoveDir();
+	if (_moveInput.LengthSquared() <= 0.0f) return Math::Vector3::Zero;
+
+	Math::Matrix _camRotYMat = Math::Matrix::Identity;
+	if (auto _spCamera = m_wpCamera.lock())
+	{
+		_camRotYMat = _spCamera->GetRotationYMatrix();
+	}
+
+	Math::Vector3 _dir = Math::Vector3::TransformNormal(_moveInput, _camRotYMat);
+	_dir.y = 0.0f;
+	_dir.Normalize();
+	return _dir;
+}
+
+Math::Vector3 Player::ApplyAimAssist()
+{
+	// 前の技の回転が残っていても、いったんやめる
+	m_isAimTurn = false;
+
+	// 向きたい方向: スティックを倒していればその方向、倒していなければ今の前方
+	Math::Vector3 _wishDir = CalcInputDir();
+	if (_wishDir.LengthSquared() <= 0.0f)
+	{
+		_wishDir = m_mWorld.Forward();
+		_wishDir.y = 0.0f;
+		_wishDir.Normalize();
+	}
+
+	// 角度の範囲を、内積のしきい値に直しておく
+	const float _minDot = std::cos(DirectX::XMConvertToRadians(kAimAssistHalfAngleDeg));
+
+	SceneManager::Instance().GetNearbyBumpObjList(m_pos, m_nearByBumpCache);
+
+	bool _isFound = false;
+	float _bestScore = FLT_MAX;
+	Math::Vector3 _bestDir = Math::Vector3::Zero;
+
+	for (auto& wpObj : m_nearByBumpCache)
+	{
+		const std::shared_ptr<KdGameObject> _spObj = wpObj.lock();
+		if (!_spObj) continue;
+		if (!dynamic_cast<EnemyBase*>(_spObj.get())) continue;
+
+		Math::Vector3 _toEnemy = _spObj->GetPos() - m_pos;
+		_toEnemy.y = 0.0f;
+
+		const float _dist = _toEnemy.Length();
+		if (_dist < kAimAssistMinDist || _dist > kAimAssistRange) continue;
+
+		const Math::Vector3 _dir = _toEnemy / _dist;
+
+		// 向きたい方向から離れすぎた敵は対象にしない(操作を奪わないため)
+		const float _dot = _wishDir.Dot(_dir);
+		if (_dot < _minDot) continue;
+
+		// 小さいほど良い: 向きたい方向とのずれ + 距離
+		const float _score = (1.0f - _dot) * kAimAngleWeight
+			+ (_dist / kAimAssistRange) * kAimDistWeight;
+
+		if (_score < _bestScore)
+		{
+			_bestScore = _score;
+			_bestDir = _dir;
+			_isFound = true;
+		}
+	}
+
+	// 対象がいなければ、向きは変えず、今の前方へ踏み込む
+	if (!_isFound) return m_mWorld.Forward();
+
+	// その敵のほうへ、少しずつ向く
+	m_aimTargetAngle = DirectX::XMConvertToDegrees(atan2f(_bestDir.x, _bestDir.z));
+	m_isAimTurn = true;
+
+	return _bestDir;
+}
+
+void Player::UpdateAimTurn(float dt)
+{
+	if (!m_isAimTurn) return;
+
+	// 目標との角度の差を、-180〜180度の最短の差にそろえる
+	float _diff = std::fmod(m_aimTargetAngle - m_angle, kFullCircleDeg);
+	if (_diff > kHalfCircleDeg)
+	{
+		_diff -= kFullCircleDeg;
+	}
+	else if (_diff < -kHalfCircleDeg)
+	{
+		_diff += kFullCircleDeg;
+	}
+
+	const float _step = kAimTurnSpeed * dt;
+
+	if (std::abs(_diff) <= _step)
+	{
+		// 届いたので、ぴったり合わせて終わる
+		m_angle = m_aimTargetAngle;
+		m_isAimTurn = false;
+	}
+	else
+	{
+		m_angle += (_diff > 0.0f) ? _step : -_step;
+	}
+
+	m_rotYMat = Math::Matrix::CreateRotationY(DirectX::XMConvertToRadians(m_angle));
 }
 
 // ===========================================================================

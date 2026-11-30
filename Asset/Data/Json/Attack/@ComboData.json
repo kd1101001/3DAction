@@ -1117,6 +1117,7 @@
 		"SkillCombo03": {
 			"Anim": "SkillAttackCombo03",
 			"Type": "skill",
+			"AimAssist": false,
 			"Knockdown": false,
 			"StartFrame": 0,
 			"BlendTime": 1,
@@ -1155,6 +1156,7 @@
 		"SkillCombo04": {
 			"Anim": "SkillAttackCombo04",
 			"Type": "skill",
+			"AimAssist": false,
 			"Knockdown": true,
 			"StartFrame": 0,
 			"BlendTime": 2,
@@ -1224,6 +1226,7 @@
 		"SpecialApproach": {
 			"Anim": "Idle",
 			"Type": "light",
+			"AimAssist": false,
 			"Knockdown": false,
 			"StartFrame": 0,
 			"BlendTime": 0,
@@ -1258,6 +1261,7 @@
 		"SpecialIgnite": {
 			"Anim": "LightAttackCombo01",
 			"Type": "light",
+			"AimAssist": false,
 			"Knockdown": false,
 			"StartFrame": 0,
 			"BlendTime": 1,
@@ -1323,9 +1327,10 @@
 		"Special": {
 			"Anim": "SpecialAttack1",
 			"Type": "special",
+			"AimAssist": false,
 			"Knockdown": true,
 			"StartFrame": 2,
-			"BlendTime": 1,
+			"BlendTime": 3,
 			"AnimSpeed": 1,
 			"EnableCnt": 120,
 			"InputStart": 36,
@@ -1473,6 +1478,7 @@
 		"Special2": {
 			"Anim": "SpecialAttack2",
 			"Type": "special",
+			"AimAssist": false,
 			"Knockdown": true,
 			"StartFrame": 2,
 			"BlendTime": 1,

@@ -172,6 +172,15 @@ private:
 	static constexpr float kHitEffectFadeSpeed = 0.01f;		// 被ダメージ画像が消える速さ(フレーム)
 	static constexpr int   kLowHpThreshold = 30;			// これ以下のHPでは、強い被ダメージ画像を出す
 
+	// --- エイムアシスト(攻撃の開始時に、近くの敵のほうへ向きを直す) ---
+	static constexpr float kAimAssistRange = 7.0f;			// この距離以内の敵を対象にする
+	static constexpr float kAimAssistHalfAngleDeg = 60.0f;	// 向きたい方向から、左右にこの角度までの敵を対象にする(度)
+	static constexpr float kAimAssistMinDist = 0.01f;		// これより近い敵は、向きが決まらないので対象外
+	static constexpr float kAimAngleWeight = 2.0f;			// 選ぶときの重み: 向きたい方向とのずれ
+	static constexpr float kAimDistWeight = 1.0f;			// 選ぶときの重み: 距離
+	static constexpr float kAimTurnSpeed = 20.0f;			// エイムアシストで、1フレームに回る角度の上限(度)
+	static constexpr float kHalfCircleDeg = 180.0f;			// 半周(度)。最短の回り方を決めるときに使う
+
 	// ===========================================================================
 	// 更新(Updateの各段階)
 	// ===========================================================================
@@ -222,6 +231,13 @@ private:
 	void UpdateAttackMove();
 
 	void StartDefeat();
+
+	// スティック入力を、カメラ基準の移動方向(長さ1)にして返す。倒していなければゼロ
+	Math::Vector3 CalcInputDir();
+	// 攻撃の開始時に、向きたい方向に近い敵を選ぶ。踏み込みに使う方向を返す(敵がいなければ今の前方)
+	Math::Vector3 ApplyAimAssist();
+	// 選んだ敵のほうへ、少しずつ向きを回す
+	void UpdateAimTurn(float dt);
 
 	// ===========================================================================
 	// 当たり判定
@@ -282,6 +298,8 @@ private:
 	float m_moveStartSpeed = 0.0f;			// 移動開始時の速度
 	bool m_isEnemyAhead = false;			// 今フレーム、前方に敵がいるかどうか
 	float m_dustTimer = 0.0f;				// 土埃発生タイマー
+	bool  m_isAimTurn = false;				// エイムアシストで、向きを回している最中か
+	float m_aimTargetAngle = 0.0f;			// 回す先の角度(度)
 
 	// --- 状態 ---
 	nlohmann::json m_json = {};
