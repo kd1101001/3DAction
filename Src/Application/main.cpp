@@ -6,6 +6,8 @@
 
 #include "GameSystem/SpriteEffect/SpriteEffectManager.h"
 
+#include "../Framework/Input/Controller/Controller.h"
+
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // エントリーポイント
 // アプリケーションはこの関数から進行する
@@ -52,6 +54,8 @@ void Application::KdBeginUpdate()
 {
 	// 入力状況の更新
 	KdInputManager::Instance().Update();
+	Controller::Instance().Update(m_isShowCursor);
+	UpdatePadCursor();
 
 	// 空間環境の更新
 	KdShaderManager::Instance().WorkAmbientController().Update();
@@ -487,4 +491,81 @@ void Application::DrawCursor()
 		static_cast<int>(_x + _halfW - _hotSpot),
 		static_cast<int>(_y - _halfH + _hotSpot));
 	_sprite.End();
+}
+
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+// パッドでカーソルを動かす(タイトル・リザルトなど、カーソルを出している間だけ)
+// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
+void Application::UpdatePadCursor()
+{
+	Controller& _ctrl = Controller::Instance();
+
+	// カーソルを出していて、パッドがつながり、このウィンドウが前面で、マップエディターを閉じている間だけ
+	const bool _isEnable = m_isShowCursor
+		&& _ctrl.IsPadConnected()
+		&& MapEditor::Instance().IsExpired()
+		&& GetForegroundWindow() == m_window.GetWndHandle();
+
+	if (!_isEnable)
+	{
+		// 押したまま無効になったら、押しっぱなしにならないよう離す
+		if (m_isPadClick)
+		{
+			SendPadClick(false);
+			m_isPadClick = false;
+		}
+		m_padCursorRemain = {};
+		return;
+	}
+
+	// ---- 移動(スティックの上が+なので、画面のYとは逆) ----
+	const Math::Vector2& _stick = _ctrl.GetPadLeftStick();
+	if (_stick.LengthSquared() > 0.0f)
+	{
+		const float _move = kPadCursorSpeed * m_fpsController.GetDeltaTime();
+		m_padCursorRemain.x += _stick.x * _move;
+		m_padCursorRemain.y -= _stick.y * _move;
+
+		const int _dx = static_cast<int>(m_padCursorRemain.x);
+		const int _dy = static_cast<int>(m_padCursorRemain.y);
+		m_padCursorRemain.x -= static_cast<float>(_dx);
+		m_padCursorRemain.y -= static_cast<float>(_dy);
+
+		POINT _pos = {};
+		GetCursorPos(&_pos);
+		_pos.x += _dx;
+		_pos.y += _dy;
+
+		// ウィンドウの外へ出ないようにする
+		RECT _clientRect = {};
+		GetClientRect(m_window.GetWndHandle(), &_clientRect);
+		POINT _topLeft = { _clientRect.left, _clientRect.top };
+		POINT _bottomRight = { _clientRect.right, _clientRect.bottom };
+		ClientToScreen(m_window.GetWndHandle(), &_topLeft);
+		ClientToScreen(m_window.GetWndHandle(), &_bottomRight);
+
+		_pos.x = std::clamp(_pos.x, _topLeft.x, _bottomRight.x - 1);
+		_pos.y = std::clamp(_pos.y, _topLeft.y, _bottomRight.y - 1);
+
+		SetCursorPos(_pos.x, _pos.y);
+
+		// 自分で動かした分は、「マウスを触った」と数えない
+		_ctrl.SyncCursorPos();
+	}
+
+	// ---- Aボタン = 左クリック ----
+	const bool _isClick = (_ctrl.GetPadButtons() & XINPUT_GAMEPAD_A) != 0;
+	if (_isClick != m_isPadClick)
+	{
+		SendPadClick(_isClick);
+		m_isPadClick = _isClick;
+	}
+}
+
+void Application::SendPadClick(bool isDown)
+{
+	INPUT _input = {};
+	_input.type = INPUT_MOUSE;
+	_input.mi.dwFlags = isDown ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+	SendInput(1, &_input, sizeof(INPUT));
 }

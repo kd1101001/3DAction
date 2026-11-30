@@ -217,6 +217,14 @@ void GameUI::DrawSprite()
 	}
 }
 
+void GameUI::SetAttackGuideVisible(bool isVisible)
+{
+	if (m_spGameFont)
+	{
+		m_spGameFont->SetAttackGuideVisible(isVisible);
+	}
+}
+
 void GameUI::SetHitCount(int hitCount)
 {
 	if (m_spGameFont)

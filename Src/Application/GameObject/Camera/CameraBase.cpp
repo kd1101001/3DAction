@@ -1,5 +1,7 @@
 ﻿#include "CameraBase.h"
 
+#include "../../../Framework/Input/Controller/Controller.h"
+
 #include "../../main.h"
 
 void CameraBase::Init()
@@ -37,6 +39,19 @@ bool CameraBase::IsGameWindowActive()
 	DWORD _processId = 0;
 	GetWindowThreadProcessId(_hWnd, &_processId);
 	return _processId == GetCurrentProcessId();
+}
+
+void CameraBase::UpdateRotateByPad()
+{
+	if (!m_isRoteByMouse) return;			// カメラ操作を止めている間は、パッドも止める
+	if (!IsGameWindowActive()) return;		// XInputは非アクティブ中も入力を拾うため
+
+	const Math::Vector2& _stick = Controller::Instance().GetRightStick();
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
+
+	m_DegAng.y += _stick.x * kPadCameraSpeed * _deltaFrame;
+	m_DegAng.x -= _stick.y * kPadCameraSpeed * _deltaFrame;
+	m_DegAng.x = std::clamp(m_DegAng.x, -kPitchLimitDeg, kPitchLimitDeg);
 }
 
 void CameraBase::LockMouseToCenter()

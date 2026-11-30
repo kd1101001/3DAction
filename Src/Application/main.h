@@ -80,6 +80,15 @@ private:
 	// 「1フレームあたり」で書いた速度や加算量の基準FPS
 	static constexpr float kBaseFps = 60.0f;
 
+	// パッドの左スティックでカーソルを動かし、Aボタンを左クリックにする
+	void UpdatePadCursor();
+	void SendPadClick(bool isDown);
+
+	static constexpr float kPadCursorSpeed = 900.0f;	// スティックを全部倒したときのカーソル速度(ピクセル/秒)
+
+	bool m_isPadClick = false;							// パッドのAボタンでクリックを送っている最中か
+	Math::Vector2 m_padCursorRemain = {};				// 整数にできずに余った移動量(遅い動きでも止まらないように)
+
 //=====================================================
 // シングルトンパターン
 //=====================================================

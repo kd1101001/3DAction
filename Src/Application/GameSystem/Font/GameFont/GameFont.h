@@ -10,6 +10,9 @@ public:
 	void Update()		override;
 	void DrawSprite()	override;
 
+	// 攻撃ボタンの案内を出すか(リザルトでは消す)
+	void SetAttackGuideVisible(bool isVisible) { m_isAttackGuideVisible = isVisible; }
+
 	void SetKnockOutNum(int knockOutNum, bool isAct) { m_knockOutNum = knockOutNum;m_isAct = isAct; }
 
 	// 連続ヒット数(増えた瞬間に、数字を大きくしてから戻す)
@@ -45,6 +48,7 @@ private:
 
 	// 攻撃ボタンの案内
 	static constexpr int kButtonNum = 3;
+	bool  m_isAttackGuideVisible = true;
 	bool  m_isButtonEnable[kButtonNum] = {};
 	bool  m_isButtonDown[kButtonNum] = {};
 	float m_buttonCoolRate[kButtonNum] = {};	// クールタイムの残りの割合(0〜1)
@@ -72,6 +76,9 @@ private:
 	std::shared_ptr<KdTexture> m_spButtonCoolTex[kButtonNum] = {};
 	// 入力表示の画像(0=押せる 1=押せない)
 	std::shared_ptr<KdTexture> m_spButtonBadgeTex[kButtonNum][2] = {};
+
+	// パッドのボタン画像(0=弱=X 1=強=Y 2=必殺=A)。パッドには押せる/押せないの2枚が無いので、押せないときは色で暗くする
+	std::shared_ptr<KdTexture> m_spPadBadgeTex[kButtonNum] = {};
 
 	std::shared_ptr<KdTexture> m_spWidthFrame = nullptr;
 	Math::Vector2 m_widthSize = {};

@@ -131,6 +131,10 @@ struct AttackData
 
 	// 技ごとのエフェクト(JSONの "Fx"。配列で複数指定できる)
 	std::vector<Attack::FxParam>	fx;
+
+	bool  isFollowEase = false;	// この技の間、カメラが遅れて追従する
+	float followMaxGap = 0.0f;	// 遅れてよい最大の距離(0以下なら既定値)
+	bool isAimAssist = true;	// 攻撃の開始時に、近くの敵のほうへ向きを直すか
 };
 
 // 技のつながりの1か所(JSONの "Nodes" の1要素)

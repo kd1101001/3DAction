@@ -29,12 +29,6 @@ namespace
 	constexpr float kSEVolume = 0.08f;
 	constexpr float kSEIntervalFrame = 12.0f;			// 単発モードで、同じSEを連続で鳴らす間隔
 
-	// 必殺技のエフェクト
-	constexpr float kSpecialEffectLeadFrame = 3.0f;		// ヒット判定の何フレーム前に出すか
-	constexpr float kSpecialEffectHeight = 1.25f;		// 出す高さ(m)
-	constexpr float kSpecialEffectScale = 0.5f;
-	constexpr float kSpecialEffectSpeed = 1.25f;
-
 	// 刀の根本→先端のベクトルが、これより短ければ「向きなし」として扱う(長さの2乗)
 	constexpr float kMinBladeLengthSq = 0.0001f;
 	// 回転軸が、これより短ければ「平行」として扱う(長さの2乗)
@@ -140,7 +134,6 @@ void Attack::Update()
 	m_offsetPos = m_mPlayerWorld.Forward() * kForwardOffsetScale * m_boxSize;
 
 	UpdateRadius();
-	UpdateSpecialEffect();
 
 	// ★ 経過フレームの更新は、必殺技エフェクトの判定より後(判定は「前のフレームまでの経過」で行う)
 	UpdateTimers();
@@ -157,44 +150,6 @@ void Attack::UpdateRadius()
 
 	// 最後の攻撃は大きく
 	m_radius = IsKnockdown() ? kKnockdownRadius : kNormalRadius;
-}
-
-void Attack::UpdateSpecialEffect()
-{
-	// ヒット判定の少し前に、必殺技のエフェクトを出す
-	if (m_attackPath == "SpecialAttack" && !m_isEffect && m_elapsedFrame >= m_hitStartFrame - kSpecialEffectLeadFrame)
-	{
-		m_isEffect = true;
-
-		Math::Vector3 _pos = m_playerPos + m_offsetPos;
-		_pos.y += kSpecialEffectHeight;
-
-		m_wpSpecialEffect = KdEffekseerManager::GetInstance().Play(
-			"Attack/SpecialAttack/SpecialAttackEfk.efkefc",
-			_pos,
-			kSpecialEffectScale,
-			kSpecialEffectSpeed);
-
-		if (auto _spEffect = m_wpSpecialEffect.lock())
-		{
-			const Math::Vector3 _forward = m_mPlayerWorld.Forward();
-			const float _yAngle = atan2f(_forward.x, _forward.z);
-
-			_spEffect->SetRotation(Math::Vector3::Up, _yAngle);
-		}
-	}
-
-	// 再生が終わったら、フラグを戻す
-	if (m_isEffect)
-	{
-		if (auto _spEffect = m_wpSpecialEffect.lock())
-		{
-			if (!_spEffect->IsPlaying())
-			{
-				m_isEffect = false;
-			}
-		}
-	}
 }
 
 void Attack::UpdateTimers()

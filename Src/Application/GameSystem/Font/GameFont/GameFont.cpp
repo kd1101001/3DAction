@@ -1,5 +1,7 @@
 ﻿#include "GameFont.h"
 
+#include "../../../../Framework/Input/Controller/Controller.h"
+
 #include "../../../main.h"
 
 void GameFont::Init()
@@ -26,8 +28,10 @@ void GameFont::Init()
 		{ "AttackKeyRightClickReadyTex", "AttackKeyRightClickTex" },
 		{ "AttackKeyFReadyTex",          "AttackKeyFTex" },
 	};
+	static const char* kPadBadgeName[kButtonNum] = { "PadXTex", "PadYTex", "PadBTex" };
 	for (int n = 0; n < kButtonNum; ++n)
 	{
+		m_spPadBadgeTex[n] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kPadBadgeName[n]));
 		m_spButtonIconTex[n] = KdAssets::Instance().m_textures.GetData(ASSET_MGR.GetFilePath(kIconName[n]));
 		if (kCoolName[n])
 		{
@@ -161,6 +165,9 @@ void GameFont::DrawSprite()
 		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &kWhiteColor, m_hitSize, "%d", m_hitCount);
 	}
 
+	// リザルトなどでは、攻撃ボタンの案内を出さない
+	if (!m_isAttackGuideVisible) return;
+
 	// ==========================================
 	// 
 	// 攻撃ボタンの案内(弱・強・必殺)
@@ -219,26 +226,23 @@ void GameFont::DrawSprite()
 			}
 
 			// 入力表示(アイコンの右下に重ねる)
-			const std::shared_ptr<KdTexture>& _spBadge = m_spButtonBadgeTex[n][m_isButtonEnable[n] ? 0 : 1];
+			// パッドを触っているときはパッドのボタン画像、そうでなければキーボード・マウスの画像
+			const bool _usePadBadge = Controller::Instance().IsPadActive() && m_spPadBadgeTex[n];
+			const std::shared_ptr<KdTexture>& _spBadge = _usePadBadge
+				? m_spPadBadgeTex[n]
+				: m_spButtonBadgeTex[n][m_isButtonEnable[n] ? 0 : 1];
 			if (_spBadge)
 			{
+				const Math::Color _badgeColor = (_usePadBadge && !m_isButtonEnable[n])
+					? Math::Color(kIconDimRate, kIconDimRate, kIconDimRate, 1.0f) : kWhiteColor;
+
 				KdShaderManager::Instance().m_spriteShader.DrawTex(
 					_spBadge,
 					static_cast<int>(kButtonPosX[n] + kBadgeOffsetX * _scale), static_cast<int>(kButtonPosY + kBadgeOffsetY * _scale),
 					static_cast<int>(_spBadge->GetWidth() * _scale), static_cast<int>(_spBadge->GetHeight() * _scale),
-					nullptr, nullptr, Math::Vector2(0.5f, 0.5f));
+					nullptr, &_badgeColor, Math::Vector2(0.5f, 0.5f));
 			}
-			continue;
 		}
-
-		// 画像が無いときは文字で出す
-		const Math::Color _color = m_isButtonEnable[n] ? kWhiteColor : Math::Color(1.0f, 1.0f, 1.0f, 0.3f);
-
-		_pos = { kButtonPosX[n], kButtonPosY + 14.0f };
-		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &_color, 0.4f, "%s", kKeyName[n]);
-
-		_pos = { kButtonPosX[n], kButtonPosY - 14.0f };
-		KdShaderManager::Instance().m_spriteShader.DrawFont(_pos, &_color, 0.8f * m_buttonSize[n], "%s", kActionName[n]);
 	}
 
 }

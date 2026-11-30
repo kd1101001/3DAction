@@ -62,6 +62,11 @@ protected:
 	// 別のウィンドウを触っているときは、マウスを固定しないために使う
 	static bool IsGameWindowActive();
 
+	static constexpr float kPadCameraSpeed = 3.0f;	// 右スティックを全部倒したときの回転(度/フレーム。60fps基準)
+	static constexpr float kPitchLimitDeg = 45.0f;	// 上下の回転の限界(度)
+
+	void UpdateRotateByPad();
+
 	std::shared_ptr<KdCamera>					m_spCamera = nullptr;
 	std::weak_ptr<KdGameObject>					m_wpTarget;
 	std::vector<std::weak_ptr<KdGameObject>>	m_wpHitObjectList{};

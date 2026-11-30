@@ -272,6 +272,9 @@ void GameScene::Event()
 
 	if (m_spGameUI)
 	{
+		// リザルトが出ている間は、攻撃ボタンの案内を消す
+		m_spGameUI->SetAttackGuideVisible(m_spResultUI == nullptr);
+
 		if (m_isFindBoss)
 		{
 			m_spGameUI->SetFindBossFlg(true);

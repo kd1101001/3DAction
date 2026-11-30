@@ -24,6 +24,9 @@ public:
 
 	void SetPlayerHP(int hp) { m_playerHP = hp; }
 
+	// 攻撃ボタンの案内を出すか
+	void SetAttackGuideVisible(bool isVisible);
+
 	// 連続ヒット数
 	void SetHitCount(int hitCount);
 

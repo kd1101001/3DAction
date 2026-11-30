@@ -46,6 +46,9 @@ void KdEffekseerManager::Draw()
 		return;
 	}
 
+	// 粒が1つもなければ、描画の開始・終了も含めて何もしない
+	if (m_efkManager->GetTotalInstanceCount() == 0) { return; }
+
 	m_efkRenderer->BeginRendering();
 	m_efkManager->Draw();
 	m_efkRenderer->EndRendering();

@@ -12,7 +12,8 @@
 // 使い方:
 //   1. 起動時に Init() を1回呼ぶ(アセット管理の初期化後)
 //   2. BaseScene::Update() から Update() を毎フレーム呼ぶ
-//   3. BaseScene::Draw() の BeginUnLit〜EndUnLit の間から Draw() を毎フレーム呼ぶ
+//   3. BaseScene::Draw() の BeginUnLit〜EndUnLit の間から DrawUnLit() を呼ぶ
+//		BeginBright〜EndBright の間から DrawBright() を呼ぶ
 //   4. 出したい場面で Play() を呼ぶ
 //   5. 終了時に Release() を呼ぶ(KdDirect3D::Release() より前)
 //
@@ -30,6 +31,7 @@
 //   "GrowRate"     … 0〜1。寿命の最初のこの割合の間に、大きさが 0 → 設定値 へ滑らかに大きくなる(省略時0=無効)
 //   "FadeStart"    … 0〜1。寿命のこの割合を過ぎたら、アルファが 0 へ向かって消える(省略時1=無効)
 //                    例: "GrowRate": 0.1, "FadeStart": 0.7 → 最初の10%で大きくなり、70%以降で消えていく
+//	 "Bright"		… true なら通常の描画では出さず、DrawBright の描画だけで描く(省略時 false)
 //
 // 範囲の項目("Life" など)は [最小, 最大]。[大, 小] の順で書いても、小さい方が最小として扱われる。
 // 未知の項目名(書き間違い)は、出力ウィンドウに警告が出る。
@@ -73,7 +75,10 @@ public:
 	void Update();
 
 	// 描画(BeginUnLit〜EndUnLit の間で呼ぶ)
-	void Draw();
+	void DrawUnLit();
+
+	// 光らせるエフェクトの描画
+	void DrawBright();
 
 	// 全ての粒を消す(シーン終了時)
 	void Clear();
@@ -212,6 +217,7 @@ private:
 		float frameSpeed = 1.0f;		// 連番を進める速さの倍率
 		float growRate = 0.0f;			// 寿命のこの割合の間に、大きさが 0 → 設定値 へ大きくなる(0で無効)
 		float fadeStart = 1.0f;			// 寿命のこの割合を過ぎたら、アルファが 0 へ向かう(1で無効)
+		bool  isBright = false;			// DrawBrightで描画するか？
 
 		Math::Color startColor = { 1.0f, 1.0f, 1.0f, 1.0f };	// 発生時の色(画像の色に掛け合わせる)
 		Math::Color endColor = { 1.0f, 1.0f, 1.0f, 0.0f };		// 消える直前の色(アルファ0で透明になる)
@@ -261,11 +267,14 @@ private:
 
 	// ----- 描画 -----
 
+	// 光らせる/光らせないエフェクトの片方を描く(DrawUnLit / DrawBright から呼ぶ)
+	void Draw(bool isBright);
+
 	// 描画する粒が1つでもあるか
-	bool HasActiveEffect() const;
+	bool HasActiveEffect(bool isBright) const;
 
 	// 指定した合成方法のエフェクトだけを描く
-	void DrawBlend(BlendType blend);
+	void DrawBlend(BlendType blend, bool isBright);
 
 	// この種類の描画設定を定数バッファへ転送する
 	void WriteDrawConstants(const Definition& def);

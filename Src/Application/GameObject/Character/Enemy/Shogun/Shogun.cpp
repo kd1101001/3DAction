@@ -638,7 +638,7 @@ void Shogun::RotationAttack()
 			kRotationEfkSpeed
 		);
 
-		m_isAtkRainEfk = false;
+		m_isRotationSparkDone = false;
 		m_isAttackSEDone = false;
 	}
 
@@ -651,16 +651,14 @@ void Shogun::RotationAttack()
 			PlayAttackSE(kRotationAttackSEPath, kSEVolume);
 		}
 
-		if (!m_isAtkRainEfk)
+		if (!m_isRotationSparkDone)
 		{
-			m_wpRotationAttackRainEfk = KdEffekseerManager::GetInstance().Play
-			(
-				kRotationRainEfkPath,
-				m_pos
-			);
+			ReserveRotationSparks();
 
-			m_isAtkRainEfk = true;
+			m_isRotationSparkDone = true;
 		}
+
+		UpdateRotationSparks();
 	}
 
 	// 予告の円を、少しずつ広げる
@@ -710,6 +708,55 @@ void Shogun::RotationAttack()
 	}
 
 	UpdateAttackHit();
+}
+
+void Shogun::ReserveRotationSparks()
+{
+	m_sparkGroups.clear();
+
+	const int _centerCount = KdRandom::GetInt(kRotationSparkCenterGroupMin, kRotationSparkCenterGroupMax);
+	const int _ringCount = KdRandom::GetInt(kRotationSparkRingGroupMin, kRotationSparkRingGroupMax);
+	const int _nameCount = static_cast<int>(std::size(kRotationSparkNames));
+
+	for (int n = 0; n < _centerCount + _ringCount; ++n)
+	{
+		const bool _isCenter = n < _centerCount;
+
+		// 中心のグループは中心付近に、それ以外はボスの周りに散らす
+		const float _radius = _isCenter
+			? KdRandom::GetFloat(0.0f, kRotationSparkCenterRadius)
+			: KdRandom::GetFloat(kRotationSparkRingRadiusMin, kRotationSparkRingRadiusMax);
+		const float _angle = KdRandom::GetFloat(0.0f, DirectX::XM_2PI);
+
+		SparkGroup _group;
+		_group.offset = Math::Vector3(cosf(_angle) * _radius, kRotationSparkHeight, sinf(_angle) * _radius);
+		_group.delay = KdRandom::GetFloat(0.0f, kRotationSparkDelayMax);
+		_group.nameIndex = KdRandom::GetInt(0, _nameCount - 1);
+
+		m_sparkGroups.push_back(_group);
+	}
+}
+
+void Shogun::UpdateRotationSparks()
+{
+	if (m_sparkGroups.empty()) return;
+
+	const float _deltaFrame = Application::Instance().GetDeltaFrame();
+
+	for (auto& group : m_sparkGroups)
+	{
+		group.delay -= _deltaFrame;
+
+		if (group.delay > 0.0f) continue;
+
+		SpriteEffectManager::Instance().Play(kRotationSparkNames[group.nameIndex], m_pos + group.offset);
+	}
+
+	// 出し終えたグループを取り除く
+	m_sparkGroups.erase(
+		std::remove_if(m_sparkGroups.begin(), m_sparkGroups.end(),
+			[](const SparkGroup& group) { return group.delay <= 0.0f; }),
+		m_sparkGroups.end());
 }
 
 void Shogun::AttackManager()

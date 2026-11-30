@@ -265,7 +265,7 @@ protected:
 	bool  m_isFloating = false;
 	float m_floatTimer = 0.0f;       // 残り浮遊フレーム(乱撃を受けるたびに延長される)
 	float m_floatBaseY = 0.0f;       // 浮かされた時点の高さ
-	static constexpr float kFloatHoldFrame = 40.0f;   // 最後のヒットから浮遊を保つフレーム数
+	static constexpr float kFloatHoldFrame = 50.0f;   // 最後のヒットから浮遊を保つフレーム数
 	static constexpr float kFloatRiseFrame = 8.0f;   // 目標の高さに着くまでのフレーム数
 	static constexpr float kFloatHeightMin = 1.2f;   // 浮かせる高さの下限
 	static constexpr float kFloatHeightMax = 2.2f;   // 浮かせる高さの上限

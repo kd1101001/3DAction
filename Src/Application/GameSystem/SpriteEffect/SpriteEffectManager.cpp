@@ -41,7 +41,7 @@ namespace
 		"Spread", "UpBias", "Gravity", "Drag", "PosRadius", "OffsetY",
 		"StretchRatio", "StretchSpeed",
 		"Split", "FrameMode", "FrameSpeed",
-		"GrowRate", "FadeStart",
+		"GrowRate", "FadeStart", "Bright",
 		"StartColor", "EndColor",
 		"MaxParticles",
 	};
@@ -364,6 +364,9 @@ void SpriteEffectManager::LoadDefinition(const std::string& name, const nlohmann
 	_def.growRate = std::clamp(json.value("GrowRate", 0.0f), 0.0f, 1.0f);
 	_def.fadeStart = std::clamp(json.value("FadeStart", 1.0f), 0.0f, 1.0f);
 
+	// DrawBright描画
+	_def.isBright = json.value("Bright", false);
+
 	// ----- 色 -----
 	ReadColor(json, "StartColor", _def.startColor);
 	ReadColor(json, "EndColor", _def.endColor);
@@ -598,21 +601,31 @@ void SpriteEffectManager::DispatchSimulate(ID3D11DeviceContext* pDevCon, const D
 // 描画
 //=============================================================================
 
-bool SpriteEffectManager::HasActiveEffect() const
+bool SpriteEffectManager::HasActiveEffect(bool isBright) const
 {
 	for (const auto& def : m_definitions)
 	{
-		if (def.IsActive()) { return true; }
+		if (def.IsActive() && def.isBright == isBright) { return true; }
 	}
 	return false;
 }
 
-void SpriteEffectManager::Draw()
+void SpriteEffectManager::DrawUnLit()
+{
+	Draw(false);
+}
+
+void SpriteEffectManager::DrawBright()
+{
+	Draw(true);
+}
+
+void SpriteEffectManager::Draw(bool isBright)
 {
 	if (!m_isInitialized) { return; }
 
 	// 描くものがなければ、パイプラインの保存・復元も含めて何もしない
-	if (!HasActiveEffect()) { return; }
+	if (!HasActiveEffect(isBright)) { return; }
 
 	ID3D11DeviceContext* _pDevCon = KdDirect3D::Instance().WorkDevContext();
 
@@ -638,8 +651,8 @@ void SpriteEffectManager::Draw()
 	KdShaderManager::Instance().ChangeSamplerState(KdSamplerState::Linear_Clamp, 0);
 
 	// 半透明(Alpha)を先に、加算(Add)を後に描く
-	DrawBlend(BlendType::Alpha);
-	DrawBlend(BlendType::Add);
+	DrawBlend(BlendType::Alpha, isBright);
+	DrawBlend(BlendType::Add, isBright);
 
 	//-------------------------------------------------
 	// 後始末
@@ -653,13 +666,14 @@ void SpriteEffectManager::Draw()
 	KdShaderManager::Instance().UndoDepthStencilState();
 }
 
-void SpriteEffectManager::DrawBlend(BlendType blend)
+void SpriteEffectManager::DrawBlend(BlendType blend, bool isBright)
 {
 	ID3D11DeviceContext* _pDevCon = KdDirect3D::Instance().WorkDevContext();
 
 	for (auto& def : m_definitions)
 	{
 		if (def.blend != blend) { continue; }
+		if (def.isBright != isBright) { continue; }
 		if (!def.IsActive()) { continue; }
 
 		WriteDrawConstants(def);

@@ -180,6 +180,13 @@ namespace
 			}
 		}
 
+		if (j.contains("FollowEase"))
+		{
+			out.isFollowEase = true;
+			out.followMaxGap = j["FollowEase"].value("MaxGap", 0.0f);
+			out.isAimAssist = j.value("AimAssist", true);
+		}
+
 		if (j.contains("Camera"))
 		{
 			const nlohmann::json& _c = j["Camera"];
