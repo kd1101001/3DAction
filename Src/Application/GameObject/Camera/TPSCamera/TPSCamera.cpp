@@ -31,6 +31,9 @@ void TPSCamera::Init()
 
 	m_isRotateStop = false;
 	m_isShaking = false;
+	m_isFollowReady = false;
+	m_isFollowEase = true;
+	m_followMaxGap = kFollowMaxGap;
 }
 
 void TPSCamera::Update()
@@ -58,6 +61,8 @@ void TPSCamera::PostUpdate()
 	// ワールド指定のムービー中は、位置と注視点からそのまま行列を作る
 	if (m_isMovieWorld)
 	{
+		m_isFollowReady = false;	// 追加。固定カメラ中。戻ったときは、プレイヤー位置から始める
+
 		Math::Matrix _view = DirectX::XMMatrixLookAtLH(m_moviePos, m_movieLookAt, Math::Vector3::Up);
 		m_mWorld = _view.Invert();
 		// 揺れを、カメラの右・上方向へ足す
@@ -65,12 +70,13 @@ void TPSCamera::PostUpdate()
 		return;
 	}
 
-	// ターゲットの行列(有効な場合利用する)
+	// ターゲットの行列(カメラが追っている位置を使う)
 	Math::Matrix								_targetMat = Math::Matrix::Identity;
 	const std::shared_ptr<const KdGameObject>	_spTarget = m_wpTarget.lock();
 	if (_spTarget)
 	{
-		_targetMat = Math::Matrix::CreateTranslation(_spTarget->GetPos());
+		UpdateFollowPos(_spTarget->GetPos(), m_isRotate && !m_isMovie && m_isFollowEase);
+		_targetMat = Math::Matrix::CreateTranslation(m_followPos);
 	}
 
 	// カメラの回転
@@ -312,5 +318,122 @@ void TPSCamera::ScreenShake()
 		m_localPos = m_LocalPos + m_localOffset;
 		m_shakeLocal = Math::Vector3::Zero;
 		m_isShaking = false;
+	}
+}
+
+void TPSCamera::SnapFollow(const Math::Vector3& targetPos)
+{
+	m_followPos = targetPos;
+	m_prevTargetPos = targetPos;
+	m_followState = FollowState::Fixed;
+	m_camSpeed = 0.0f;
+	m_moveTime = 0.0f;
+}
+
+void TPSCamera::UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal)
+{
+	// 通常のカメラでない間は、プレイヤーの位置に合わせておく(戻ったときに飛ばないように)
+	if (!isNormal || !m_isFollowReady)
+	{
+		SnapFollow(targetPos);
+		m_isFollowReady = isNormal;
+		return;
+	}
+
+	const float _dt = Application::Instance().GetDeltaTime();
+	if (_dt <= 0.0f) return;	// ヒットストップ中は、カメラも止める
+
+	// プレイヤーの速度(水平方向)を、前のフレームからの移動量で求める
+	Math::Vector3 _step = targetPos - m_prevTargetPos;
+	_step.y = 0.0f;
+	m_prevTargetPos = targetPos;
+
+	// ワープしたときは、カメラも即座に合わせる
+	if (_step.Length() > kTeleportDist)
+	{
+		SnapFollow(targetPos);
+		return;
+	}
+
+	const float _speed = _step.Length() / _dt;
+
+	// 状態の切り替え
+	if (_speed > kFollowStartSpeed && m_followState != FollowState::Moving)
+	{
+		m_followState = FollowState::Moving;
+		m_moveTime = 0.0f;
+	}
+	else if (_speed < kFollowStopSpeed && m_followState == FollowState::Moving)
+	{
+		StartFollowReturn(targetPos);
+	}
+
+	switch (m_followState)
+	{
+	case FollowState::Fixed:
+		m_followPos = targetPos;
+		break;
+
+	case FollowState::Moving:
+		UpdateFollowMoving(targetPos, _speed, _dt);
+		break;
+
+	case FollowState::Returning:
+		UpdateFollowReturning(targetPos, _dt);
+		break;
+	}
+}
+
+void TPSCamera::UpdateFollowMoving(const Math::Vector3& targetPos, float playerSpeed, float dt)
+{
+	m_moveTime += dt;
+	const float _t = std::min(m_moveTime / kFollowRampTime, 1.0f);
+
+	// カメラの速さ: 0 → プレイヤーと同じ速さ(始めはゆっくり、だんだん速く)
+	m_camSpeed = playerSpeed * KdEase::InSine(_t);
+
+	// プレイヤーのほうへ、その速さで進む(行き過ぎない)
+	Math::Vector3 _gap = targetPos - m_followPos;
+	float _gapLen = _gap.Length();
+	if (_gapLen > 0.0f)
+	{
+		m_followPos += _gap * (std::min(m_camSpeed * dt, _gapLen) / _gapLen);
+	}
+
+	// 離れすぎたら、プレイヤーが画面から出ないよう引き戻す
+	_gap = targetPos - m_followPos;
+	_gapLen = _gap.Length();
+	if (_gapLen > m_followMaxGap)
+	{
+		m_followPos = targetPos - _gap * (m_followMaxGap / _gapLen);
+	}
+}
+
+void TPSCamera::StartFollowReturn(const Math::Vector3& targetPos)
+{
+	m_followState = FollowState::Returning;
+	m_returnStartPos = m_followPos;
+	m_returnTime = 0.0f;
+
+	// OutSineの出だしの速さ(距離 × π/2 ÷ 時間)が、止まる直前のカメラの速さと同じになる時間
+	// (止まった瞬間にカメラの速さが飛ばないようにする)
+	const float _gapLen = (targetPos - m_followPos).Length();
+	const float _duration = _gapLen * DirectX::XM_PIDIV2 / std::max(m_camSpeed, FLT_EPSILON);
+	m_returnDuration = std::clamp(_duration, kReturnMinTime, kReturnMaxTime);
+}
+
+void TPSCamera::UpdateFollowReturning(const Math::Vector3& targetPos, float dt)
+{
+	m_returnTime += dt;
+	const float _t = std::min(m_returnTime / m_returnDuration, 1.0f);
+
+	// 固定位置(今のプレイヤーの位置)へ: 最初は速く、最後はゆっくり
+	m_followPos = Math::Vector3::Lerp(m_returnStartPos, targetPos, KdEase::OutSine(_t));
+
+	if (_t >= 1.0f)
+	{
+		m_followPos = targetPos;
+		m_followState = FollowState::Fixed;
+		m_camSpeed = 0.0f;
 	}
 }

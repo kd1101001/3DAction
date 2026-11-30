@@ -5130,7 +5130,7 @@
         },
         {
             "asset": "Asset/Models/SakuraTree\\@SakuraTree.gltf",
-            "collisionType": 128,
+            "collisionType": 132,
             "name": "@SakuraTree_copy(71)",
             "pos": [
                 89.677,
@@ -5150,7 +5150,7 @@
         },
         {
             "asset": "Asset/Models/SakuraTree\\@SakuraTree.gltf",
-            "collisionType": 128,
+            "collisionType": 132,
             "name": "@SakuraTree_copy(72)",
             "pos": [
                 89.446,

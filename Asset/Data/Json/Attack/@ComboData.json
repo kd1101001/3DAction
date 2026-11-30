@@ -551,6 +551,9 @@
 				"StartFrame": 15,
 				"EndFrame": 86.5
 			},
+			"FollowEase": {
+				"MaxGap": 2
+			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo1SE.wav",
 				"StartFrame": 28,
@@ -1184,6 +1187,9 @@
 				"Ease": "OutSine",
 				"StartFrame": 15,
 				"EndFrame": 30
+			},
+			"FollowEase": {
+				"MaxGap": 7
 			},
 			"SE": {
 				"Name": "Asset/Sound/SE/Attack/AttackCombo3SE.wav",
