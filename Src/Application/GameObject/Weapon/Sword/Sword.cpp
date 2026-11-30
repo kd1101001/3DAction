@@ -128,12 +128,18 @@ Math::Vector3 Sword::GetRootPos() const
 
 void Sword::AddTrailPoint()
 {
+	// 攻撃中であることは伝える(刀先の追跡をやり直さないため)
+	m_isTrailAdded = true;
+
+	// ヒットストップ中は時間が止まっていて、刀も動かない。
+	// 同じ位置の点が毎フレーム増えて、古い点が押し出されるのを防ぐ
+	if (Application::Instance().GetDeltaTime() <= 0.0f) return;
+
 	DirectX::XMFLOAT3 tip = GetTipPos();
 	DirectX::XMFLOAT3 base = GetRootPos();
 
 	m_trail.AddPoint(tip, base);
 
-	m_isTrailAdded = true;
 	PlayTipEffects();
 }
 

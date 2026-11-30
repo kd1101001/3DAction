@@ -25,7 +25,7 @@ struct CbScene {
 
 class SlashTrail {
 public:
-	bool Init(int maxPoints = 20);
+	bool Init();
 	// 新しい点を追加する(攻撃中に呼ぶ)
 	void AddPoint(const XMFLOAT3& tip, const XMFLOAT3& base);
 	// 経過時間だけ進める(常に毎フレーム呼ぶ)
@@ -51,11 +51,17 @@ private:
 	// 1区間を何分割して曲線を描くか(多いほど滑らかだが頂点数が増える)
 	static constexpr int m_CurveSubdivisions = 10;
 
-	std::vector<TrailPoint>  m_points;
-	int                      m_maxPoints = 20;
-	float                    m_lifeTime = 0.25f; // トレイルが消えるまでの秒数
+	// 軌跡が消えるまでの時間(秒)。fpsに関わらず固定。120fpsで20点だった頃の見た目に合わせた値
+	static constexpr float kLifeTime = 0.17f;
+	// 点の数の余裕(フレーム時間が整数ミリ秒に丸められ、実際の上限fpsが設定より少し高くなるため)
+	static constexpr int   kPointMargin = 4;
+
+	std::vector<TrailPoint> m_points;
+	int                     m_maxPoints = 20;
+	float                   m_lifeTime = 0.2f; // トレイルが消えるまでの秒数
 
 	int						m_activeVerts = 0;	// 実際に書き込んだ頂点数
+	bool					m_isDirty = false;
 
 	// 軌跡の色(既定: 先端は白、根元は青)
 	XMFLOAT4				 m_tipColor = { 1.0f, 1.0f, 1.0f, 1.0f };

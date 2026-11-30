@@ -3,6 +3,8 @@
 #include <d3dcompiler.h>
 #pragma comment(lib, "d3dcompiler.lib")
 
+#include "../../../main.h"
+
 // --------------------------------------------
 // static共有リソースの実体（定義）
 // --------------------------------------------
@@ -13,18 +15,19 @@ ComPtr<ID3D11InputLayout>     SlashTrail::m_inputLayout;
 ComPtr<ID3D11BlendState>      SlashTrail::m_blendState;
 ComPtr<ID3D11RasterizerState> SlashTrail::m_rasterizerState;
 
-bool SlashTrail::Init(int maxPoints)
+bool SlashTrail::Init()
 {
 	m_isInitialized = false;
 
-	m_maxPoints = maxPoints;
+	// 寿命の間に追加される点の数 + 余裕
+	m_maxPoints = static_cast<int>(kLifeTime * Application::Instance().GetMaxFPS()) + kPointMargin;
 
 	auto* dev = KdDirect3D::Instance().WorkDev();
 
 	// --- 頂点バッファ作成（DYNAMIC） ---
 	D3D11_BUFFER_DESC bd = {};
 	bd.Usage = D3D11_USAGE_DYNAMIC;
-	bd.ByteWidth = sizeof(TrailVertex) * maxPoints * m_CurveSubdivisions * 2; // tip+base
+	bd.ByteWidth = sizeof(TrailVertex) * m_maxPoints * m_CurveSubdivisions * 2; // tip+base
 	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
 	bd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	if (FAILED(dev->CreateBuffer(&bd, nullptr, &m_vertexBuffer))) return false;
@@ -63,6 +66,7 @@ void SlashTrail::AddPoint(const XMFLOAT3& tip, const XMFLOAT3& base)
 	if ((int)m_points.size() > m_maxPoints) {
 		m_points.resize(m_maxPoints);
 	}
+	m_isDirty = true;
 
 	RebuildMesh();
 }
