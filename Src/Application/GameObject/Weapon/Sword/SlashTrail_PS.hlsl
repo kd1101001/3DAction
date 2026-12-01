@@ -1,6 +1,3 @@
-// SlashTrail_PS.hlsl の先頭に追加
-#pragma pack_matrix(row_major)
-
 Texture2D gTex : register(t0); // トレイルテクスチャ（白いグラデ等）
 SamplerState gSmp : register(s0);
 

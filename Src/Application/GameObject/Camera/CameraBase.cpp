@@ -15,14 +15,6 @@ void CameraBase::Init()
 	m_FixMousePos.y = 360;
 }
 
-void CameraBase::PreDraw()
-{
-	//if (!m_spCamera) { return; }
-
-	//m_spCamera->SetCameraMatrix(m_mWorld);
-	//m_spCamera->SetToShader();
-}
-
 void CameraBase::SetTarget(const std::shared_ptr<KdGameObject>& target)
 {
 	if (!target) { return; }

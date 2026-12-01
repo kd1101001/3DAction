@@ -35,8 +35,6 @@ void Ashigaru::Update()
 	// マップエディターを開いている間は動かさない
 	if (!MapEditor::Instance().IsExpired()) return;
 
-	m_isEngaged = false;
-
 	const float _deltaFrame = Application::Instance().GetDeltaFrame();
 
 	// ノックダウンは追跡より優先する
@@ -125,9 +123,6 @@ void Ashigaru::ChaseTarget()
 
 	const Math::Vector3 _toTarget = _spTarget->GetPos() - m_pos;
 	const float _dist = _toTarget.Length();
-
-	// プレイヤーに絡んでいるか？
-	m_isEngaged = (_dist < kSearchMaxDistance);
 
 	if (_dist < kSearchMaxDistance)
 	{

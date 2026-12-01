@@ -1,8 +1,5 @@
 ﻿#include "SlashTrail.h"
 
-#include <d3dcompiler.h>
-#pragma comment(lib, "d3dcompiler.lib")
-
 #include "../../../main.h"
 
 // --------------------------------------------
@@ -258,61 +255,43 @@ void SlashTrail::AppendCurveSegment(std::vector<XMFLOAT3>& outTipPoints, std::ve
 
 bool SlashTrail::SharedResourcesInit()
 {
-	auto* dev = KdDirect3D::Instance().WorkDev();
+	auto* _dev = KdDirect3D::Instance().WorkDev();
 
 	// --- 頂点シェーダー・InputLayout ---
-	Microsoft::WRL::ComPtr<ID3DBlob> vsBlob;
-	Microsoft::WRL::ComPtr<ID3DBlob> vsErrorBlob;
-	HRESULT hrVS = D3DCompileFromFile(
-		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_VS.hlsl", nullptr, nullptr,
-		"main", "vs_5_0", 0, 0, &vsBlob, &vsErrorBlob);
+	{
+		// ビルド時にコンパイル済みのシェーダー(compiledBuffer)を取り込む
+#include "SlashTrail_VS.shaderInc"
 
-	if (FAILED(hrVS)) {
-		if (vsErrorBlob) {
-			// ★一時デバッグ: メッセージボックスで確実に表示する
-			MessageBoxA(nullptr, (char*)vsErrorBlob->GetBufferPointer(), "VSコンパイルエラー", MB_OK);
-			OutputDebugStringA((char*)vsErrorBlob->GetBufferPointer());
-		}
-		else
+		if (FAILED(_dev->CreateVertexShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_vs)))
 		{
-			// ★追加: vsErrorBlobがnullの場合(ファイルが見つからない等)の原因も分かるようにする
-			char buf[256];
-			sprintf_s(buf, "hr=0x%08X (エラーメッセージなし。ファイルパスが見つからない可能性)", hrVS);
-			MessageBoxA(nullptr, buf, "VSコンパイルエラー", MB_OK);
+			assert(0 && "SlashTrailの頂点シェーダー作成失敗");
+			return false;
 		}
-		OutputDebugStringA("VS コンパイル失敗\n");
-		return false;
+
+		const D3D11_INPUT_ELEMENT_DESC _layout[] = {
+			{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+			{ "TEXCOORD", 1, DXGI_FORMAT_R32_FLOAT,       0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0 },
+		};
+
+		if (FAILED(_dev->CreateInputLayout(_layout, _countof(_layout),
+			compiledBuffer, sizeof(compiledBuffer), &m_inputLayout)))
+		{
+			assert(0 && "SlashTrailの入力レイアウト作成失敗");
+			return false;
+		}
 	}
-
-	dev->CreateVertexShader(vsBlob->GetBufferPointer(),
-		vsBlob->GetBufferSize(), nullptr, &m_vs);
-
-	D3D11_INPUT_ELEMENT_DESC layout[] = {
-	{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0,  0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,    0, 12, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	{ "TEXCOORD", 1, DXGI_FORMAT_R32_FLOAT,        0, 20, D3D11_INPUT_PER_VERTEX_DATA, 0 },
-	//  ↑ "ALPHA" → "TEXCOORD" index 1 に変更
-	};
-	dev->CreateInputLayout(layout, 3,
-		vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), &m_inputLayout);
 
 	// --- ピクセルシェーダー ---
-	Microsoft::WRL::ComPtr<ID3DBlob> psBlob;
-	Microsoft::WRL::ComPtr<ID3DBlob> psErrorBlob;
-	HRESULT hrPS = D3DCompileFromFile(
-		L"Src/Application/GameObject/Weapon/Sword/SlashTrail_PS.hlsl", nullptr, nullptr,
-		"main", "ps_5_0", 0, 0, &psBlob, &psErrorBlob);
+	{
+#include "SlashTrail_PS.shaderInc"
 
-	if (FAILED(hrPS)) {
-		if (psErrorBlob) {
-			OutputDebugStringA((char*)psErrorBlob->GetBufferPointer());
+		if (FAILED(_dev->CreatePixelShader(compiledBuffer, sizeof(compiledBuffer), nullptr, &m_ps)))
+		{
+			assert(0 && "SlashTrailのピクセルシェーダー作成失敗");
+			return false;
 		}
-		OutputDebugStringA("PS コンパイル失敗\n");
-		return false;
 	}
-
-	dev->CreatePixelShader(psBlob->GetBufferPointer(),
-		psBlob->GetBufferSize(), nullptr, &m_ps);
 
 	// --- 加算合成ブレンドステート ---
 	D3D11_BLEND_DESC blendDesc = {};
@@ -324,13 +303,13 @@ bool SlashTrail::SharedResourcesInit()
 	blendDesc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ZERO;
 	blendDesc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
 	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-	dev->CreateBlendState(&blendDesc, &m_blendState);
+	_dev->CreateBlendState(&blendDesc, &m_blendState);
 
 	D3D11_RASTERIZER_DESC rsDesc = {};
 	rsDesc.FillMode = D3D11_FILL_SOLID;
 	rsDesc.CullMode = D3D11_CULL_NONE;  // 両面描画
 	rsDesc.FrontCounterClockwise = FALSE;
-	dev->CreateRasterizerState(&rsDesc, &m_rasterizerState);
+	_dev->CreateRasterizerState(&rsDesc, &m_rasterizerState);
 
 	return true;
 }

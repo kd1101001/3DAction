@@ -48,6 +48,11 @@ namespace
 	// これより短いカメラ→プレイヤーの距離は、計算しない
 	constexpr float kMinFadeLength = 0.001f;
 
+	// 高精細モデル(ボスと、近くの門番が使う)
+	constexpr const char* kFullMeshAssetName = "Enemy";
+	// 最も高精細(近い)メッシュLODの段階
+	constexpr int kNearestMeshLod = 0;
+
 	// 敵(ボス・雑魚共通)の刀のオフセット
 	Math::Matrix CreateEnemySwordOffset(float scale = kSwordScale)
 	{
@@ -98,12 +103,12 @@ void EnemyManager::Init()
 
 	m_waveCnt = wave1;
 
-	m_groupId = 0;
-
 	if (m_placements.empty())
 	{
 		assert(0 && "m_placements is empty");
 	}
+
+	m_spFullMeshData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kFullMeshAssetName));
 
 	SpawnWave(m_waveCnt);
 
@@ -184,17 +189,6 @@ void EnemyManager::PreUpdate()
 		{
 			SpawnFinalWave();
 		}
-	}
-
-	std::unordered_set<int> _alertGroups;
-	for (auto& _e : m_enemyList)
-	{
-		if (_e->IsAlive() && _e->IsEngaged() && _e->GetGroupId() >= 0)
-			_alertGroups.insert(_e->GetGroupId());
-	}
-	for (auto& _e : m_enemyList)
-	{
-		_e->SetGroupAlert(_alertGroups.contains(_e->GetGroupId()));
 	}
 }
 
@@ -485,9 +479,6 @@ void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
 		case EnemyType::Shogun:		SpawnShogun(offset, _angY);		break;
 		}
 	}
-
-	// グループIDをカウントアップする
-	++m_groupId;
 }
 
 void EnemyManager::SpawnWave(int wave)
@@ -511,7 +502,6 @@ void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, cons
 	spEnemy->SetPos(pos);
 	spEnemy->SetRotY(angY);
 	spEnemy->SetHitPoint(hp);
-	spEnemy->SetGroupId(m_groupId);
 
 	if (auto spPlayer = m_wpPlayer.lock())
 	{
@@ -540,6 +530,10 @@ void EnemyManager::SpawnGatekeeper(const Math::Vector3& pos, float angY)
 	auto spEnemy = std::make_shared<Gatekeeper>();
 	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Gatekeeper"]["HP"].get<int>());
 
+	// 近くで使う高精細メッシュは、ノード数が同じモデルワークでないと描けない
+	assert(m_spFullMeshData && spEnemy->GetModelWork()->GetNodes().size() == m_spFullMeshData->GetOriginalNodes().size()
+		&& "門番のモデルワークと、高精細メッシュのノード数が一致しません");
+
 	m_wpGatekeepers.push_back(spEnemy);
 
 	EquipSword(spEnemy);
@@ -548,7 +542,7 @@ void EnemyManager::SpawnGatekeeper(const Math::Vector3& pos, float angY)
 void EnemyManager::SpawnShogun(const Math::Vector3& pos, float angY)
 {
 	m_spBoss = std::make_shared<Shogun>();
-	RegisterEnemy(m_spBoss, "Enemy", pos, angY, m_json["Boss"]["HP"].get<int>());
+	RegisterEnemy(m_spBoss, kFullMeshAssetName, pos, angY, m_json["Boss"]["HP"].get<int>());
 
 	// 将軍の刀は、インスタンシングせず単独で描く
 	m_spSword = std::make_shared<Sword>();
@@ -657,6 +651,13 @@ void EnemyManager::BuildInstanceBatches()
 			_batchIndex = eBoss;
 			_isBoss = true;
 		}
+		else if (_enemy->IsUseFullMeshNear() && _enemy->GetMeshLod() == kNearestMeshLod && m_spFullMeshData)
+		{
+			// 門番: 近いときは、LODモデルではなく高精細モデルで描く(リムライトは雑魚と同じ赤)
+			_spMeshData = m_spFullMeshData;
+			_batchIndex = eGatekeeper;
+			_isBoss = false;
+		}
 		else
 		{
 			const size_t _lodIndex = std::min<size_t>(_enemy->GetMeshLod(), m_lodModelDatas.size() - 1);
@@ -667,7 +668,7 @@ void EnemyManager::BuildInstanceBatches()
 
 		if (!_spMeshData) continue;
 
-		InstanceBatch& _batch = m_batches[_spMeshData.get()];
+		InstanceBatch& _batch = m_batches[_batchIndex];
 		if (!_batch.m_spMeshData)   // 初回だけ
 		{
 			_batch.m_spMeshData = _spMeshData;
