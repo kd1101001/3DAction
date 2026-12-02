@@ -48,9 +48,6 @@ void CameraBase::UpdateRotateByPad()
 
 void CameraBase::LockMouseToCenter()
 {
-	// デバッグ用(Shiftを押している間は固定しない)
-	if (GetAsyncKeyState(VK_SHIFT) & 0x8000) { return; }
-
 	// 別のウィンドウを触っているときは固定しない
 	if (!IsGameWindowActive()) { return; }
 
@@ -64,7 +61,6 @@ void CameraBase::UpdateRotateByMouse()
 	// デバッグ用
 	// 
 	// ===================================
-	if (GetAsyncKeyState(VK_SHIFT) & 0x8000)return;
 	if (!m_isRoteByMouse) return;
 
 	// 別のウィンドウを触っているときは、回転もマウス固定もしない

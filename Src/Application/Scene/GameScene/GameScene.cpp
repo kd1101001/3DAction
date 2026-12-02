@@ -212,7 +212,7 @@ void GameScene::Event()
 
 	if (m_spEnemyManager)
 	{
-		if ((m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear && !isDefeated) || GetAsyncKeyState('U') & 0x8000)
+		if ((m_spEnemyManager->GetWave() == m_spEnemyManager->waveClear && !isDefeated))
 		{
 			if (!m_spResultUI)
 			{

@@ -202,14 +202,6 @@ void EnemyManager::Update()
 			++m_knockOutNum;
 		}
 	}
-
-	if (GetAsyncKeyState(kDebugDamageKey) & 0x8000)
-	{
-		for (auto& _enemy : m_enemyList)
-		{
-			_enemy->OnHit(Math::Vector3::Zero, false, 0, kDebugDamage);
-		}
-	}
 }
 
 void EnemyManager::PreDraw()

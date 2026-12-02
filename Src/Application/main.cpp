@@ -335,10 +335,13 @@ void Application::Execute()
 			break;
 		}
 
-		if (GetAsyncKeyState(VK_ESCAPE) && !m_isEditorMode)
+		if (GetAsyncKeyState(VK_ESCAPE))
 		{
-			//			if (MessageBoxA(m_window.GetWndHandle(), "本当にゲームを終了しますか？",
-			//				"終了確認", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+			// カウンタが正になるまで増やす
+			while (ShowCursor(TRUE) < 0) {}
+
+			if (MessageBoxA(m_window.GetWndHandle(), "本当にゲームを終了しますか？",
+				"終了確認", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
 			{
 				End();
 			}

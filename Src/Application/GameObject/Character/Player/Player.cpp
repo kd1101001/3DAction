@@ -93,11 +93,6 @@ void Player::Init()
 // ===========================================================================
 void Player::Update()
 {
-	if (GetAsyncKeyState('J') & 0x8000)
-	{
-		m_pos = { 13,0,0 };
-	}
-
 	m_playerInput.Update();
 
 	// マップエディターを開いている間は動かさない
