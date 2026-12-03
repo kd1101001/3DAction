@@ -4,7 +4,6 @@
 
 void MapObject::Init()
 {
-	m_progress = 0.0f;
 	m_RotFrame = 0.0f;
 }
 
@@ -19,12 +18,12 @@ bool MapObject::IsEvent(float rotY, float frame)
 	}
 
 	m_RotFrame += Application::Instance().GetDeltaFrame();
-	m_progress = std::clamp(m_RotFrame / frame, 0.0f, 1.0f);
+	const float _progress = std::clamp(m_RotFrame / frame, 0.0f, 1.0f);
 
 	// 開始時の向きに、ワールドのY軸まわりの回転を足す
 	// (オイラー角に分解しないので、保存された回転の表し方(例: 0,-90,0 と 180,-90,180)で向きが変わらない)
 	// rotYがプラスなら+方向、マイナスなら逆方向に回る
-	const float _rad = DirectX::XMConvertToRadians(rotY * KdEase::InOutSine(m_progress));
+	const float _rad = DirectX::XMConvertToRadians(rotY * KdEase::InOutSine(_progress));
 
 	Math::Matrix _newMat = m_eventStartWorld;
 	_newMat.Translation(Math::Vector3::Zero);
@@ -33,7 +32,7 @@ bool MapObject::IsEvent(float rotY, float frame)
 
 	m_mWorld = _newMat;
 
-	return m_progress >= 1.0f;
+	return _progress >= 1.0f;
 }
 
 void MapObject::SetAsset(const std::string& fileName)
@@ -42,20 +41,19 @@ void MapObject::SetAsset(const std::string& fileName)
 	m_spModel = std::make_shared<KdModelData>();
 	m_spModel->Load(fileName);
 
-	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
-	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
-	SetHitType(m_hitType);
-
-	LoadLodModels();
+	SetupCollision();
 }
 
 void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const std::string& fileName)
 {
 	m_fileName = fileName;
-	m_spModel = std::make_shared<KdModelData>();
 	m_spModel = modelData;
 
+	SetupCollision();
+}
+
+void MapObject::SetupCollision()
+{
 	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
 	m_pCollider = std::make_unique<KdCollider>();
 	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
@@ -125,7 +123,6 @@ void MapObject::ResetEvent()
 	m_mWorld = m_eventStartWorld;
 	m_isRotating = false;
 	m_RotFrame = 0.0f;
-	m_progress = 0.0f;
 }
 
 void MapObject::SetHit(bool isHit)

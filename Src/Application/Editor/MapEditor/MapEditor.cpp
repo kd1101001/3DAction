@@ -98,12 +98,8 @@ namespace
 	}
 }
 
-MapEditor::MapEditor()
-{}
-MapEditor::~MapEditor()
-{
-	//GuiRelease();
-}
+MapEditor::MapEditor() {}
+MapEditor::~MapEditor() {}
 
 void MapEditor::GuiInit(int w, int h)
 {
@@ -117,7 +113,6 @@ void MapEditor::GuiInit(int w, int h)
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 	// Setup Dear ImGui style
-	//ImGui::StyleColorsDark();
 	ImGui::StyleColorsClassic();
 	// Setup Platform/Renderer bindings
 	ImGui_ImplWin32_Init(Application::Instance().GetWindowHandle(), ImVec2((float)w, (float)h));
@@ -295,7 +290,6 @@ void MapEditor::GuiProcess()
 		if (ImGui::IsKeyPressed(ImGuiKey_2)) { m_gizmoOperation = ImGuizmo::ROTATE; }
 		if (ImGui::IsKeyPressed(ImGuiKey_3)) { m_gizmoOperation = ImGuizmo::SCALE; }
 
-		// 追加：削除
 		if (ImGui::IsKeyPressed(ImGuiKey_Delete)) { DeleteSelectedObjects(); }
 
 		// Undo / Redo
@@ -358,7 +352,6 @@ void MapEditor::GuiProcess()
 			else
 			{
 				m_pendingLoadPath = savePathBuf;
-				m_isPendingLoadConfirm = true;
 				ImGui::OpenPopup(U8("読み込み確認"));
 			}
 		}
@@ -418,13 +411,11 @@ void MapEditor::GuiProcess()
 			if (ImGui::Button(U8("はい"), ImVec2(120, 0)))
 			{
 				LoadJson(m_pendingLoadPath);
-				m_isPendingLoadConfirm = false;
 				ImGui::CloseCurrentPopup();
 			}
 			ImGui::SameLine();
 			if (ImGui::Button(U8("キャンセル"), ImVec2(120, 0)))
 			{
-				m_isPendingLoadConfirm = false;
 				ImGui::CloseCurrentPopup();
 			}
 
@@ -713,10 +704,7 @@ void MapEditor::GuiProcess()
 		// ドラッグ開始前は毎フレーム最新の状態でスナップショットを更新し続ける
 		// (IsUsing()がtrueになった瞬間の値がそのまま「ドラッグ開始時点」として固定される)
 		//===========================================================
-		// このフレーム開始時点で、まだドラッグ中でなかったかどうか
-		bool wasUsing = ImGuizmo::IsUsing();
-
-		if (!wasUsing)
+		if (!ImGuizmo::IsUsing())
 		{
 			//===========================================================
 			// 直前までドラッグ中だった場合(=ちょうど今、ドラッグが終わった瞬間)
@@ -756,7 +744,7 @@ void MapEditor::GuiProcess()
 			m_isGizmoUndoPushed = false;
 			m_wasSnapUsedThisDrag = false;	// 次のドラッグに備えてリセット
 
-			// ドラッグ開始に備えたスナップショット更新(既存のまま)
+			// ドラッグ開始に備えたスナップショット更新
 			Math::Vector3 pivotPos = Math::Vector3::Zero;
 			for (int idx : m_selectedIndices)
 			{
@@ -1443,7 +1431,7 @@ std::shared_ptr<KdTexture> MapEditor::RenderThumbnail(const std::shared_ptr<KdMo
 	// 変更する「前」に、元のビューポート・カメラ設定を退避しておく
 	//===========================================================
 	Math::Viewport orgViewport;
-	KdDirect3D::Instance().CopyViewportInfo(orgViewport);   // ← 一番最初に取得するよう移動
+	KdDirect3D::Instance().CopyViewportInfo(orgViewport);
 
 	auto		 prevCameraCB = KdShaderManager::Instance().GetCameraCB();
 	Math::Matrix prevCamWorld = prevCameraCB.mView.Invert();
@@ -1604,7 +1592,7 @@ void MapEditor::DrawLitMDInstanced()
 	// 同じモデルデータを使っているオブジェクト同士をグループ化する
 	std::unordered_map<KdModelData*, std::shared_ptr<KdModelData>> uniqueModel;
 	std::unordered_map<KdModelData*, std::vector<Math::Matrix>> batchWorlds;
-	std::unordered_map<KdModelData*, bool> isGroundBatch;
+	std::unordered_set<KdModelData*> groundBatches;
 
 	FrustumCuller& culler = FrustumCuller::Instance();
 
@@ -1629,13 +1617,13 @@ void MapEditor::DrawLitMDInstanced()
 
 		if (mapObj->GetFileName() == m_groundPath)
 		{
-			isGroundBatch[pKey] = true;
+			groundBatches.insert(pKey);
 		}
 	}
 
 	for (auto& [pKey, worlds] : batchWorlds)
 	{
-		bool isTiling = isGroundBatch.count(pKey) > 0;
+		bool isTiling = groundBatches.count(pKey) > 0;
 
 		if (isTiling)
 		{

@@ -1,27 +1,48 @@
 ﻿#include "ResultUI.h"
 
-#include "../BaseUI/BaseUI.h"
-
 #include "../../../main.h"
+
+namespace
+{
+	// 背景
+	constexpr const char* kBackTexName = "TransitionTex";
+	constexpr float kMaxAlpha = 0.5f;				// 背景の濃さの上限
+	constexpr float kFadeSpeed = 0.01f;				// 背景が濃くなる速さ(1フレームあたり)
+	constexpr float kClearWaitFrame = 30.0f;		// 背景が濃くなり切ってから、ボタンを出すまでのフレーム数
+	constexpr int kScreenWidth = 1280;
+	constexpr int kScreenHeight = 720;
+
+	// 勝敗のアニメーション画像: "<接頭辞>00Tex" 〜 "<接頭辞>15Tex"
+	constexpr const char* kVictoryAnimPrefix = "VictoryAnim";
+	constexpr const char* kDefeatAnimPrefix = "DefeatAnim";
+	constexpr int   kAnimFrameNum = 16;				// 画像の枚数
+	constexpr int   kAnimLastFrame = kAnimFrameNum - 1;
+	constexpr int   kAnimLoopStart = 11;			// 往復する範囲の下限(上限は最後の画像)
+	constexpr int   kAnimSpan = kAnimLastFrame - kAnimLoopStart;	// 往復の幅
+	constexpr int   kAnimPeriod = kAnimSpan * 2;	// 往復の1周分のコマ数
+	constexpr float kAnimFps = 15.0f;				// 1秒に進める枚数
+	constexpr int   kAnimDrawX = 0;
+	constexpr int   kAnimDrawY = 120;
+}
 
 void ResultUI::Init()
 {
-	// マウスを非表示
+	// マウスを表示
 	Application::Instance().SetCursorVisible(true);
 
 	m_spBackTex = std::make_shared<KdTexture>();
-	m_spBackTex->Load(ASSET_MGR.GetFilePath("TransitionTex"));
+	m_spBackTex->Load(ASSET_MGR.GetFilePath(kBackTexName));
 
-	m_backCol = { 1,1,1,0 };
+	m_backCol = { 1.0f, 1.0f, 1.0f, 0.0f };
 	m_alpha = 0.0f;
 	m_isClear = false;
-	m_clearFrame = 0;
+	m_clearFrame = 0.0f;
 
-	// 勝敗のアニメーション画像を読み込む(00～15)
+	// 勝敗のアニメーション画像を読み込む
 	m_animFrame = 0.0f;
 	m_spAnimTexList.clear();
 
-	const char* _prefix = (m_resultType == ResultType::eVictory) ? "VictoryAnim" : "DefeatAnim";
+	const char* _prefix = (m_resultType == ResultType::eVictory) ? kVictoryAnimPrefix : kDefeatAnimPrefix;
 
 	for (int i = 0; i < kAnimFrameNum; ++i)
 	{
@@ -32,80 +53,46 @@ void ResultUI::Init()
 	}
 }
 
-void ResultUI::PreUpdate()
-{
-	auto it = m_uiList.begin();
-
-	// 期限切れのUIはリストから削する
-	while (it != m_uiList.end())
-	{
-		if ((*it)->IsExpired())
-		{
-			m_uiList.erase(it);
-		}
-		else
-		{
-			++it;
-		}
-	}
-}
-
 void ResultUI::Update()
 {
-	// 背景色を付ける
+	if (m_alpha >= kMaxAlpha)
 	{
-		if (m_alpha >= kMaxAlpha)
+		m_alpha = kMaxAlpha;
+		m_clearFrame += Application::Instance().GetDeltaFrame();
+
+		// 画像が出ている間、アニメーションを進める
+		m_animFrame += Application::Instance().GetDeltaTime() * kAnimFps;
+
+		// 往復の1周分を超えたら、同じ並びの位置に戻す(数値が増え続けないように)
+		if (m_animFrame >= kAnimLastFrame + kAnimPeriod)
 		{
-			m_alpha = kMaxAlpha;
-			m_clearFrame += Application::Instance().GetDeltaFrame();
-
-			// 画像が出ている間、アニメーションを進める
-			m_animFrame += Application::Instance().GetDeltaTime() * kAnimFps;
-
-			// 往復の1周分を超えたら、同じ並びの位置に戻す(数値が増え続けないように)
-			const int _span = kAnimFrameNum - 1 - kAnimLoopStart;	// 往復の幅(15 - 11 = 4)
-			const float _period = static_cast<float>(_span * 2);	// 往復の1周(8コマ)
-
-			if (m_animFrame >= (kAnimFrameNum - 1) + _period)
-			{
-				m_animFrame -= _period;
-			}
+			m_animFrame -= kAnimPeriod;
 		}
-		else
-		{
-			m_alpha += 0.01f * Application::Instance().GetDeltaFrame();
-		}
-
-		if (m_clearFrame > 30)
-		{
-			m_isClear = true;
-		}
-
-		m_backCol = { 1,1,1,m_alpha };
+	}
+	else
+	{
+		m_alpha += kFadeSpeed * Application::Instance().GetDeltaFrame();
 	}
 
-	for (auto& ui : m_uiList)
+	if (m_clearFrame > kClearWaitFrame)
 	{
-		ui->Update();
+		m_isClear = true;
 	}
+
+	m_backCol = { 1.0f, 1.0f, 1.0f, m_alpha };
 }
 
 void ResultUI::DrawSprite()
 {
-	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spBackTex, 0, 0, 1280, 720, nullptr, &m_backCol);
+	KdShaderManager::Instance().m_spriteShader.DrawTex(m_spBackTex, 0, 0, kScreenWidth, kScreenHeight, nullptr, &m_backCol);
 
-	for (auto& ui : m_uiList)
+	// 背景が濃くなり切ってから、勝敗のアニメーションを出す
+	if (m_alpha >= kMaxAlpha)
 	{
-		ui->DrawSprite();
-	}
-
-	if (m_alpha == kMaxAlpha)
-	{
-		// 勝敗のアニメーション
 		const int _index = GetAnimIndex();
 		if (_index < static_cast<int>(m_spAnimTexList.size()) && m_spAnimTexList[_index])
 		{
-			KdShaderManager::Instance().m_spriteShader.DrawTex(m_spAnimTexList[_index].get(), 0, 120);
+			KdShaderManager::Instance().m_spriteShader.DrawTex(m_spAnimTexList[_index].get(), kAnimDrawX, kAnimDrawY);
 		}
 	}
 }
@@ -114,17 +101,16 @@ int ResultUI::GetAnimIndex() const
 {
 	const int _step = static_cast<int>(m_animFrame);
 
-	// 最初は 0 → 15 まで順番に進む
+	// 最初は 最初の画像 → 最後の画像 まで順番に進む
 	if (_step < kAnimFrameNum)
 	{
 		return _step;
 	}
 
-	// その後は、15 と 11 の間を往復する
-	const int _span = kAnimFrameNum - 1 - kAnimLoopStart;
-	const int _k = (_step - (kAnimFrameNum - 1)) % (_span * 2);
+	// その後は、最後の画像と往復の下限の間を往復する
+	const int _k = (_step - kAnimLastFrame) % kAnimPeriod;
 
-	return (_k <= _span)
-		? (kAnimFrameNum - 1 - _k)		// 15 → 11 へ戻る
-		: (kAnimLoopStart + (_k - _span));	// 11 → 15 へ進む
+	return (_k <= kAnimSpan)
+		? (kAnimLastFrame - _k)					// 最後 → 下限 へ戻る
+		: (kAnimLoopStart + (_k - kAnimSpan));	// 下限 → 最後 へ進む
 }

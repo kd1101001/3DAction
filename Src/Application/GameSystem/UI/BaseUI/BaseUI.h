@@ -4,7 +4,7 @@ class BaseUI
 {
 public:
 	BaseUI() {}
-	~BaseUI() {}
+	virtual ~BaseUI() {}
 
 	virtual void Init() {}
 	virtual void Update() {}
@@ -13,13 +13,12 @@ public:
 	// ======================================
 	// 画像の設定
 	// -----
-	// ①画像の実体化
-	// ②アセットマネージャーで画像のロード
+	// アセットマネージャーで画像をロードし、サイズを画像の大きさにする
 	// ======================================
-	virtual void SetAsset(const std::string& _texName);
+	virtual void SetAsset(const std::string& texName);
 
 	// 画像の配置位置を設定
-	virtual void SetPos(const Math::Vector2& _pos) { m_pos = _pos; }
+	virtual void SetPos(const Math::Vector2& pos) { m_pos = pos; }
 
 	// 画像のサイズをセット
 	virtual void SetSize(const Math::Vector2& size) { m_size = size; }
@@ -28,12 +27,12 @@ public:
 	virtual void SetPivot(const Math::Vector2& pivot) { m_pivot = pivot; }
 
 	// 期限フラグの設定
-	void SetExpired(const bool _isExpired) { m_isExpired = _isExpired; }
+	void SetExpired(bool isExpired) { m_isExpired = isExpired; }
 
 	// 切り取り範囲
 	void SetRectangle(const Math::Rectangle& rect)
 	{
-		m_rect	 = rect;
+		m_rect = rect;
 		m_isRect = true;
 	}
 
@@ -41,12 +40,12 @@ public:
 	bool IsExpired() const { return m_isExpired; }
 
 	// サイズを取得
-	const Math::Vector2& GetSize()const { return m_size; }
+	const Math::Vector2& GetSize() const { return m_size; }
 
 private:
 
-	void DrawTex();
-	void DrawTex(const Math::Rectangle& rect);
+	// 切り取り範囲を nullptr にすると、画像全体を描く
+	void DrawTex(const Math::Rectangle* rect);
 
 	// 画像変数
 	std::shared_ptr<KdTexture>	m_spTex = nullptr;
@@ -66,6 +65,6 @@ private:
 	// 切り取り範囲
 	Math::Rectangle				m_rect = {};
 
-	// 切り取り範囲をしようしているか？
+	// 切り取り範囲を使用しているか
 	bool						m_isRect = false;
 };
