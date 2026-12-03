@@ -871,12 +871,6 @@
     <None Include="Src\Framework\Shader\StandardShader\inc_KdStandardShader.hlsli">
       <Filter>Src\Framework\Shader\StandardShader</Filter>
     </None>
-    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_VS.hlsl">
-      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
-    </None>
-    <None Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_PS.hlsl">
-      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
-    </None>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Src\Framework\Shader\SpriteShader\KdSpriteShader_PS.hlsl">
@@ -944,6 +938,12 @@
     </FxCompile>
     <FxCompile Include="Src\Application\GameSystem\SpriteEffect\SpriteEffect_VS.hlsl">
       <Filter>Src\Application\GameSystem\SpriteEffect</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_VS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
+    </FxCompile>
+    <FxCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_PS.hlsl">
+      <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
     </FxCompile>
   </ItemGroup>
 </Project>

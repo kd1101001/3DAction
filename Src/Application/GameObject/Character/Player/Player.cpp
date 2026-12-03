@@ -93,11 +93,6 @@ void Player::Init()
 // ===========================================================================
 void Player::Update()
 {
-	if (GetAsyncKeyState('J') & 0x8000)
-	{
-		m_pos = { 13,0,0 };
-	}
-
 	m_playerInput.Update();
 
 	// マップエディターを開いている間は動かさない
@@ -149,13 +144,14 @@ void Player::Update()
 	// 座標・重力・回転・行列
 	UpdateTransform(_dt);
 
-	// 攻撃中は、カメラの追従イージングを使わない(ただし、技のデータで指定された技は使う)
+	// カメラの追従イージングは、技のデータで指定された技(FollowEase)の間だけ使う。
+	// 通常の移動・待機・指定のない技では、カメラは遅れずに追従する
 	if (auto _spCamera = m_wpCamera.lock())
 	{
 		const AttackData* _pAttack = m_combo.GetCurrentAttack();
-		const bool _isAttackEase = _pAttack && _pAttack->isFollowEase;
+		const bool _isAttackEase = m_isAttack && _pAttack && _pAttack->isFollowEase;
 
-		_spCamera->SetFollowEase(!m_isAttack || _isAttackEase, _isAttackEase ? _pAttack->followMaxGap : 0.0f);
+		_spCamera->SetFollowEase(_isAttackEase, _isAttackEase ? _pAttack->followMaxGap : 0.0f);
 	}
 }
 

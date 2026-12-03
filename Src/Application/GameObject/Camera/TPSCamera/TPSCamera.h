@@ -58,10 +58,8 @@ public:
 		m_DegAng = degAng;
 	}
 
-	// 追従のイージング(遅れて追う・固定位置へ戻る)を使うか。false の間は、プレイヤーにぴったり追従する
-	void SetFollowEase(bool isEase) { m_isFollowEase = isEase; }
-
-	// 追従のイージング(遅れて追う・固定位置へ戻る)を使うか。false の間は、プレイヤーにぴったり追従する
+	// 追従のイージング(遅れて追う・止まったら固定位置へ戻る)を使うか
+	// false の間は、プレイヤーにぴったり追従する(技のデータで指定された技の間だけ true にする)
 	// maxGap: 遅れてよい最大の距離。0以下なら既定値
 	void SetFollowEase(bool isEase, float maxGap = 0.0f)
 	{
@@ -83,7 +81,7 @@ public:
 	// 通常時のカメラ姿勢(ムービーの終了位置に使う)
 	const Math::Vector3& GetDefaultLocalPos() const { return m_LocalPos; }
 	const Math::Vector3& GetDefaultDegAng()   const { return m_DefaultDegAng; }
-	
+
 	Math::Vector3 GetForward()const;
 
 private:
@@ -127,7 +125,7 @@ private:
 	Math::Vector3 m_moviePos = {};
 	Math::Vector3 m_movieLookAt = {};
 
-	void UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal);
+	void UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal, bool isEase);
 	void UpdateFollowMoving(const Math::Vector3& targetPos, float playerSpeed, float dt);
 	void StartFollowReturn(const Math::Vector3& targetPos);
 	void UpdateFollowReturning(const Math::Vector3& targetPos, float dt);
@@ -137,11 +135,11 @@ private:
 	enum class FollowState
 	{
 		Fixed,		// 固定位置(プレイヤーにぴったり)
-		Moving,		// プレイヤーが動いている(カメラは遅れて、同じ速さで追う)
-		Returning,	// プレイヤーが止まった(カメラは固定位置へ戻る)
+		Moving,		// 突進技で動いている(カメラは遅れて、同じ速さで追う)
+		Returning,	// 突進が終わった・止まった(カメラは固定位置へ戻る)
 	};
 
-	// --- 追従(動き出しは遅く、止まったら固定位置へ戻る) ---
+	// --- 追従(技のデータで指定された技の間だけ、動き出しは遅く、終わったら固定位置へ戻る) ---
 	static constexpr float kFollowStartSpeed = 1.0f;	// これ以上の速さで動いたら「移動中」(単位/秒)
 	static constexpr float kFollowStopSpeed = 0.5f;		// これ以下になったら「止まった」(単位/秒)
 	static constexpr float kFollowRampTime = 0.25f;		// カメラがプレイヤーと同じ速さになるまでの時間(秒)
@@ -149,6 +147,29 @@ private:
 	static constexpr float kReturnMinTime = 0.2f;		// 止まってから固定位置へ戻る時間の下限(秒)
 	static constexpr float kReturnMaxTime = 0.8f;		// 同じく上限(秒)
 	static constexpr float kTeleportDist = 10.0f;		// 1フレームでこれ以上動いたら、ワープとみなす
+
+	// --- 回転しない演出用カメラ(タイトルなど)の自動の動き(60fps基準) ---
+	static constexpr float kAutoSpinPitch = 0.3f;		// 上下の回転(度/フレーム)
+	static constexpr float kAutoSpinYaw = 1.0f;			// 左右の回転(度/フレーム)
+	static constexpr float kAutoDriftY = 0.0015f;		// 上へ動く速さ(単位/フレーム)
+	static constexpr float kAutoDriftZ = -0.1f;			// 前後へ動く速さ(単位/フレーム)
+
+	// --- 壁・地面に埋まらないための補正 ---
+	static constexpr float kWallMargin = 0.3f;			// 壁からカメラを離す距離(m)
+	static constexpr float kWallMinDistance = 0.4f;		// プレイヤーに寄せすぎない最短距離(m)
+	static constexpr float kChestHeight = 1.0f;			// 壁の判定で、プレイヤーの胸の高さ(m)
+	static constexpr float kMinCamDist = 0.001f;		// これより近いときは、壁の判定をしない(m)
+	static constexpr float kGroundRayRange = 100.0f;	// 地面の判定で、ターゲットがいないときのレイの長さ(m)
+	static constexpr float kGroundTargetOffsetY = 0.1f;	// 地面の判定で、ターゲットの足元から上げる高さ(m)
+	static constexpr float kGroundPushDist = 0.4f;		// 地面に当たったとき、ターゲット側へ寄せる距離(m)
+
+	// --- その他 ---
+	static constexpr float kLookAtDistance = 10.0f;		// GetNormalPose で、注視点をカメラの前に置く距離(m)
+
+	// --- 画面の揺れ ---
+	static constexpr float kShakeDuration = 0.8f;		// 揺れの持続時間(秒)
+	static constexpr float kShakeFrequency = 45.0f;		// 揺れの速さ(1秒あたりの振動回数の目安)
+	static constexpr float kShakeAmplitude = 6.0f;		// 揺れの最大振幅
 
 	FollowState m_followState = FollowState::Fixed;
 	Math::Vector3 m_followPos = {};			// カメラが追っている位置(固定中はプレイヤーの座標と同じ)
@@ -159,6 +180,6 @@ private:
 	float m_returnTime = 0.0f;				// 戻り始めてからの時間(秒)
 	float m_returnDuration = 0.0f;			// 戻りにかける時間(秒)
 	bool  m_isFollowReady = false;			// 通常のカメラとして追従できているか
-	bool  m_isFollowEase = true;			// 追従のイージングを使うか(攻撃中は false)
+	bool  m_isFollowEase = false;			// 追従のイージングを使うか(技のデータで指定された技の間だけ true)
 	float m_followMaxGap = kFollowMaxGap;	// 今の、遅れてよい最大の距離
 };

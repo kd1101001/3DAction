@@ -4,11 +4,9 @@
 
 #include "../FormationEditor/FormationEditor.h"
 
-class WallGrid;
-
 #include "ImGuiAppLog.h"
 
-class FormationEditor;
+class WallGrid;
 
 class MapEditor
 {
@@ -45,7 +43,7 @@ public:
 	void GenerateDepthMapFromLightMDInstanced();
 
 	// マップオブジェクトを取得
-	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() { return m_mapObjects; }
+	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() const { return m_mapObjects; }
 	void RebuildBumpCache();
 	const std::vector<std::shared_ptr<MapObject>>& GetBumpMapObject() const { return m_bumpMapObjects; }
 
@@ -90,9 +88,7 @@ private:
 	// ImGui
 	std::unique_ptr<ImGuiAppLog> m_uqLog = nullptr;
 
-	// フォーメーションエディター
-	std::unique_ptr<FormationEditor> m_uqFormationEditor = nullptr;
-
+	// フォーメーションエディター(敵の配置)
 	FormationEditor m_formationEditor;
 
 	// ドロップされたファイルの管理
@@ -134,7 +130,6 @@ private:
 	int m_screenH = 0;
 
 	// 読み込み確認ポップアップ
-	bool m_isPendingLoadConfirm = false;
 	std::string m_pendingLoadPath;
 
 	// 地面のUVタイリング
@@ -165,16 +160,13 @@ private:
 	std::vector<SceneSnapshot> m_undoStack;
 	std::vector<SceneSnapshot> m_redoStack;
 
-	// ギズモドラッグの開始検出用(前フレームの使用状態)
-	bool m_wasGizmoUsing = false;
-
 	// 現在のドラッグ操作で、既にUndo履歴を積んだかどうか
 	bool m_isGizmoUndoPushed = false;
 
 	// このドラッグ中に一度でもCtrl(スナップ)が使われたか
 	bool m_wasSnapUsedThisDrag = false;
 
-	// 追加：アセットブラウザ
+	// アセットブラウザ
 	struct AssetEntry
 	{
 		std::string fileName;   // 表示名(拡張子なし)

@@ -11,4 +11,7 @@ public:
 	~Gatekeeper() {}
 
 	void Init() override;
+
+	// 近いときは、足軽のようにLODモデルを使わず、ボスと同じ高精細モデルで描く
+	bool IsUseFullMeshNear() const override { return true; }
 };

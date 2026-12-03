@@ -27,6 +27,7 @@ public:
 		eLod2,
 		eLod3,
 		eBoss,
+		eGatekeeper,
 		eDrawTypeCount
 	};
 
@@ -166,7 +167,9 @@ private:
 		int											m_shadowCount = 0;		// 影を描く敵の数
 		void										Clear();
 	};
-	using BatchMap = std::unordered_map<KdModelData*, InstanceBatch>;
+	using BatchMap = std::unordered_map<UINT, InstanceBatch>;	// キーは DrawType(バッチ番号)
+
+	std::shared_ptr<KdModelData> m_spFullMeshData = nullptr;	// 高精細モデルのメッシュ(ボスと、近くの門番が使う)
 
 	// 敵を、描画に使うモデルデータごとにグループ分けする
 	void BuildInstanceBatches();
@@ -211,6 +214,4 @@ private:
 
 	// 門番か(攻撃権の枠を決めるのに使う)
 	bool IsGatekeeper(EnemyBase* enemy) const;
-
-	int m_groupId = 0;
 };

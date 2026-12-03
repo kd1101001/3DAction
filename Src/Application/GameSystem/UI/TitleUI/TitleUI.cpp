@@ -4,49 +4,47 @@
 
 #include "../../Button/UIButtonManager.h"
 
+namespace
+{
+	// タイトルロゴ
+	constexpr const char* kTitleLogoTex = "TitleTex";
+	const Math::Vector2 kTitleLogoPos = Math::Vector2(140.0f, 180.0f);
+
+	// ボタン(画面中央が原点)
+	constexpr int kButtonX = 180;
+	constexpr int kStartButtonY = -100;
+	constexpr int kExitButtonY = -250;
+	constexpr const char* kStartLabel = "開始";
+	constexpr const char* kExitLabel = "終了";
+}
+
 void TitleUI::Init()
 {
-	// ===============================
 	// タイトルロゴ
-	// ===============================
-	auto titleLogo = std::make_shared<BaseUI>();
-	titleLogo->SetAsset("TitleTex");
-	titleLogo->SetPos(Math::Vector2(140, 180));
-	//titleLogo->SetSize({ 900,600 });
-	m_uiList.push_back(titleLogo);
+	auto _spTitleLogo = std::make_shared<BaseUI>();
+	_spTitleLogo->Init();
+	_spTitleLogo->SetAsset(kTitleLogoTex);
+	_spTitleLogo->SetPos(kTitleLogoPos);
+	m_uiList.push_back(_spTitleLogo);
 
-	// ===============================
-	// タイトルロゴ
-	// ===============================
+	// ボタン
 	m_spButtonManager = std::make_shared<UIButtonManager>();
 	m_spButtonManager->Init();
-	m_spButtonManager->AddButton({ 180,-100 }, "開始", ButtonID::Start);
-	m_spButtonManager->AddButton({ 180,-250 }, "終了", ButtonID::Exit);
+	m_spButtonManager->AddButton({ kButtonX, kStartButtonY }, kStartLabel, ButtonID::Start);
+	m_spButtonManager->AddButton({ kButtonX, kExitButtonY }, kExitLabel, ButtonID::Exit);
 }
 
 void TitleUI::PreUpdate()
 {
-	auto it = m_uiList.begin();
-
-	// 期限切れのUIはリストから削する
-	while (it != m_uiList.end())
-	{
-		if ((*it)->IsExpired())
-		{
-			m_uiList.erase(it);
-		}
-		else
-		{
-			++it;
-		}
-	}
+	// 期限切れのUIはリストから削除する
+	m_uiList.remove_if([](const std::shared_ptr<BaseUI>& spUI) { return spUI->IsExpired(); });
 }
 
 void TitleUI::Update()
 {
-	for (auto& ui : m_uiList)
+	for (auto& _spUI : m_uiList)
 	{
-		ui->Update();
+		_spUI->Update();
 	}
 
 	if (m_spButtonManager)
@@ -57,9 +55,9 @@ void TitleUI::Update()
 
 void TitleUI::DrawSprite()
 {
-	for (auto& ui : m_uiList)
+	for (auto& _spUI : m_uiList)
 	{
-		ui->DrawSprite();
+		_spUI->DrawSprite();
 	}
 
 	if (m_spButtonManager)

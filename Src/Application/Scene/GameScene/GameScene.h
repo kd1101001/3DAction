@@ -34,14 +34,34 @@ private:
 	void Event() override;
 	void Init()  override;
 
+	// =================================================
+	// Enter の部品(生成の順番は変えない)
+	// =================================================
+	void ResetState();
+	void ResetMapEvent();
+	void SetupCamera();
+	void CreatePlayer(bool isMenu);
+	void CreateSword();
+	void CreateBossTrigger();
+	void CreateTorchManager();
+	void CreateEnemyManager();
+	void LinkObjects();
+
+	// =================================================
+	// メニュー / 開始演出
+	// =================================================
 	void EnterMenu();
+	void UpdateMenu();
 	void StartGame();
 
-	void StartMovie();
-	void UpdateMovie();
+	void StartOpeningMovie();
+	void UpdateOpeningMovie();
 	void PlayGameBGM();
 
+	// =================================================
 	// ボス登場: 暗転 → ボスマップへ移動 → 歩き → 顔アップ
+	// =================================================
+	bool IsBossIntroTrigger();
 	void StartBossIntro();
 	void UpdateBossIntro();
 	void SetBossWalkCamera();
@@ -49,13 +69,41 @@ private:
 	void StartBossMovie();
 	void UpdateBossMovie();
 
+	// =================================================
+	// マップイベント(扉など)
+	// =================================================
+	void UpdateMapEvent();
+	bool IsMapEventTrigger() const;
 	void StartMapEventMovie();
 	void UpdateMapEventMovie();
 	bool MoveMapEventObjects();
+	std::vector<std::shared_ptr<MapObject>> GetCurrentEventObjects() const;
 
-	void UpdateMapEvent();
-	bool IsMapEventTrigger() const;
+	// =================================================
+	// Event の部品(呼ぶ順番は Event() に書いてある)
+	// =================================================
+	void UpdateCherryBlossom();
+	bool IsPlayingMovie() const;
+	void NotifyMovieState(bool isPlayMovie);
+	bool UpdateMovies();	// ムービー中なら更新して true を返す
 
+	void UpdateResultUI();
+	void ShowResultUI(bool isDefeat);
+	void UpdateResultButtons();
+	void UpdateBossFlags();
+	void UpdateGameUI();
+	void LockControlForResult();
+
+	// =================================================
+	// 共通の小さな処理
+	// =================================================
+	void LockControlForMovie();		// ムービー中: プレイヤー操作とマウスカメラを止める
+	void ReturnControlAfterMovie();	// ムービー後: カメラを戻して操作を返す
+	void SetBossGateWallHit(bool isHit);
+
+	// =================================================
+	// メンバ
+	// =================================================
 	std::shared_ptr<EnemyManager>	m_spEnemyManager = nullptr;
 	std::shared_ptr<Player>			m_spPlayer = nullptr;
 	std::shared_ptr<TitleUI>		m_spTitleUI = nullptr;
@@ -76,10 +124,14 @@ private:
 
 	CameraMovie m_cameraMovie = {};
 
-	bool m_isMovie = false;		// カメラ演出中か
-	bool m_isBossMovie = false;
+	// --- メニュー / 開始演出 ---
+	bool m_isMenu = false;			// メニュー状態か
+	bool m_isStarting = false;		// 開始ボタン押下後、左クリックが離されるのを待っているか
+	bool m_isSkipMenu = false;
+	bool m_isOpeningMovie = false;	// 開始演出(ドアップ → 通常位置)中か
 
-	// ボス登場の前半(暗転と歩き)
+	// --- ボス登場 ---
+	// 前半(暗転と歩き)
 	enum class BossIntroPhase
 	{
 		None,
@@ -90,14 +142,11 @@ private:
 	BossIntroPhase m_bossIntroPhase = BossIntroPhase::None;
 	float m_bossIntroTimer = 0.0f;	// Holdの経過時間(秒)
 
-	// ボスがプレイヤーを見つけたかどうかのフラグ
-	bool m_isFindBoss = false;
-	bool m_isBossShown = false;
+	bool m_isBossMovie = false;		// ボスの顔アップ演出中か
+	bool m_isBossShown = false;		// ボス登場演出を見せたか
+	bool m_isFindBoss = false;		// ボスがプレイヤーを見つけたか
 
-	bool m_isMenu = false;			// メニュー状態か
-	bool m_isStarting = false;		// 開始ボタン押下後、左クリックが離されるのを待っているか
-	bool m_isSkipMenu = false;
-
+	// --- マップイベント ---
 	int  m_mapEventStep = 0;		// 次に起こすイベントの番号
 	bool m_isMapEventMovie = false;	// イベントのムービー中か
 	bool m_isMapEventRotating = false;	// 扉が回っている最中か

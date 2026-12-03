@@ -27,15 +27,13 @@ public:
 	// モデルを取得
 	std::shared_ptr<KdModelData> GetModel() const
 	{
-		if (!m_spModel) return nullptr;
-
 		return m_spModel;
 	}
 
 	// ImGuizmoでの操作結果をそのまま反映するため、行列を直接書き込む関数
 	void SetWorldMatrix(const Math::Matrix& mat) { m_mWorld = mat; }
 
-	// 識別四用の名前
+	// 識別用の名前
 	const std::string& GetObjectName() const { return m_objectName; }
 	void SetObjectName(const std::string& name) { m_objectName = name; }
 
@@ -69,17 +67,16 @@ private:
 	static constexpr float kLodHysteresis = 0.9f;
 	int m_lodLevel = 0;	// 今のLOD(0=元のモデル 1=LOD1 2=LOD2)
 
+	// 当たり判定の登録(SetAsset の共通部分)
+	void SetupCollision();
+
 	void LoadLodModels();
 
-	bool m_isSelected = false; // エディタ上での選択状態
-
-	// 回転の割合
-	float m_progress = 0.0f;
-	// 回転まで何フレームか？
+	// 回転を始めてからの経過フレーム
 	float m_RotFrame = 0.0f;
 
-	bool	m_isRotating	= false;	// 回転を開始済みか
-	bool	m_isHit			= true;		// 当たり判定をするか？
+	bool	m_isRotating = false;	// 回転を開始済みか
+	bool	m_isHit = true;		// 当たり判定をするか？
 
 	float        m_moveRotY = 0.0f;
 	Math::Matrix m_eventStartWorld = Math::Matrix::Identity;	// 回転を始める前の行列

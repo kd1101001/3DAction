@@ -7,7 +7,6 @@ public:
 	virtual ~CameraBase()	override {}
 
 	void Init()				override;
-	void PreDraw()			override;
 
 	void SetTarget(const std::shared_ptr<KdGameObject>& target);
 

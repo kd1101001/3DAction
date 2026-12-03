@@ -14,9 +14,6 @@ void TPSCamera::Init()
 	// 注視点
 	m_mLocalPos = Math::Matrix::CreateTranslation(m_localPos);
 
-	m_FixMousePos.x = 640;
-	m_FixMousePos.y = 360;
-
 	SetCursorPos(m_FixMousePos.x, m_FixMousePos.y);
 
 	m_DegAng = m_DefaultDegAng;
@@ -32,7 +29,7 @@ void TPSCamera::Init()
 	m_isRotateStop = false;
 	m_isShaking = false;
 	m_isFollowReady = false;
-	m_isFollowEase = true;
+	m_isFollowEase = false;
 	m_followMaxGap = kFollowMaxGap;
 }
 
@@ -61,7 +58,7 @@ void TPSCamera::PostUpdate()
 	// ワールド指定のムービー中は、位置と注視点からそのまま行列を作る
 	if (m_isMovieWorld)
 	{
-		m_isFollowReady = false;	// 追加。固定カメラ中。戻ったときは、プレイヤー位置から始める
+		m_isFollowReady = false;	// 固定カメラ中。戻ったときは、プレイヤー位置から始める
 
 		Math::Matrix _view = DirectX::XMMatrixLookAtLH(m_moviePos, m_movieLookAt, Math::Vector3::Up);
 		m_mWorld = _view.Invert();
@@ -75,7 +72,7 @@ void TPSCamera::PostUpdate()
 	const std::shared_ptr<const KdGameObject>	_spTarget = m_wpTarget.lock();
 	if (_spTarget)
 	{
-		UpdateFollowPos(_spTarget->GetPos(), m_isRotate && !m_isMovie && m_isFollowEase);
+		UpdateFollowPos(_spTarget->GetPos(), m_isRotate && !m_isMovie, m_isFollowEase);
 		_targetMat = Math::Matrix::CreateTranslation(m_followPos);
 	}
 
@@ -97,11 +94,11 @@ void TPSCamera::PostUpdate()
 		if (!m_isRotateStop)
 		{
 			const float _dt = Application::Instance().GetDeltaFrame();
-			m_movieDeg.x += 0.3f * _dt;
-			m_movieDeg.y += _dt;
+			m_movieDeg.x += kAutoSpinPitch * _dt;
+			m_movieDeg.y += kAutoSpinYaw * _dt;
 
-			Math::Vector3 add = { 0.0f, 0.0015f, -0.1f };
-			m_localPos += add * _dt;
+			const Math::Vector3 _drift = { 0.0f, kAutoDriftY, kAutoDriftZ };
+			m_localPos += _drift * _dt;
 
 			m_localOffset = m_localPos - m_LocalPos;
 		}
@@ -118,16 +115,13 @@ void TPSCamera::PostUpdate()
 	// プレイヤーからカメラへレイを飛ばし、壁に当たったらその手前までカメラを引き寄せる
 	if (_spTarget)
 	{
-		constexpr float kWallMargin = 0.3f;		// 壁からカメラを離す距離(m)
-		constexpr float kMinDistance = 0.4f;	// プレイヤーに寄せすぎない最短距離(m)
-
 		Math::Vector3 _origin = _spTarget->GetPos();
-		_origin.y += 1.0f;	// プレイヤーの胸あたりから見る
+		_origin.y += kChestHeight;	// プレイヤーの胸あたりから見る
 
 		Math::Vector3 _toCam = m_mWorld.Translation() - _origin;
 		const float _camDist = _toCam.Length();
 
-		if (_camDist > 0.001f)
+		if (_camDist > kMinCamDist)
 		{
 			_toCam /= _camDist;
 
@@ -141,11 +135,11 @@ void TPSCamera::PostUpdate()
 			float _nearest = FLT_MAX;
 			for (std::weak_ptr<KdGameObject> wpGameObj : m_wpHitObjectList)
 			{
-				std::shared_ptr<KdGameObject> spGameObj = wpGameObj.lock();
-				if (!spGameObj) { continue; }
+				std::shared_ptr<KdGameObject> _spGameObj = wpGameObj.lock();
+				if (!_spGameObj) { continue; }
 
 				std::list<KdCollider::CollisionResult> _retList;
-				spGameObj->Intersects(_wallRay, &_retList);
+				_spGameObj->Intersects(_wallRay, &_retList);
 
 				for (auto& ret : _retList)
 				{
@@ -156,7 +150,7 @@ void TPSCamera::PostUpdate()
 
 			if (_nearest < FLT_MAX)
 			{
-				const float _newDist = std::max(_nearest - kWallMargin, kMinDistance);
+				const float _newDist = std::max(_nearest - kWallMargin, kWallMinDistance);
 				if (_newDist < _camDist)
 				{
 					SetPos(_origin + _toCam * _newDist);
@@ -167,60 +161,58 @@ void TPSCamera::PostUpdate()
 
 	// ↓地面に埋まらないための座標補正↓
 	// ①当たり判定(レイ判定)用の情報作成
-	KdCollider::RayInfo rayGroundInfo;
+	KdCollider::RayInfo _rayGround;
 
 	// レイの発射位置を設定
-	rayGroundInfo.m_pos = GetPos();
+	_rayGround.m_pos = GetPos();
 
 	// レイの発射方向を設定
-	rayGroundInfo.m_dir = Math::Vector3::Down;
+	_rayGround.m_dir = Math::Vector3::Down;
 
 	// レイの長さを設定
-	rayGroundInfo.m_range = 100.f;
+	_rayGround.m_range = kGroundRayRange;
 
 	if (_spTarget)
 	{
 		Math::Vector3 _targetPos = _spTarget->GetPos();
-		_targetPos.y += 0.1f;
-		rayGroundInfo.m_dir = _targetPos - GetPos();
-		rayGroundInfo.m_range = rayGroundInfo.m_dir.Length();
-		rayGroundInfo.m_dir.Normalize();
+		_targetPos.y += kGroundTargetOffsetY;
+		_rayGround.m_dir = _targetPos - GetPos();
+		_rayGround.m_range = _rayGround.m_dir.Length();
+		_rayGround.m_dir.Normalize();
 	}
 
 	// 当たり判定をしたいタイプを設定
-	rayGroundInfo.m_type = KdCollider::TypeGround;
+	_rayGround.m_type = KdCollider::TypeGround;
 
 	// ②HIT判定対象オブジェクトに総当たり
 	for (std::weak_ptr<KdGameObject> wpGameObj : m_wpHitObjectList)
 	{
-		std::shared_ptr<KdGameObject> spGameObj = wpGameObj.lock();
-		if (spGameObj)
+		std::shared_ptr<KdGameObject> _spGameObj = wpGameObj.lock();
+		if (_spGameObj)
 		{
-			std::list<KdCollider::CollisionResult> retRayList;
-			spGameObj->Intersects(rayGroundInfo, &retRayList);
+			std::list<KdCollider::CollisionResult> _retRayList;
+			_spGameObj->Intersects(_rayGround, &_retRayList);
 
 			// ③ 結果を使って座標を補完する
 			// レイに当たったリストから一番近いオブジェクトを検出
-			float maxOverLap = 0;
-			Math::Vector3 hitPos = {};
-			bool hit = false;
-			for (auto& ret : retRayList)
+			float _maxOverlap = 0;
+			Math::Vector3 _hitPos = {};
+			bool _isHit = false;
+			for (auto& ret : _retRayList)
 			{
 				// レイを遮断しオーバーした長さが
 				// 一番長いものを探す
-				if (maxOverLap < ret.m_overlapDistance)
+				if (_maxOverlap < ret.m_overlapDistance)
 				{
-					maxOverLap = ret.m_overlapDistance;
-					hitPos = ret.m_hitPos;
-					hit = true;
+					_maxOverlap = ret.m_overlapDistance;
+					_hitPos = ret.m_hitPos;
+					_isHit = true;
 				}
 			}
-			if (hit)
+			if (_isHit)
 			{
 				// 何かしらの障害物に当たっている
-				Math::Vector3 _hitPos = hitPos;
-				_hitPos += rayGroundInfo.m_dir * 0.4f;
-				SetPos(_hitPos);
+				SetPos(_hitPos + _rayGround.m_dir * kGroundPushDist);
 			}
 		}
 	}
@@ -237,7 +229,6 @@ void TPSCamera::PreDraw()
 
 	m_spCamera->SetCameraMatrix(m_mWorld);
 	m_spCamera->SetToShader();
-	//m_spCamera->SetFocus(5, 3, 120);
 }
 
 void TPSCamera::TriggerShake(const float strength)
@@ -273,7 +264,7 @@ void TPSCamera::GetNormalPose(Math::Vector3& pos, Math::Vector3& lookAt)
 	const Math::Matrix _world = Math::Matrix::CreateTranslation(m_LocalPos) * GetRotationMatrix() * _targetMat;
 
 	pos = _world.Translation();
-	lookAt = pos + _world.Backward() * 10.0f;
+	lookAt = pos + _world.Backward() * kLookAtDistance;
 }
 
 Math::Vector3 TPSCamera::GetForward() const
@@ -288,32 +279,29 @@ void TPSCamera::ScreenShake()
 {
 	if (!m_isShaking) return;
 
-	// duration: 揺れの持続時間
-	// frequency: 揺れの速さ（1秒あたりの振動回数の目安）
-	// amplitude: 揺れの最大振幅
-	float duration = 0.8f;
-	float frequency = 45.0f;
-	float amplitude = 6.0f;
+	// kShakeDuration: 揺れの持続時間
+	// kShakeFrequency: 揺れの速さ（1秒あたりの振動回数の目安）
+	// kShakeAmplitude: 揺れの最大振幅
 
-	// progress: 0.0(開始) ～ 1.0(終了) に正規化した経過時間
-	float progress = m_elapsedTime / duration; // 0～1
-	progress = std::min(progress, 1.0f);
+	// _progress: 0.0(開始) ～ 1.0(終了) に正規化した経過時間
+	float _progress = m_elapsedTime / kShakeDuration; // 0～1
+	_progress = std::min(_progress, 1.0f);
 
 	// 減衰カーブ：OutSineを反転させて「強→弱」にする
-	float decay = 1.0f - KdEase::OutSine(progress);
+	const float _decay = 1.0f - KdEase::OutSine(_progress);
 
 	// 揺れ本体：sinで振動を作る（時間経過に応じて位相を進める）
-	float wave = sin(m_elapsedTime * frequency);
+	const float _wave = sin(m_elapsedTime * kShakeFrequency);
 
 	// 最終的なオフセット
-	float shakeOffset = amplitude * decay * wave;
+	const float _shakeOffset = kShakeAmplitude * _decay * _wave;
 
-	m_localPos = m_LocalPos + m_localOffset + m_rightUp * shakeOffset * m_shakeStrength;
-	m_shakeLocal = m_rightUp * shakeOffset * m_shakeStrength;
+	m_localPos = m_LocalPos + m_localOffset + m_rightUp * _shakeOffset * m_shakeStrength;
+	m_shakeLocal = m_rightUp * _shakeOffset * m_shakeStrength;
 
 	m_elapsedTime += Application::Instance().GetDeltaTime(); // フレームごとの時間経過を加算
 
-	if (decay <= 0.0f)
+	if (_decay <= 0.0f)
 	{
 		m_localPos = m_LocalPos + m_localOffset;
 		m_shakeLocal = Math::Vector3::Zero;
@@ -330,7 +318,7 @@ void TPSCamera::SnapFollow(const Math::Vector3& targetPos)
 	m_moveTime = 0.0f;
 }
 
-void TPSCamera::UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal)
+void TPSCamera::UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal, bool isEase)
 {
 	// 通常のカメラでない間は、プレイヤーの位置に合わせておく(戻ったときに飛ばないように)
 	if (!isNormal || !m_isFollowReady)
@@ -358,12 +346,13 @@ void TPSCamera::UpdateFollowPos(const Math::Vector3& targetPos, bool isNormal)
 	const float _speed = _step.Length() / _dt;
 
 	// 状態の切り替え
-	if (_speed > kFollowStartSpeed && m_followState != FollowState::Moving)
+	// イージングを使う間だけ「移動中」になる。使わなくなったら、遅れた分を滑らかに戻す
+	if (isEase && _speed > kFollowStartSpeed && m_followState != FollowState::Moving)
 	{
 		m_followState = FollowState::Moving;
 		m_moveTime = 0.0f;
 	}
-	else if (_speed < kFollowStopSpeed && m_followState == FollowState::Moving)
+	else if (m_followState == FollowState::Moving && (!isEase || _speed < kFollowStopSpeed))
 	{
 		StartFollowReturn(targetPos);
 	}

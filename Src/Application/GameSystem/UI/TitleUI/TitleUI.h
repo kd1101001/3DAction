@@ -12,6 +12,7 @@ public:
 	void Update()		override;
 	void DrawSprite()	override;
 
+	// 「開始」ボタンが押されたか
 	bool IsStartRequested() const;
 
 private:
