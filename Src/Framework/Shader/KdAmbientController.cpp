@@ -23,9 +23,9 @@ void KdAmbientController::Init()
 
 		m_parameter.m_distanceFogColor = cbFog.DistanceFogColor;
 		m_parameter.m_distanceFogDensity = cbFog.DistanceFogDensity;
-		
+
 		m_parameter.m_heightFogColor = cbFog.HeightFogColor;
-		m_parameter.m_heightFogTopValue= cbFog.HeightFogTopValue;
+		m_parameter.m_heightFogTopValue = cbFog.HeightFogTopValue;
 		m_parameter.m_heightFogBottomValue = cbFog.HeightFogBottomValue;
 		m_parameter.m_heightFogBeginDistance = cbFog.HeightFogBeginDistance;
 	}
@@ -141,7 +141,7 @@ void KdAmbientController::SetheightFog(const Math::Vector3& col, float topValue,
 	m_parameter.m_heightFogTopValue = topValue;
 
 	m_parameter.m_heightFogBottomValue = bottomValue;
-	
+
 	m_parameter.m_heightFogBeginDistance = distance;
 
 	m_dirtyFogHeight = true;

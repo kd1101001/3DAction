@@ -2,6 +2,40 @@
 
 #include "../../main.h"
 
+#include "../../GameSystem/SpriteEffect/SpriteEffectManager.h"
+
+namespace
+{
+	// 壊れたときに出す煙
+	const std::string kBreakSmokeEffectName = "DustPuff";
+	// 攻撃を受ける形の名前
+	constexpr const char* kBreakShapeName = "Break";
+
+	// モデル全体(全メッシュノード)を包む、モデルの座標系でのバウンディングボックスを求める
+	bool CalcModelBox(const std::shared_ptr<KdModelData>& spModel, DirectX::BoundingBox& outBox)
+	{
+		if (!spModel) return false;
+
+		bool _hasAny = false;
+		DirectX::BoundingBox _merged;
+
+		for (int nodeIdx : spModel->GetDrawMeshNodeIndices())
+		{
+			const auto& _node = spModel->GetOriginalNodes()[nodeIdx];
+			if (!_node.m_spMesh) continue;
+
+			DirectX::BoundingBox _worldBox;
+			_node.m_spMesh->GetBoundingBox().Transform(_worldBox, _node.m_worldTransform);
+
+			if (_hasAny) { DirectX::BoundingBox::CreateMerged(_merged, _merged, _worldBox); }
+			else { _merged = _worldBox; _hasAny = true; }
+		}
+
+		outBox = _merged;
+		return _hasAny;
+	}
+}
+
 void MapObject::Init()
 {
 	m_RotFrame = 0.0f;
@@ -54,12 +88,72 @@ void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const st
 
 void MapObject::SetupCollision()
 {
-	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
+	// 判定の形に登録するタイプ(あとからインスペクタで「地形」などを付けても効くように、地形も登録しておく)
+	const UINT _shapeType = KdCollider::TypeGround | KdCollider::TypeBumpObject | KdCollider::TypeEditorPick | KdCollider::TypeCameraWall;
+
+	// 配置した直後に有効にするタイプ(地形は、地面など必要なものだけ手動で付ける)
+	m_hitType = KdCollider::TypeBumpObject | KdCollider::TypeEditorPick;
+
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, _shapeType);
 	SetHitType(m_hitType);
 
+	// 作り直した当たり判定にも、壊せる設定を付け直す
+	if (m_isBreakable) { ApplyBreakable(); }
+
 	LoadLodModels();
+}
+
+void MapObject::SetBreakable(bool isBreakable)
+{
+	m_isBreakable = isBreakable;
+	ApplyBreakable();
+}
+
+void MapObject::ApplyBreakable()
+{
+	if (!m_pCollider || !m_spModel) return;
+
+	if (!m_isBreakable)
+	{
+		SetHitTypeEnable(KdCollider::TypeDamage, false);
+		return;
+	}
+
+	// モデルの形そのままでは、箱の攻撃判定が当たらない。モデルを包む箱を、攻撃を受ける形として登録する
+	DirectX::BoundingBox _box;
+	if (!CalcModelBox(m_spModel, _box)) return;
+
+	m_breakCenterLocal = Math::Vector3(_box.Center.x, _box.Center.y, _box.Center.z);
+	m_pCollider->RegisterCollisionShape(kBreakShapeName, _box, KdCollider::TypeDamage);
+
+	SetHitTypeEnable(KdCollider::TypeDamage, true);
+}
+
+void MapObject::OnHit(const Math::Vector3& /*hitDir*/, bool /*isLastCombo*/, int /*attackType*/, int /*dmg*/)
+{
+	if (!m_isBreakable || m_isBroken) return;
+
+	Break();
+}
+
+void MapObject::Break()
+{
+	m_isBroken = true;
+
+	// 判定を全て止める(m_hitType はそのままなので、保存しても元の設定が残る)
+	if (m_pCollider) { m_pCollider->SetEnableAll(false); }
+
+	const Math::Vector3 _center = Math::Vector3::Transform(m_breakCenterLocal, m_mWorld);
+	SpriteEffectManager::Instance().Play(kBreakSmokeEffectName, _center);
+}
+
+void MapObject::Restore()
+{
+	if (!m_isBroken) return;
+
+	m_isBroken = false;
+	if (m_pCollider) { m_pCollider->SetEnableAll(true); }
 }
 
 void MapObject::LoadLodModels()

@@ -112,6 +112,9 @@ public:
 
 	bool IsEnemyFade() const { return m_attackCamera.IsEnemyFade(); }
 
+	// 必殺技(Fキー)の間は、敵の攻撃を受けない
+	bool IsInvincible() const { return m_isInvincible; }
+
 private:
 
 	// ===========================================================================
@@ -308,6 +311,7 @@ private:
 	Math::Vector3 m_scriptedWalkGoal = {};	// その目的地
 	int  m_hp = 0;
 	bool m_isHitSmall = false;
+	bool m_isInvincible = false;			// 必殺技(Fキーで始めたコンボ)の間、攻撃を受けないか
 	bool  m_isDefeated = false;				// HPが0になり、敗北の演出中
 	float m_defeatFrame = 0.0f;				// 敗北してからの経過フレーム
 

@@ -552,6 +552,17 @@ void MapEditor::GuiProcess()
 			flagChanged |= ImGui::Checkbox(U8("カメラ衝突"), &cameraWall);
 			anyActivated |= ImGui::IsItemActivated();
 			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
+			ImGui::SameLine();
+
+			// 攻撃で壊せるか(樽など)。ONにすると「攻撃(球)」も自動でONになる
+			bool breakable = spObj->IsBreakable();
+			if (ImGui::Checkbox(U8("壊せる"), &breakable))
+			{
+				spObj->SetBreakable(breakable);
+				flagChanged = true;
+			}
+			anyActivated |= ImGui::IsItemActivated();
+			anyDeactivatedAfterEdit |= ImGui::IsItemDeactivatedAfterEdit();
 
 			if (flagChanged)
 			{
@@ -564,6 +575,7 @@ void MapEditor::GuiProcess()
 				if (sight)      newFlags |= KdCollider::TypeSight;
 				if (event)      newFlags |= KdCollider::TypeEvent;
 				if (cameraWall) newFlags |= KdCollider::TypeCameraWall;
+				if (breakable)  newFlags |= KdCollider::TypeDamage;
 				spObj->SetHitType(newFlags);
 			}
 
@@ -863,6 +875,11 @@ void MapEditor::SaveJson(const std::string& path)
 			objJson["eventId"] = spObj->GetEventId();
 		}
 
+		if (spObj->IsBreakable())
+		{
+			objJson["breakable"] = true;
+		}
+
 		objArray.push_back(objJson);
 	}
 
@@ -972,10 +989,11 @@ void MapEditor::LoadJson(const std::string& path)
 		ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &mat.m[0][0]);
 		spObj->SetWorldMatrix(mat);
 
-		spObj->SetHitType(objJson.value("collisionType", (UINT)(KdCollider::TypeGround | KdCollider::TypeEditorPick)));
+		spObj->SetHitType(objJson.value("collisionType", (UINT)KdCollider::TypeEditorPick));
 
 		spObj->SetMoveRotY(objJson.value("moveRotY", 0.0f));
 		spObj->SetEventId(objJson.value("eventId", 0));
+		spObj->SetBreakable(objJson.value("breakable", false));
 
 		m_mapObjects.push_back(spObj);
 
@@ -1170,6 +1188,7 @@ void MapEditor::CopySelectedObjects()
 		state.collisionType = obj->GetHitType();
 		state.moveRotY = obj->GetMoveRotY();
 		state.eventId = obj->GetEventId();
+		state.isBreakable = obj->IsBreakable();
 		m_clipboard.push_back(state);
 	}
 
@@ -1205,6 +1224,7 @@ void MapEditor::PasteClipboard()
 		spObj->SetHitType(state.collisionType);
 		spObj->SetMoveRotY(state.moveRotY);
 		spObj->SetEventId(state.eventId);
+		spObj->SetBreakable(state.isBreakable);
 		m_mapObjects.push_back(spObj);
 		newIndices.push_back((int)m_mapObjects.size() - 1);
 
@@ -1272,6 +1292,7 @@ MapEditor::SceneSnapshot MapEditor::CaptureSnapshot() const
 		state.collisionType = obj->GetHitType();
 		state.moveRotY = obj->GetMoveRotY();
 		state.eventId = obj->GetEventId();
+		state.isBreakable = obj->IsBreakable();
 		snapshot.push_back(state);
 	}
 
@@ -1297,6 +1318,7 @@ void MapEditor::RestoreSnapshot(const SceneSnapshot& snapshot)
 		spObj->SetHitType(state.collisionType);
 		spObj->SetMoveRotY(state.moveRotY);
 		spObj->SetEventId(state.eventId);
+		spObj->SetBreakable(state.isBreakable);
 		m_mapObjects.push_back(spObj);
 	}
 
@@ -1604,6 +1626,9 @@ void MapEditor::DrawLitMDInstanced()
 		auto model = mapObj->GetModel();
 		if (!model) continue;
 
+		// 壊れたオブジェクトは描かない
+		if (mapObj->IsBroken()) continue;
+
 		// 視錐台に全くかかっていないオブジェクトは、描画リストに入れない(範囲は元のモデルで判定)
 		if (!culler.IsModelVisibleOBB(model, mapObj->GetMatrix())) continue;
 
@@ -1658,6 +1683,9 @@ void MapEditor::GenerateDepthMapFromLightMDInstanced()
 		auto model = mapObj->GetModel();
 		if (!model) continue;
 
+		// 壊れたオブジェクトは影も出さない
+		if (mapObj->IsBroken()) continue;
+
 		// 影の範囲に全くかかっていないオブジェクトは、描画リストに入れない
 		if (!_culler.IsModelShadowVisibleOBB(model, mapObj->GetMatrix())) continue;
 
@@ -1683,6 +1711,9 @@ void MapEditor::RebuildBumpCache()
 
 	for (auto& spObj : m_mapObjects)
 	{
+		// 壊れたオブジェクトは、壁として扱わない
+		if (spObj->IsBroken()) continue;
+
 		if (spObj->GetHitType() & KdCollider::TypeBumpObject)
 		{
 			m_bumpMapObjects.push_back(spObj);
@@ -1706,6 +1737,14 @@ void MapEditor::RebuildBumpCache()
 		if (!m_spWallGrid) m_spWallGrid = std::make_shared<WallGrid>();
 		m_spWallGrid->Build(m_bumpMapObjects);
 		m_wallGridSignature = _signature;
+	}
+}
+
+void MapEditor::RestoreBrokenObjects()
+{
+	for (auto& spObj : m_mapObjects)
+	{
+		spObj->Restore();
 	}
 }
 
@@ -1790,7 +1829,7 @@ void MapEditor::DrawCollisionWire()
 	for (auto& spObj : m_mapObjects)
 	{
 		const auto _spModel = spObj->GetModel();
-		if (!_spModel) continue;
+		if (!_spModel || spObj->IsBroken()) continue;
 
 		// COLノードを持たないモデルは、見た目 = 判定なので描かない
 		const auto& _colNodes = _spModel->GetCollisionMeshNodeIndices();

@@ -53,6 +53,17 @@ public:
 	void SetHit(bool isHit);
 	bool IsHit()const { return m_isHit; }
 
+	// ---- 壊せるオブジェクト(樽など) ----
+	// プレイヤーの攻撃が当たると、煙を出して消える(マップのデータからは消さず、描画と判定だけ止める)
+	void OnHit(const Math::Vector3& hitDir, bool isLastCombo, int attackType, int dmg) override;
+
+	bool IsBreakable() const { return m_isBreakable; }
+	void SetBreakable(bool isBreakable);
+
+	bool IsBroken() const { return m_isBroken; }
+	// 壊れる前の状態に戻す(リトライ用)
+	void Restore();
+
 private:
 	std::string  m_fileName;
 	std::string  m_objectName; // 識別用の名前
@@ -70,6 +81,10 @@ private:
 	// 当たり判定の登録(SetAsset の共通部分)
 	void SetupCollision();
 
+	// 壊せる設定を、当たり判定に反映する(攻撃を受ける形を登録する)
+	void ApplyBreakable();
+	void Break();
+
 	void LoadLodModels();
 
 	// 回転を始めてからの経過フレーム
@@ -82,4 +97,8 @@ private:
 	Math::Matrix m_eventStartWorld = Math::Matrix::Identity;	// 回転を始める前の行列
 
 	int m_eventId = 0;
+
+	bool m_isBreakable = false;	// 攻撃で壊せるか
+	bool m_isBroken = false;	// もう壊れているか
+	Math::Vector3 m_breakCenterLocal = Math::Vector3::Zero;	// 煙を出す位置(モデルの中心)
 };
