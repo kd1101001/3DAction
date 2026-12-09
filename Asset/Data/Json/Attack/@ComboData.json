@@ -1362,7 +1362,11 @@
 					"Duration": 90,
 					"Strength": 0.1
 				},
-				"HitStop": 0.05
+				"HitStop": 0.05,
+				"HitSlow": {
+					"Duration": 0.8,
+					"Scale": 0.15
+				}
 			},
 			"Camera": {
 				"Space": "Player",

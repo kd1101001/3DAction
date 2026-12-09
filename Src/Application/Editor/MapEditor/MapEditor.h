@@ -45,8 +45,6 @@ public:
 	// マップオブジェクトを取得
 	const std::vector<std::shared_ptr<MapObject>>& GetMapObject() const { return m_mapObjects; }
 	void RebuildBumpCache();
-	// 壊れた樽などを、壊れる前の状態に戻す(リトライ用)
-	void RestoreBrokenObjects();
 	const std::vector<std::shared_ptr<MapObject>>& GetBumpMapObject() const { return m_bumpMapObjects; }
 
 	// 足元の座標(pos)にいる、半径radiusの球を、壁から押し出す(posが書き換わる)
@@ -80,7 +78,6 @@ private:
 		UINT          collisionType = 0;
 		float         moveRotY = 0.0f;	// イベントオブジェクトの回転角度Y
 		int           eventId = 0;
-		bool          isBreakable = false;	// 攻撃で壊せるか
 	};
 
 	void LoadGltf(const std::string& path);

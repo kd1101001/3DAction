@@ -62,8 +62,13 @@ namespace
 			Math::Matrix::CreateTranslation(kSwordOffset);
 	}
 
-	// 刀を描く敵のメッシュLODの上限（０～２）
+	// 刀を描く敵のメッシュLODの上限（０～２。LOD4の板ポリには刀を描かない）
 	constexpr int kSwordMaxLod = 2;
+
+	// 板ポリ(ビルボード)のモデル(敵の画像を貼った、立てた平面)
+	constexpr const char* kBillboardAssetName = "EnemyBillboard";
+	// このメッシュLOD以上の敵は、板ポリで描く(3 = LOD4)
+	constexpr int kBillboardMinLod = 3;
 
 	// カリング用の球の余裕(影が画面外から伸びてくる分も含めて大きめに取る)
 	constexpr float kCullMargin = 2.0f;
@@ -115,6 +120,10 @@ void EnemyManager::Init()
 	m_knockOutNum = 0;
 
 	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kSwordAssetName));
+
+	// 板ポリのモデル(読み込めなければ、LOD3も通常のモデルで描く)
+	m_spBillboardData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kBillboardAssetName));
+	m_billboards.clear();
 
 	m_pAttackerVec.clear();
 	m_pGatekeeperAttackerVec.clear();
@@ -209,6 +218,7 @@ void EnemyManager::PreDraw()
 	// 情報をクリア
 	m_swordWorlds.clear();
 	m_swordDitherRates.clear();
+	m_billboards.clear();
 	for (auto& _batch : m_batches)
 	{
 		_batch.second.Clear();
@@ -274,6 +284,9 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 
 void EnemyManager::DrawLitMDInstanced()
 {
+	// 遠い敵(板ポリ)
+	DrawBillboards();
+
 	//===================================================
 	// 
 	// 刀の描画
@@ -294,6 +307,40 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	if (m_swordWorlds.empty()) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordShadowMax);
+}
+
+void EnemyManager::DrawBillboards()
+{
+	if (!m_spBillboardData || m_billboards.empty()) return;
+
+	const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
+
+	m_billboardWorlds.clear();
+	m_billboardDitherRates.clear();
+
+	for (const auto& billboard : m_billboards)
+	{
+		// 立ったまま(Y軸だけ回して)、カメラの方を向ける
+		const Math::Vector3 _toCamera = _camPos - billboard.m_pos;
+		// 板の表は、読み込み(Z軸ミラー)のあと -Z 側を向くので、半回転させてカメラへ向ける
+		const float _yaw = atan2f(_toCamera.x, _toCamera.z) + DirectX::XM_PI;
+
+		// 敵本体の向きも、板ポリと同じ角度にする(LOD3に戻ったとき、向きが急に変わって見えないように)
+		if (billboard.m_pEnemy)
+		{
+			billboard.m_pEnemy->SetRotY(DirectX::XMConvertToDegrees(_yaw));
+		}
+
+		m_billboardWorlds.push_back(
+			Math::Matrix::CreateScale(billboard.m_scale) *
+			Math::Matrix::CreateRotationY(_yaw) *
+			Math::Matrix::CreateTranslation(billboard.m_pos));
+
+		m_billboardDitherRates.push_back(billboard.m_ditherRate);
+	}
+
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(
+		m_spBillboardData, m_billboardWorlds, kWhiteColor, Math::Vector3::Zero, &m_billboardDitherRates);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -649,6 +696,19 @@ void EnemyManager::BuildInstanceBatches()
 			_spMeshData = m_spFullMeshData;
 			_batchIndex = eGatekeeper;
 			_isBoss = false;
+		}
+		else if (m_spBillboardData && _enemy->GetMeshLod() >= kBillboardMinLod)
+		{
+			// 一番遠い敵(LOD4)は、板ポリで描く(ボーン計算も影も不要。影の順位にも数えない)
+			const Math::Matrix& _mWorld = _enemy->GetMatrix();
+
+			BillboardInstance _billboard;
+			_billboard.m_pEnemy = _enemy.get();
+			_billboard.m_pos = _mWorld.Translation();
+			_billboard.m_scale = _mWorld.Right().Length();
+			_billboard.m_ditherRate = _enemy->GetDitherRate();
+			m_billboards.push_back(_billboard);
+			continue;
 		}
 		else
 		{

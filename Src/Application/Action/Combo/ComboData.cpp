@@ -245,6 +245,14 @@ namespace
 				out.hit.chromaticDuration = _c.value("Duration", 0.0f);
 				out.hit.chromaticStrength = _c.value("Strength", 0.0f);
 			}
+
+			// HitSlow … ヒットスロー。Duration は元の速さに戻るまでの秒数、Scale は始めの速さ(小さいほど遅い)
+			if (_h.contains("HitSlow"))
+			{
+				const nlohmann::json& _s = _h["HitSlow"];
+				out.hit.slowDuration = _s.value("Duration", 0.0f);
+				out.hit.slowScale = _s.value("Scale", out.hit.slowScale);
+			}
 		}
 
 		if (j.contains("SE"))

@@ -907,8 +907,6 @@ void GameScene::Enter()
 	const bool _isMenu = !m_isSkipMenu;
 	m_isSkipMenu = false;
 
-	MapEditor::Instance().RestoreBrokenObjects();
-
 	KdShaderManager::Instance().SetShadowForwardShift(kShadowForwardShift);
 
 	SetupCamera();

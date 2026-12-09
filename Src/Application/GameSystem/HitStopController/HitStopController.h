@@ -3,8 +3,8 @@
 class HitStopController
 {
 public:
-	HitStopController(){}
-	~HitStopController(){}
+	HitStopController() {}
+	~HitStopController() {}
 
 	// デルタタイムを更新する
 	void Update(const float deltaTime);
@@ -12,9 +12,11 @@ public:
 	// ヒットストップタイマーを設定する
 	void SetHitStopTimer(const float timer) { m_hitStopTimer = timer; }
 
-	// スローモーションの強度を設定
-	// 0.1 ∼ 0.9 の値を代入する
-	void SetSlowMotion(const float slowScale);
+	// スローモーション(ヒットスロー)を始める
+	//   duration  … 元の速さに戻るまでの時間(実時間の秒)
+	//   slowScale … 始めの速さ(0.01〜1.0。小さいほど遅い。そこから元の速さへ戻っていく)
+	// スロー中に呼んだ場合は無視する(連続ヒットで、スローが延びないように)
+	void SetSlowMotion(float duration, float slowScale);
 
 	// デルタタイムを取得する
 	float GetDeltaTime() const { return m_DeltaTime; }
@@ -27,10 +29,12 @@ private:
 	// ヒットストップタイマー
 	float m_hitStopTimer = 0.0f;
 
-	// スローモーションのフレーム
-	float m_slowScale = 0.0f;
-	float m_slowElapsed = 0.0f;
-	const float kSlowScaleMin = 0.01f;
-	const float kSlowScaleMax = 1.0f;
+	// スローモーション(m_slowDurationが0より大きければ、スロー中)
+	float m_slowDuration = 0.0f;	// 元の速さに戻るまでの時間(実時間の秒)
+	float m_slowStartScale = 1.0f;	// 始めの速さ
+	float m_slowElapsed = 0.0f;		// スローを始めてからの経過時間(実時間の秒)
+
+	static constexpr float kSlowScaleMin = 0.01f;
+	static constexpr float kSlowScaleMax = 1.0f;
 
 };

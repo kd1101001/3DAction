@@ -38,6 +38,8 @@ public:
 		float chromaticDuration = 0.0f;		// 色収差の持続フレーム(0なら出さない)
 		float chromaticStrength = 0.0f;		// 色収差の強さ(0なら既定の強さ)
 		float hitStop = 0.0f;				// ヒットストップの秒数(0なら止めない)
+		float slowDuration = 0.0f;			// ヒットスローの時間(実時間の秒。0ならスローにしない)
+		float slowScale = 1.0f;				// ヒットスローの始めの速さ(0.01〜1。小さいほど遅い。そこから元の速さへ戻る)
 	};
 
 	// 斬撃エフェクトの設定(乱撃の各ヒット区間の開始に合わせて、プレイヤーの周りに出す)
