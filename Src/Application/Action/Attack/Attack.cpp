@@ -590,6 +590,11 @@ void Attack::ApplyHitEffect()
 		}
 	}
 
+	if (m_hitEffect.monochromeDuration > 0.0f)
+	{
+		_postProcess.TriggerMonochrome(m_hitEffect.monochromeDuration);
+	}
+
 	// ヒットスロー(ヒットストップのあと、ゆっくり動いて、元の速さへ戻る)
 	if (m_hitEffect.slowDuration > 0.0f)
 	{

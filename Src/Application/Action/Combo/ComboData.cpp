@@ -238,6 +238,7 @@ namespace
 			out.hit.shake = _h.value("Shake", 0.0f);
 			out.hit.radialBlurDuration = _h.value("RadialBlur", 0.0f);
 			out.hit.hitStop = _h.value("HitStop", 0.0f);
+			out.hit.monochromeDuration = _h.value("Monochrome", 0.0f);
 
 			if (_h.contains("ChromaticAberration"))
 			{

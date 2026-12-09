@@ -945,5 +945,8 @@
     <FxCompile Include="Src\Application\GameObject\Weapon\Sword\SlashTrail_PS.hlsl">
       <Filter>Src\Application\GameObject\Weapon\Sword</Filter>
     </FxCompile>
+    <FxCompile Include="Src\Framework\Shader\PostProcessShader\KdPostProcessShader_PS_Monochrome.hlsl">
+      <Filter>Src\Framework\Shader\PostProcessShader</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

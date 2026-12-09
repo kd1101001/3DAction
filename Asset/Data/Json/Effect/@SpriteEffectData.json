@@ -472,7 +472,7 @@
 		"PosRadius": 0.8,
 		"OffsetY": 1.0,
 		"StartSize": [ 1.5, 2.5 ],
-		"EndSize": [ 3.5, 5.0 ],
+		"EndSize": [ 7.5, 10.0 ],
 		"SizeEase": "OutSine",
 		"Rotation": [ 0, 360 ],
 		"StartColor": [ 1.4, 1.1, 0.8, 1.0 ],

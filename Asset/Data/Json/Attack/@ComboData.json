@@ -1358,13 +1358,14 @@
 			"Hit": {
 				"Shake": 10,
 				"RadialBlur": 15,
+				"Monochrome": 9,
 				"ChromaticAberration": {
 					"Duration": 90,
 					"Strength": 0.1
 				},
 				"HitStop": 0.05,
 				"HitSlow": {
-					"Duration": 0.8,
+					"Duration": 0.6,
 					"Scale": 0.15
 				}
 			},
