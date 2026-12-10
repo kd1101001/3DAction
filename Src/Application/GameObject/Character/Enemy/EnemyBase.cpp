@@ -597,11 +597,33 @@ void EnemyBase::ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockB
 
 void EnemyBase::UpdateRotate()
 {
+	UpdateRotate(m_dir);
+}
+
+void EnemyBase::MoveSmooth(const Math::Vector3& moveDir, float speed, float deltaFrame)
+{
+	// 動きたい速度との差を、1フレームに変えられる量だけ埋める
+	Math::Vector3 _diff = moveDir * speed - m_velocity;
+
+	const float _maxStep = kMoveAccel * deltaFrame;
+	const float _diffLength = _diff.Length();
+
+	if (_diffLength > _maxStep)
+	{
+		_diff *= _maxStep / _diffLength;
+	}
+
+	m_velocity += _diff;
+	m_pos += m_velocity * deltaFrame;
+}
+
+void EnemyBase::UpdateRotate(const Math::Vector3& faceDir)
+{
 	// 向きたい方向
-	const Math::Vector3 _toDir = m_dir;
+	const Math::Vector3 _toDir = faceDir;
 
 	// 方向ベクトルがゼロベクトルの場合は回転処理を行わない
-	if (m_dir == Math::Vector3::Zero)
+	if (faceDir == Math::Vector3::Zero)
 	{
 		return;
 	}

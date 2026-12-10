@@ -17,7 +17,46 @@ public:
 	void ChaseTarget();
 	void CancelAttack() override;
 
+protected:
+
+	// ジャンプ攻撃をする敵か(しない敵は false を返す)
+	virtual bool CanJumpAttack() const { return true; }
+
 private:
+
+	// 今の行動
+	//   Chase   … プレイヤーへ近づく・通常攻撃・待機
+	//   Guard   … プレイヤーを向いたまま、ゆっくり動いて、攻撃の順番を待つ
+	//   Retreat … ジャンプ攻撃の準備で、プレイヤーを向いたまま、後ろへ引く
+	//   Dash    … プレイヤーへ向かって走る
+	//   Jump    … 跳んで、プレイヤーへ斬りかかる
+	//   Recover … 着地したあとの硬直
+	enum class Action { Chase, Guard, Retreat, Dash, Jump, Recover };
+
+	// 守りの間の動き(一定時間ごとに選び直す)
+	enum class GuardMove { Stand, Left, Right, Forward, Back, Count };
+
+	// 攻撃権を取りに行く。取れたら true(ジャンプ攻撃になった場合は、行動も Retreat になる)
+	bool TryEngage(float dist);
+	void ReleaseAttackToken();
+
+	// 行動を中断して、通常の状態へ戻す(被弾・ノックダウン・ターゲットを失ったときなど)
+	void ResetAction();
+	bool IsJumpAction() const { return m_action == Action::Jump || m_action == Action::Recover; }
+
+	void UpdateGuard(const Math::Vector3& toTargetDir, float dist, float deltaFrame);
+	void PickGuardMove(float dist);
+
+	void StartRetreat();
+	void UpdateRetreat(const Math::Vector3& toTargetDir, float dist, float deltaFrame);
+	void StartDash();
+	void UpdateDash(const Math::Vector3& toTargetDir, float dist, float deltaFrame);
+	void StartJump();
+	void UpdateJump(const Math::Vector3& toTargetDir, float dist, float deltaFrame);
+	void Land();
+	void UpdateRecover(float deltaFrame);
+	void FinishJumpAttack();
+	void CreateJumpAttackBox();
 
 	void UpdateAttackHit();
 	void CreateAttackBox();
@@ -34,6 +73,73 @@ private:
 	static constexpr float kTurnDirThreshold = 0.8f;
 	// 遠くの敵(Mid / Far)が、待機中に攻撃までの時間を戻す速さ
 	static constexpr float kIdleAttackDecay = 0.2f;
+
+	// ---- 攻撃の順番待ち(守り) ----
+	// この距離より近づいたら、攻撃までの時間が進み、攻撃権を取りに行く
+	static constexpr float kEngageDistance = 6.0f;
+	// 攻撃権を持たない敵が、プレイヤーとの間に保つ距離の範囲(守りの動きは、この間で行う)
+	static constexpr float kGuardMinDistance = 2.6f;
+	static constexpr float kGuardMidDistance = 3.2f;
+	static constexpr float kGuardMaxDistance = 3.8f;
+	// 守りをやめる(追いかけ直す)距離の余裕。境目で、守りと追跡が行き来しないようにする
+	static constexpr float kGuardExitMargin = 0.6f;
+	// 守りの動きの速さ(1フレームあたり)と、そのときのアニメーション速度
+	static constexpr float kGuardSpeed = 0.035f;
+	static constexpr float kGuardAnimSpeed = 1.0f;
+
+	// 歩きのアニメーション(守り・後退で使う)
+	static constexpr const char* kAnimWalkFront = "WalkFront";
+	static constexpr const char* kAnimWalkBack = "WalkBack";
+	static constexpr const char* kAnimWalkLeft = "WalkLeft";
+	static constexpr const char* kAnimWalkRight = "WalkRight";
+	static constexpr float kWalkBlend = 5.0f;
+	// 横へ動くとき、守りの距離の真ん中へ戻る力の割合
+	static constexpr float kGuardRadialWeight = 0.5f;
+	static constexpr float kGuardRadialClamp = 1.0f;
+	// 守りの動きを選び直す間隔(60FPS換算のフレーム)
+	static constexpr float kGuardChangeFrameMin = 40.0f;
+	static constexpr float kGuardChangeFrameMax = 110.0f;
+	// 守りの動きを選ぶ、やり直しの回数(当てはまらないときは、立ち止まる)
+	static constexpr int kGuardPickTryMax = 4;
+
+	// 攻撃権を取ってから、攻撃できずに待ったときに、諦めるフレーム数(味方に塞がれたときなど)
+	static constexpr float kEngageTimeoutFrame = 360.0f;
+	// 攻撃を始める距離の余裕(止まる距離に足す)
+	static constexpr float kAttackStartMargin = 0.4f;
+
+	// ---- ジャンプ攻撃 ----
+	// 攻撃権を取れたとき、ジャンプ攻撃になる確率(0〜1)
+	static constexpr float kRateMin = 0.0f;
+	static constexpr float kRateMax = 1.0f;
+	static constexpr float kJumpAttackRate = 0.4f;
+
+	// 後退(プレイヤーの方を向いたまま、ゆっくり下がる)
+	static constexpr float kRetreatSpeed = 0.06f;
+	static constexpr float kRetreatAnimSpeed = 1.0f;
+	static constexpr float kRetreatDistanceMin = 6.5f;	// この距離まで下がったら、走り出す(敵ごとにランダム)
+	static constexpr float kRetreatDistanceMax = 8.0f;
+	static constexpr float kRetreatTimeoutFrame = 120.0f;	// 壁などで下がれないときの、諦めるフレーム数
+
+	// 助走
+	static constexpr float kDashSpeed = 0.32f;
+	static constexpr float kDashAnimSpeed = 1.6f;
+	static constexpr float kJumpTakeoffDistance = 4.5f;	// この距離まで近づいたら、跳ぶ
+	static constexpr float kDashTimeoutFrame = 90.0f;
+
+	// ジャンプ(着地まで、プレイヤーの位置を追う)
+	static constexpr const char* kAnimJumpAttack = "JumpAttack";
+	static constexpr float kJumpLandTime = 40.0f;		// JumpAttackアニメーションが、この時間を過ぎたら着地とする(アニメーションの時間で指定)
+	static constexpr float kJumpLandDistance = 1.0f;	// 着地するときの、プレイヤーとの距離(重ならないように)
+	static constexpr float kRecoverFrame = 40.0f;		// 着地したあとの硬直
+
+	// ジャンプ攻撃の判定(着地した瞬間に出す。体の大きさを掛けて使う)
+	static constexpr float kJumpAttackHalfWidth = 1.0f;
+	static constexpr float kJumpAttackHalfHeight = 1.0f;
+	static constexpr float kJumpAttackHalfDepth = 1.0f;
+	static constexpr float kJumpAttackForwardOffset = 0.3f;
+	static constexpr float kJumpAttackHitFrame = 8.0f;
+	static constexpr int   kJumpAttackDamage = 4;
+	static constexpr int   kJumpAttackEnableFrame = 30;
 
 	// 攻撃のアニメーション
 	static constexpr float kAttackBlend = 15.0f;
@@ -58,6 +164,23 @@ private:
 
 	// プレイヤーを追いかけ始めてからの時間(60FPS換算のフレーム)
 	float m_searchRangeFrame = 0.0f;
+
+	// 今の行動と、その行動を始めてからの経過フレーム
+	Action m_action = Action::Chase;
+	float m_actionFrame = 0.0f;
+	float m_jumpPrevTime = 0.0f;		// ジャンプ中、前のフレームのアニメーション時間
+
+	// 守りの動きと、次に選び直すまでの残りフレーム
+	GuardMove m_guardMove = GuardMove::Stand;
+	float m_guardFrame = 0.0f;
+
+	// 攻撃権を取ってから、攻撃できずにいるフレーム数
+	float m_engageFrame = 0.0f;
+	// 攻撃権を持っているかもしれない(解放のし忘れを防ぐための印。本当に持っているかは、EnemyManagerが知っている)
+	bool m_isEngaged = false;
+
+	// ジャンプ攻撃
+	float m_retreatDistance = 0.0f;		// ここまで下がったら、走り出す(体の大きさを掛けた値)
 
 	// 攻撃の間隔(フレーム)。攻撃のたびに、この範囲からランダムに決め直す
 	static constexpr float kAttackIntervalMin = 120.0f;

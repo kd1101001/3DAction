@@ -113,6 +113,10 @@ public:
 	bool TryAcquireAttackToken(EnemyBase* enemy);
 	void AttackTokenRelease(EnemyBase* enemy);
 
+	// ジャンプ攻撃の権利(同時に1体まで。終わってから、しばらく次の人は取れない)
+	// 先に、通常の攻撃権(TryAcquireAttackToken)を取ってから呼ぶ
+	bool TryAcquireJumpToken(EnemyBase* enemy);
+
 private:
 
 	// 配置データ1件ぶんの敵を出す(敵の種類で、出す敵が変わる)
@@ -225,6 +229,12 @@ private:
 	// 攻撃者の上限を設定
 	static constexpr int kAttackTokenMax = 3;
 	static constexpr int kGatekeeperAttackTokenMax = 1;
+
+	// ジャンプ攻撃をする敵(足軽だけ)と、同時に出せる数・次に出せるまでの時間(60FPS換算のフレーム)
+	std::vector<EnemyBase*> m_pJumpAttackerVec = {};
+	float m_jumpCooldown = 0.0f;
+	static constexpr size_t kJumpTokenMax = 1;
+	static constexpr float kJumpCooldownFrame = 180.0f;
 
 	// 門番か(攻撃権の枠を決めるのに使う)
 	bool IsGatekeeper(EnemyBase* enemy) const;

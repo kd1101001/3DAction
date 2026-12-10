@@ -98,7 +98,15 @@ public:
 
 protected:
 	void ChangeKnockBack(const std::shared_ptr<KnockBackBase>& _newKnockBack);
+	// m_dir の向きへ、体を向ける
 	void UpdateRotate();
+	// 指定した向き(正規化済み)へ、体を向ける。進む方向と、向く方向を別にしたいときに使う
+	void UpdateRotate(const Math::Vector3& faceDir);
+
+	// 指定した向きへ、速度をなめらかに変えながら動く(向きは変えない。向きは UpdateRotate で決める)
+	//   moveDir … 動きたい向き(正規化済み。ゼロなら、止まる方向へ減速する)
+	//   speed   … 動きたい速さ(1フレームあたり)
+	void MoveSmooth(const Math::Vector3& moveDir, float speed, float deltaFrame);
 
 	// 拡縮 → 回転 → 座標 の順で、ワールド行列を作る
 	void UpdateWorldMatrix();
@@ -154,6 +162,9 @@ protected:
 	// 真正面(内積が高い)にいる味方だけを「道を塞いでいる」とみなす
 	static constexpr float kForwardThreshold = 0.8f;
 
+	// MoveSmooth で、速度を変えられる量(1フレームあたり)
+	static constexpr float kMoveAccel = 0.012f;
+
 	// 移動開始時の加速(1フレームあたり。足す量と掛ける倍率、上限)
 	static constexpr float kMoveStartAccelAdd = 0.01f;
 	static constexpr float kMoveStartAccelMul = 1.05f;
@@ -184,6 +195,9 @@ protected:
 
 	// 方向ベクトル
 	Math::Vector3 m_dir = {};
+
+	// MoveSmooth の今の速度(1フレームあたりの移動量)
+	Math::Vector3 m_velocity = {};
 
 	// 重力
 	float m_gravity = 0.0f;

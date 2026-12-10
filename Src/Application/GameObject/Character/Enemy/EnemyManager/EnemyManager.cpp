@@ -127,6 +127,8 @@ void EnemyManager::Init()
 
 	m_pAttackerVec.clear();
 	m_pGatekeeperAttackerVec.clear();
+	m_pJumpAttackerVec.clear();
+	m_jumpCooldown = 0.0f;
 }
 
 void EnemyManager::PreUpdate()
@@ -167,10 +169,13 @@ void EnemyManager::PreUpdate()
 	}
 
 	// 攻撃者が生存してなければベクターから削除(足軽用・門番用の両方)
-	for (auto* pAttackers : { &m_pAttackerVec, &m_pGatekeeperAttackerVec })
+	for (auto* pAttackers : { &m_pAttackerVec, &m_pGatekeeperAttackerVec, &m_pJumpAttackerVec })
 	{
 		std::erase_if(*pAttackers, [](const EnemyBase* enemy) { return !enemy || !enemy->IsAlive(); });
 	}
+
+	// ジャンプ攻撃を次に出せるまでの時間を進める
+	m_jumpCooldown = std::max(m_jumpCooldown - Application::Instance().GetDeltaFrame(), 0.0f);
 
 	Math::Vector3 _playerPos = Math::Vector3::Zero;
 	if (auto _spPlayer = m_wpPlayer.lock())
@@ -499,6 +504,30 @@ void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 	// 指定した攻撃者を削除
 	std::erase(m_pAttackerVec, enemy);
 	std::erase(m_pGatekeeperAttackerVec, enemy);
+
+	// ジャンプ攻撃の権利を返したら、次に出せるまで少し待つ
+	if (std::erase(m_pJumpAttackerVec, enemy) > 0)
+	{
+		m_jumpCooldown = kJumpCooldownFrame;
+	}
+}
+
+bool EnemyManager::TryAcquireJumpToken(EnemyBase* enemy)
+{
+	// ヌルポインタ、ボスは取れない。通常の攻撃権を持っていない敵も取れない
+	if (!enemy || enemy == m_spBoss.get()) return false;
+	if (!HasAttackToken(enemy)) return false;
+
+	// すでに持っていれば、そのまま
+	if (std::find(m_pJumpAttackerVec.begin(), m_pJumpAttackerVec.end(), enemy) != m_pJumpAttackerVec.end()) return true;
+
+	// 前の人が終わってから、しばらくは出せない
+	if (m_jumpCooldown > 0.0f) return false;
+
+	if (m_pJumpAttackerVec.size() >= kJumpTokenMax) return false;
+
+	m_pJumpAttackerVec.push_back(enemy);
+	return true;
 }
 
 void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
