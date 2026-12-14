@@ -238,12 +238,21 @@ namespace
 			out.hit.shake = _h.value("Shake", 0.0f);
 			out.hit.radialBlurDuration = _h.value("RadialBlur", 0.0f);
 			out.hit.hitStop = _h.value("HitStop", 0.0f);
+			out.hit.monochromeDuration = _h.value("Monochrome", 0.0f);
 
 			if (_h.contains("ChromaticAberration"))
 			{
 				const nlohmann::json& _c = _h["ChromaticAberration"];
 				out.hit.chromaticDuration = _c.value("Duration", 0.0f);
 				out.hit.chromaticStrength = _c.value("Strength", 0.0f);
+			}
+
+			// HitSlow … ヒットスロー。Duration は元の速さに戻るまでの秒数、Scale は始めの速さ(小さいほど遅い)
+			if (_h.contains("HitSlow"))
+			{
+				const nlohmann::json& _s = _h["HitSlow"];
+				out.hit.slowDuration = _s.value("Duration", 0.0f);
+				out.hit.slowScale = _s.value("Scale", out.hit.slowScale);
 			}
 		}
 

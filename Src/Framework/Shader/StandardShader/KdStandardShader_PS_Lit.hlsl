@@ -2,19 +2,29 @@
 #include "../inc_KdCommon.hlsli"
 
 // モデル描画用テクスチャ
-Texture2D g_baseTex : register(t0);			// ベースカラーテクスチャ
-Texture2D g_metalRoughTex : register(t1);	// メタリック/ラフネステクスチャ
-Texture2D g_emissiveTex : register(t2);		// 発光テクスチャ
-Texture2D g_normalTex : register(t3);		// 法線マップ
+Texture2D g_baseTex : register(t0); // ベースカラーテクスチャ
+Texture2D g_metalRoughTex : register(t1); // メタリック/ラフネステクスチャ
+Texture2D g_emissiveTex : register(t2); // 発光テクスチャ
+Texture2D g_normalTex : register(t3); // 法線マップ
 
 // 特殊処理用テクスチャ
-Texture2D g_dirShadowMap : register(t10);	// 平行光シャドウマップ
-Texture2D g_dissolveTex : register(t11);	// ディゾルブマップ
+Texture2D g_dirShadowMap : register(t10); // 平行光シャドウマップ
+Texture2D g_dissolveTex : register(t11); // ディゾルブマップ
 Texture2D g_environmentTex : register(t12); // 反射景マップ
 
 // サンプラ
-SamplerState g_ss : register(s0);				// 通常のテクスチャ描画用
-SamplerComparisonState g_ssCmp : register(s1);	// 補間用比較機能付き
+SamplerState g_ss : register(s0); // 通常のテクスチャ描画用
+SamplerComparisonState g_ssCmp : register(s1); // 補間用比較機能付き
+
+// 攻撃予告(カラースフィア・カラーボックス)の見た目
+static const float3 kWarnBaseColor = float3(1.0, 0.1, 0.05); // 予告範囲全体の色(赤)
+static const float3 kWarnFillColor = float3(1.0, 0.05, 0.0); // 溜まっていく部分の色(濃い赤)
+static const float3 kWarnEdgeColor = float3(1.0, 0.75, 0.3); // 溜まっていく部分の縁の色(明るい橙)
+static const float kWarnBaseRate = 0.35; // 予告範囲全体の濃さ(0〜1)
+static const float kWarnFillRate = 0.65; // 溜まっていく部分の濃さ(0〜1)
+static const float kWarnEdgeRate = 0.95; // 縁の濃さ(0〜1)
+static const float kWarnEdgeWidth = 0.25; // 縁の太さ(m)
+
 
 float BlinnPhong(float3 lightDir, float3 vCam, float3 normal, float specPower)
 {
@@ -97,14 +107,14 @@ float4 main(VSOutput In) : SV_Target0
 	// 粗さ
 	float roughness = mr.g * g_Roughness;
 	// ラフネスを逆転させ「滑らか」さにする
-	float smoothness = 1.0 - roughness; 
+	float smoothness = 1.0 - roughness;
 	float specPower = pow(2, 11 * smoothness); // 1～2048
 
 	//------------------------------------------
 	// リムライト
 	//------------------------------------------
 	float3 rimLight = 0;
-	if(g_RimLightEnable)
+	if (g_RimLightEnable)
 	{
 		// 法線と視線の内積が小さい（= 輪郭に近い）ほどリムライトが強くなる
 		float rim = 1.0 - saturate(dot(wN, vCam));
@@ -114,8 +124,13 @@ float4 main(VSOutput In) : SV_Target0
 	}
 
 	//------------------------------------------
-	// カラースフィア
+	// 攻撃予告(カラースフィア・カラーボックス)
+	// 材質色に足すと、明るい地面で薄くなるため、ライティングの後に色を重ねる
 	//------------------------------------------
+	float warnBase = 0; // 予告範囲全体
+	float warnFill = 0; // 溜まっていく部分
+	float warnEdge = 0; // 溜まっていく部分の縁
+
 	// カラースフィアを描画させるためのフラグ
 	if (g_ColorSphereEnable)
 	{
@@ -125,13 +140,19 @@ float4 main(VSOutput In) : SV_Target0
 			{
 				float3 v = g_ColorSpheresPos[i].xyz - In.wPos;
 
-				if (length(v) < g_ColorSpheresRadius[i].y)
+				const float sphereDist = length(v);
+
+				if (sphereDist < g_ColorSpheresRadius[i].y)
 				{
-					baseColor += float4(0.3, 0, 0, 0);
+					warnBase = 1;
 				}
-				if (length(v) < g_ColorSpheresRadius[i].x)
+				if (sphereDist < g_ColorSpheresRadius[i].x)
 				{
-					baseColor += float4(0.5, 0, 0, 0);
+					warnFill = 1;
+				}
+				if (abs(sphereDist - g_ColorSpheresRadius[i].x) < kWarnEdgeWidth && g_ColorSpheresRadius[i].x < g_ColorSpheresRadius[i].y)
+				{
+					warnEdge = 1;
 				}
 			}
 		}
@@ -140,18 +161,18 @@ float4 main(VSOutput In) : SV_Target0
 	//------------------------------------------
 	// カラーボックス
 	//------------------------------------------
-	if(g_ColorBoxEnable)
+	if (g_ColorBoxEnable)
 	{
 		for (int i = 0; i < g_ColorBoxNum; ++i)
 		{
-			if(g_ColorBoxesPosAndWid[i].w > 0.01)
+			if (g_ColorBoxesPosAndWid[i].w > 0.01)
 			{
-				float3 boxPos	 = g_ColorBoxesPosAndWid[i].xyz;
-				float  width	 = g_ColorBoxesPosAndWid[i].w;
-				float  depth	 = g_ColorBoxesDepthAndFwd[i].x;
-				float  baseDepth = g_ColorBoxesDepthAndFwd[i].y;
-				float  cosR		 = g_ColorBoxesDepthAndFwd[i].z;
-				float  sinR		 = g_ColorBoxesDepthAndFwd[i].w;
+				float3 boxPos = g_ColorBoxesPosAndWid[i].xyz;
+				float width = g_ColorBoxesPosAndWid[i].w;
+				float depth = g_ColorBoxesDepthAndFwd[i].x;
+				float baseDepth = g_ColorBoxesDepthAndFwd[i].y;
+				float cosR = g_ColorBoxesDepthAndFwd[i].z;
+				float sinR = g_ColorBoxesDepthAndFwd[i].w;
 
 				float halfWidth = width * 0.5;
 
@@ -163,13 +184,17 @@ float4 main(VSOutput In) : SV_Target0
 				// 前方向(localZ >= 0)かつ横幅内にいるかどうか
 				if (abs(localX) < halfWidth && localZ >= 0)
 				{
-					if(localZ < baseDepth)
+					if (localZ < baseDepth)
 					{
-						baseColor += float4(0.3, 0, 0, 0);
+						warnBase = 1;
 					}
-					if(localZ < depth)
+					if (localZ < depth)
 					{
-						baseColor += float4(0.5, 0, 0, 0);
+						warnFill = 1;
+					}
+					if (abs(localZ - depth) < kWarnEdgeWidth && depth < baseDepth)
+					{
+						warnEdge = 1;
 					}
 				}
 			}
@@ -183,9 +208,9 @@ float4 main(VSOutput In) : SV_Target0
 	float3 outColor = 0;
 	
 		// 材質の拡散色　非金属ほど材質の色になり、金属ほど拡散色は無くなる
-	const float3 baseDiffuse = lerp( baseColor.rgb, float3( 0, 0, 0 ), metallic );
+	const float3 baseDiffuse = lerp(baseColor.rgb, float3(0, 0, 0), metallic);
 		// 材質の反射色　非金属ほど光の色をそのまま反射し、金属ほど材質の色が乗る
-	const float3 baseSpecular = lerp( 0.04, baseColor.rgb, metallic );
+	const float3 baseSpecular = lerp(0.04, baseColor.rgb, metallic);
 
 	//-------------------------------
 	// シャドウマッピング(影判定)
@@ -237,8 +262,8 @@ float4 main(VSOutput In) : SV_Target0
 	// Diffuse(拡散光)
 	{
 		// 光の方向と法線の方向との角度さが光の強さになる
-		float lightDiffuse = dot( -g_DL_Dir, wN );
-		lightDiffuse = saturate( lightDiffuse ); // マイナス値は0にする　0(暗)～1(明)になる
+		float lightDiffuse = dot(-g_DL_Dir, wN);
+		lightDiffuse = saturate(lightDiffuse); // マイナス値は0にする　0(暗)～1(明)になる
 
 		// 正規化Lambert
 		lightDiffuse /= 3.1415926535;
@@ -251,7 +276,7 @@ float4 main(VSOutput In) : SV_Target0
 	{
 		// 反射した光の強さを求める
 		// Blinn-Phong NDF
-		float spec = BlinnPhong( g_DL_Dir, vCam, wN, specPower );
+		float spec = BlinnPhong(g_DL_Dir, vCam, wN, specPower);
 
 		// 光の色 * 反射光の強さ * 材質の反射色 * 透明率 * 適当な調整値
 		outColor += (g_DL_Color * spec) * baseSpecular * baseColor.a * 0.5 * shadow;
@@ -264,25 +289,25 @@ float4 main(VSOutput In) : SV_Target0
 	//-------------------------
 	// 点光
 	//-------------------------
-	for( int i = 0; i < g_PointLightNum.x; i++ )
+	for (int i = 0; i < g_PointLightNum.x; i++)
 	{
 		// ピクセルから点光への方向
-		float3 dir = g_PointLights[ i ].Pos - In.wPos;
+		float3 dir = g_PointLights[i].Pos - In.wPos;
 		
 		// 距離を算出
-		float dist = length( dir );
+		float dist = length(dir);
 		
 		// 正規化
 		dir /= dist;
 		
 		// 点光の判定以内
-		if( dist < g_PointLights[ i ].Radius )
+		if (dist < g_PointLights[i].Radius)
 		{
 			// 半径をもとに、距離の比率を求める
-			float atte = 1.0 - saturate( dist / g_PointLights[ i ].Radius );
+			float atte = 1.0 - saturate(dist / g_PointLights[i].Radius);
 			
 			// 明度の追加
-			totalBrightness += (1 - pow( 1 - atte, 2 )) * g_PointLights[ i ].IsBright;
+			totalBrightness += (1 - pow(1 - atte, 2)) * g_PointLights[i].IsBright;
 			
 			// 逆２乗の法則
 			atte *= atte;
@@ -290,8 +315,8 @@ float4 main(VSOutput In) : SV_Target0
 			// Diffuse(拡散光)
 			{
 				// 光の方向と法線の方向との角度さが光の強さになる
-				float lightDiffuse = dot( dir, wN );
-				lightDiffuse = saturate( lightDiffuse ); // マイナス値は0にする　0(暗)～1(明)になる
+				float lightDiffuse = dot(dir, wN);
+				lightDiffuse = saturate(lightDiffuse); // マイナス値は0にする　0(暗)～1(明)になる
 
 				lightDiffuse *= atte; // 減衰
 
@@ -306,7 +331,7 @@ float4 main(VSOutput In) : SV_Target0
 			{
 				// 反射した光の強さを求める
 				// Blinn-Phong NDF
-				float spec = BlinnPhong( -dir, vCam, wN, specPower );
+				float spec = BlinnPhong(-dir, vCam, wN, specPower);
 
 				spec *= atte; // 減衰
 				
@@ -317,6 +342,11 @@ float4 main(VSOutput In) : SV_Target0
 	}
 
 	outColor += g_AmbientLight.rgb * baseColor.rgb * baseColor.a;
+
+	// 攻撃予告の色を重ねる(影や明るさに左右されず、はっきり見えるようにする)
+	outColor = lerp(outColor, kWarnBaseColor, warnBase * kWarnBaseRate);
+	outColor = lerp(outColor, kWarnFillColor, warnFill * kWarnFillRate);
+	outColor = lerp(outColor, kWarnEdgeColor, warnEdge * kWarnEdgeRate);
 	
 	// 自己発光色の適応
 	if (g_OnlyEmissie)
@@ -370,7 +400,7 @@ float4 main(VSOutput In) : SV_Target0
 		}
 	}
 	
-	totalBrightness = saturate( totalBrightness );
+	totalBrightness = saturate(totalBrightness);
 	outColor *= totalBrightness;
 	outColor += rimLight;
 	

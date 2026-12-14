@@ -972,7 +972,7 @@ void MapEditor::LoadJson(const std::string& path)
 		ImGuizmo::RecomposeMatrixFromComponents(t, r, s, &mat.m[0][0]);
 		spObj->SetWorldMatrix(mat);
 
-		spObj->SetHitType(objJson.value("collisionType", (UINT)(KdCollider::TypeGround | KdCollider::TypeEditorPick)));
+		spObj->SetHitType(objJson.value("collisionType", (UINT)KdCollider::TypeEditorPick));
 
 		spObj->SetMoveRotY(objJson.value("moveRotY", 0.0f));
 		spObj->SetEventId(objJson.value("eventId", 0));

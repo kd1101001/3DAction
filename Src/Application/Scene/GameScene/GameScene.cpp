@@ -298,8 +298,8 @@ void GameScene::UpdateCherryBlossom()
 	Math::Vector3 _pos = m_spTPSCamera->GetPos();
 	_pos += {
 		KdRandom::GetFloat(-kCherryRangeXZ, kCherryRangeXZ),
-		KdRandom::GetFloat(kCherryOffsetYMin, kCherryOffsetYMax),
-		KdRandom::GetFloat(-kCherryRangeXZ, kCherryRangeXZ) };
+			KdRandom::GetFloat(kCherryOffsetYMin, kCherryOffsetYMax),
+			KdRandom::GetFloat(-kCherryRangeXZ, kCherryRangeXZ) };
 
 	// 向き: 少し下向き(舞い落ちる)
 	const Math::Vector3 _dir = {

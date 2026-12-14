@@ -24,7 +24,7 @@ bool KdPostProcessShader::Init()
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreateInputLayout(
 			&layout[0], (UINT)layout.size(), compiledBuffer,
-			sizeof(compiledBuffer), &m_inputLayout)) ) 
+			sizeof(compiledBuffer), &m_inputLayout)))
 		{
 			assert(0 && "CreateInputLayout失敗");
 			Release();
@@ -37,11 +37,11 @@ bool KdPostProcessShader::Init()
 #include "KdPostProcessShader_PS_Blur.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
-			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Blur))) 
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Blur)))
 		{
 			assert(0 && "ピクセルシェーダー作成失敗");
 			Release();
-			
+
 			return false;
 		}
 
@@ -76,10 +76,24 @@ bool KdPostProcessShader::Init()
 	}
 
 	{
+#include "KdPostProcessShader_PS_Monochrome.shaderInc"
+
+		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Monochrome)))
+		{
+			assert(0 && "ピクセルシェーダー作成失敗");
+			Release();
+
+			return false;
+		}
+
+	}
+
+	{
 #include "KdPostProcessShader_PS_DoF.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
-			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_DoF))) 
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_DoF)))
 		{
 			assert(0 && "ピクセルシェーダー作成失敗");
 			Release();
@@ -92,7 +106,7 @@ bool KdPostProcessShader::Init()
 #include "KdPostProcessShader_PS_Bright.shaderInc"
 
 		if (FAILED(KdDirect3D::Instance().WorkDev()->CreatePixelShader(
-			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Bright))) 
+			compiledBuffer, sizeof(compiledBuffer), nullptr, &m_PS_Bright)))
 		{
 			assert(0 && "ピクセルシェーダー作成失敗");
 			Release();
@@ -107,12 +121,14 @@ bool KdPostProcessShader::Init()
 
 	m_cb0_ChromaticAberrationInfo.Create();
 
+	m_cb0_MonochromeInfo.Create();
+
 	m_cb0_DoFInfo.Create();
 
 	m_cb0_BrightInfo.Create();
 
 	const std::shared_ptr<KdTexture>& backBuffer = KdDirect3D::Instance().GetBackBuffer();
-	
+
 	// ポストプロセス用のシーンの全描画用画像
 	m_postEffectRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight(), true);
 
@@ -126,9 +142,12 @@ bool KdPostProcessShader::Init()
 	// 色収差画像
 	m_chromaticAberrationRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
 
+	// 白黒画像
+	m_monochromeRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
+
 	// 被写界深度画像
 	m_depthOfFieldRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
-	
+
 	m_brightEffectRTPack.CreateRenderTarget(backBuffer->GetWidth(), backBuffer->GetHeight());
 
 	int lightBloomWidth = m_brightEffectRTPack.m_RTTexture->GetWidth();
@@ -149,7 +168,7 @@ bool KdPostProcessShader::Init()
 	m_screenVert[2] = { { 1,-1,0}, {1, 1} };
 	m_screenVert[3] = { { 1, 1,0}, {1, 0} };
 
-	SetBrightThreshold( 1.2f );
+	SetBrightThreshold(1.2f);
 
 	return true;
 }
@@ -166,21 +185,24 @@ void KdPostProcessShader::Release()
 	KdSafeRelease(m_PS_Blur);
 	KdSafeRelease(m_PS_RadialBlur);
 	KdSafeRelease(m_PS_ChromaticAberration);
+	KdSafeRelease(m_PS_Monochrome);
 	KdSafeRelease(m_PS_DoF);
 	KdSafeRelease(m_PS_Bright);
 
 	m_cb0_BlurInfo.Release();
 	m_cb0_RadialBlurInfo.Release();
 	m_cb0_ChromaticAberrationInfo.Release();
+	m_cb0_MonochromeInfo.Release();
 	m_cb0_DoFInfo.Release();
 	m_cb0_BrightInfo.Release();
 
-	m_postEffectRTPack.m_RTTexture	 = nullptr;
-	m_postEffectRTPack.m_ZBuffer	 = nullptr;
-	m_blurRTPack.m_RTTexture		 = nullptr;
-	m_radialBlurRTPack.m_RTTexture	 = nullptr;
+	m_postEffectRTPack.m_RTTexture = nullptr;
+	m_postEffectRTPack.m_ZBuffer = nullptr;
+	m_blurRTPack.m_RTTexture = nullptr;
+	m_radialBlurRTPack.m_RTTexture = nullptr;
 	m_chromaticAberrationRTPack.m_RTTexture = nullptr;
-	m_strongBlurRTPack.m_RTTexture	 = nullptr;
+	m_monochromeRTPack.m_RTTexture = nullptr;
+	m_strongBlurRTPack.m_RTTexture = nullptr;
 	m_depthOfFieldRTPack.m_RTTexture = nullptr;
 	m_brightEffectRTPack.m_RTTexture = nullptr;
 	for (int i = 0; i < kLightBloomNum; ++i)
@@ -244,6 +266,7 @@ void KdPostProcessShader::PostEffectProcess()
 	DepthOfFieldProcess();
 	RadialBlurProcess();
 	ChromaticAberrationProcess();
+	MonochromeProcess();
 
 	KdShaderManager::Instance().m_spriteShader.DrawTex(m_depthOfFieldRTPack.m_RTTexture.get(), 0, 0);
 
@@ -259,6 +282,14 @@ void KdPostProcessShader::PostEffectProcess()
 	{
 		KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
 		KdShaderManager::Instance().m_spriteShader.DrawTex(m_chromaticAberrationRTPack.m_RTTexture.get(), 0, 0);
+		KdShaderManager::Instance().UndoBlendState();
+	}
+
+	// 白黒の合成(ここまでの画像を白黒にしたものを、最後に重ねる)
+	if (m_monochromeTimer > 0.0f)
+	{
+		KdShaderManager::Instance().ChangeBlendState(KdBlendState::Alpha);
+		KdShaderManager::Instance().m_spriteShader.DrawTex(m_monochromeRTPack.m_RTTexture.get(), 0, 0);
 		KdShaderManager::Instance().UndoBlendState();
 	}
 }
@@ -282,7 +313,7 @@ void KdPostProcessShader::LightBloomProcess()
 	for (int i = 0; i < kLightBloomNum; ++i)
 	{
 		GenerateBlurTexture(srcRTTex, m_lightBloomRTPack[i].m_RTTexture, m_lightBloomRTPack[i].m_viewPort, kBlurSamplingRadius);
-			
+
 		srcRTTex = m_lightBloomRTPack[i].m_RTTexture;
 	}
 
@@ -348,6 +379,29 @@ void KdPostProcessShader::ChromaticAberrationProcess()
 
 	// 追加：元のサンプラーステートに戻す
 	KdShaderManager::Instance().UndoSamplerState();
+}
+
+void KdPostProcessShader::MonochromeProcess()
+{
+	if (m_monochromeTimer <= 0.0f) return;
+
+	m_monochromeTimer -= (Application::Instance().GetDeltaFrame());
+	if (m_monochromeTimer < 0.0f) m_monochromeTimer = 0.0f;
+
+	// 残りの割合が kMonochromeFadeRatio 以下になったら、色を戻し始める
+	const float _ratio = m_monochromeTimer / m_monochromeDuration;
+	m_cb0_MonochromeInfo.Work().Strength = std::min(_ratio / kMonochromeFadeRatio, 1.0f);
+	m_cb0_MonochromeInfo.Work().Contrast = kMonochromeContrast;
+	m_cb0_MonochromeInfo.Work().Pivot = kMonochromePivot;
+
+	// 画面に出る画像(ブラー・色収差が出ているときは、そちらが上に重なる)を白黒にする
+	std::shared_ptr<KdTexture> _spSrcTex = m_depthOfFieldRTPack.m_RTTexture;
+	if (m_radialBlurTimer > 0.0f)			_spSrcTex = m_radialBlurRTPack.m_RTTexture;
+	if (m_chromaticAberrationTimer > 0.0f)	_spSrcTex = m_chromaticAberrationRTPack.m_RTTexture;
+
+	SetMonochromeToDevice();
+
+	DrawTexture(&_spSrcTex, 1, m_monochromeRTPack.m_RTTexture, &m_monochromeRTPack.m_viewPort);
 }
 
 void KdPostProcessShader::DepthOfFieldProcess()
@@ -549,6 +603,25 @@ void KdPostProcessShader::SetChromaticAberrationToDevice()
 	}
 
 	shaderMgr.SetPixelShader(m_PS_ChromaticAberration);
+}
+
+void KdPostProcessShader::SetMonochromeToDevice()
+{
+	ID3D11DeviceContext* DevCon = KdDirect3D::Instance().WorkDevContext();
+	if (!DevCon) { return; }
+
+	m_cb0_MonochromeInfo.Write();
+
+	KdDirect3D::Instance().WorkDevContext()->PSSetConstantBuffers(0, 1, m_cb0_MonochromeInfo.GetAddress());
+
+	KdShaderManager& shaderMgr = KdShaderManager::Instance();
+
+	if (shaderMgr.SetVertexShader(m_VS))
+	{
+		DevCon->IASetInputLayout(m_inputLayout);
+	}
+
+	shaderMgr.SetPixelShader(m_PS_Monochrome);
 }
 
 void KdPostProcessShader::SetDoFToDevice()

@@ -21,8 +21,8 @@ public:
 	int		GetNowFPS()			const	{ return m_fpsController.m_nowfps; }
 	int		GetMaxFPS()			const	{ return m_fpsController.m_maxFps; }
 
-	void	StartSlowMotion(const float duration)	{ m_hitStopController.SetSlowMotion(duration); }
-	void	StartHitStop(const float duration)		{ m_hitStopController.SetHitStopTimer(duration); }
+	void	StartSlowMotion(float duration, float slowScale)	{ m_hitStopController.SetSlowMotion(duration, slowScale); }
+	void	StartHitStop(float duration)		{ m_hitStopController.SetHitStopTimer(duration); }
 
 	float	GetDeltaTime()		const	{ return m_hitStopController.GetDeltaTime(); }		// 秒
 	float	GetDeltaFrame()		const	{ return GetDeltaTime() * kBaseFps; }				// 60FPS換算(1.0 = 60FPSの1フレーム)

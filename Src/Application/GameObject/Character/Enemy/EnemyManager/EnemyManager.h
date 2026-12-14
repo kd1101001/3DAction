@@ -113,6 +113,10 @@ public:
 	bool TryAcquireAttackToken(EnemyBase* enemy);
 	void AttackTokenRelease(EnemyBase* enemy);
 
+	// ジャンプ攻撃の権利(同時に1体まで。終わってから、しばらく次の人は取れない)
+	// 先に、通常の攻撃権(TryAcquireAttackToken)を取ってから呼ぶ
+	bool TryAcquireJumpToken(EnemyBase* enemy);
+
 private:
 
 	// 配置データ1件ぶんの敵を出す(敵の種類で、出す敵が変わる)
@@ -191,6 +195,20 @@ private:
 	void BuildSwordWorlds();
 	std::vector<Math::Matrix> m_swordWorlds;	// 今フレームの雑魚の刀の行列(カメラ・影で共通)
 
+	// 最も遠いLOD(LOD4)の敵は、板ポリ(ビルボード)で描く(ボーン計算も影も要らない)
+	struct BillboardInstance
+	{
+		EnemyBase* m_pEnemy = nullptr;				// 板ポリで描く敵(向きを合わせるために持つ。同じフレーム内だけ有効)
+		Math::Vector3	m_pos = Math::Vector3::Zero;	// 足元の位置
+		float			m_scale = 1.0f;					// 敵の大きさの倍率
+		float			m_ditherRate = 0.0f;			// アルファディザ割合
+	};
+	void DrawBillboards();	// 今のカメラの方を向けて、まとめて描く(敵の向きも、板ポリと同じ角度にする)
+	std::shared_ptr<KdModelData> m_spBillboardData = nullptr;	// 板ポリのモデル(敵の画像を貼った平面)
+	std::vector<BillboardInstance> m_billboards;				// 今フレームの、板ポリで描く敵
+	std::vector<Math::Matrix> m_billboardWorlds;				// 板ポリの行列(描画時のカメラの向きで作る)
+	std::vector<float> m_billboardDitherRates;					// 板ポリごとのアルファディザ割合
+
 	bool m_isAllKnockDown = false;	// ボス撃破による全員ノックダウンを実行済みか
 
 	int m_frameCount = 0;
@@ -208,9 +226,15 @@ private:
 	std::vector<EnemyBase*> m_pAttackerVec = {};
 	std::vector<EnemyBase*> m_pGatekeeperAttackerVec = {};
 
-	// 攻撃者の上限を設定
-	static constexpr int kAttackTokenMax = 3;
-	static constexpr int kGatekeeperAttackTokenMax = 1;
+	// 攻撃者の上限(EnemyData.json の Attack)
+	int m_attackTokenMax = 0;
+	int m_gatekeeperAttackTokenMax = 0;
+
+	// ジャンプ攻撃をする敵(足軽だけ)と、同時に出せる数・次に出せるまでの時間(60FPS換算のフレーム)
+	std::vector<EnemyBase*> m_pJumpAttackerVec = {};
+	float m_jumpCooldown = 0.0f;
+	size_t m_jumpTokenMax = 0;			// EnemyData.json の Attack
+	float m_jumpCooldownFrame = 0.0f;	// EnemyData.json の Attack
 
 	// 門番か(攻撃権の枠を決めるのに使う)
 	bool IsGatekeeper(EnemyBase* enemy) const;

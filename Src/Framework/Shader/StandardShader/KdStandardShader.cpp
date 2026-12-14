@@ -82,8 +82,7 @@ void KdStandardShader::BeginUnLit()
 // 陰影なしオブジェクトの描画終了
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 void KdStandardShader::EndUnLit()
-{
-}
+{}
 
 // ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// ///// /////
 // 影を生み出すオブジェクトの情報描画（光を遮る物体）
@@ -336,12 +335,12 @@ void KdStandardShader::DrawModel(const KdModelData& rModel, const Math::Matrix& 
 	for (auto& nodeIdx : rModel.GetDrawMeshNodeIndices())
 	{
 		// 描画
-		DrawMesh(dataNodes[nodeIdx].m_spMesh.get(), dataNodes[nodeIdx].m_worldTransform * mWorld, 
+		DrawMesh(dataNodes[nodeIdx].m_spMesh.get(), dataNodes[nodeIdx].m_worldTransform * mWorld,
 			rModel.GetMaterials(), colRate, emissive);
 	}
 
 	// 定数に変更があった場合は自動的に初期状態に戻す
-	if(m_dirtyCBObj)
+	if (m_dirtyCBObj)
 	{
 		ResetCBObject();
 	}
@@ -380,7 +379,6 @@ void KdStandardShader::DrawModel(KdModelWork& rModel, const Math::Matrix& mWorld
 	// スキンメッシュモデルの場合：ボーン情報を書き込み(スキンメッシュ対応)
 	if (data->IsSkinMesh())
 	{
-		// ノード内からボーン情報を取得
 		for (auto&& nodeIdx : data->GetBoneNodeIndices())
 		{
 			if (nodeIdx >= KdStandardShader::maxBoneBufferSize) { assert(0 && "転送できるボーンの上限数を超えました"); return; }
@@ -388,13 +386,13 @@ void KdStandardShader::DrawModel(KdModelWork& rModel, const Math::Matrix& mWorld
 			auto& dataNode = dataNodes[nodeIdx];
 			auto& workNode = workNodes[nodeIdx];
 
-			// ボーン情報からGPUに渡す行列の計算
 			m_cb3_Bone.Work().mBones[dataNode.m_boneIndex] = dataNode.m_boneInverseWorldMatrix * workNode.m_worldTransform;
-
-			m_cb3_Bone.Write();
 		}
+
+		// 全ボーンの計算が終わってから、1回だけ転送する
+		m_cb3_Bone.Write();
 	}
-	
+
 
 	// 全描画用メッシュノードを描画
 	for (auto& nodeIdx : data->GetDrawMeshNodeIndices())
@@ -602,7 +600,7 @@ void KdStandardShader::DrawStaticModelInstanced(
 		// ----------------------------------------------------------------
 		for (UINT i = 0; i < _instanceCount; ++i)
 		{
-			m_instanceDataStaticBuffer[i].mWorld	 = nodeOffsetMatrix * instanceWorlds[i];
+			m_instanceDataStaticBuffer[i].mWorld = nodeOffsetMatrix * instanceWorlds[i];
 			m_instanceDataStaticBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
@@ -674,8 +672,8 @@ void KdStandardShader::DrawSkinModelInstanced(
 	SetIsSkinMeshObj(data->IsSkinMesh());
 	if (m_dirtyCBObj) { m_cb0_Obj.Write(); }
 
-	auto&		_dataNodes = data->GetOriginalNodes();
-	BoneData&	_boneData  = m_boneDatas[batchIndex];
+	auto& _dataNodes = data->GetOriginalNodes();
+	BoneData& _boneData = m_boneDatas[batchIndex];
 
 	assert(m_boneDatas[batchIndex].m_boneOffsets.size() == instanceTotal);	// 準備済みか(比較先を全体数に)
 
@@ -706,9 +704,9 @@ void KdStandardShader::DrawSkinModelInstanced(
 		{
 			auto& _workNodes = instanceModels[i]->GetNodes();
 
-			m_instanceDataBuffer[i].mWorld		= _workNodes[nodeIdx].m_worldTransform * instanceWorlds[i];
-			m_instanceDataBuffer[i].boneOffset	= _boneData.m_boneOffsets[i];
-			m_instanceDataBuffer[i].ditherRate	= pDitherRates ? (*pDitherRates)[i] : 0.0f;
+			m_instanceDataBuffer[i].mWorld = _workNodes[nodeIdx].m_worldTransform * instanceWorlds[i];
+			m_instanceDataBuffer[i].boneOffset = _boneData.m_boneOffsets[i];
+			m_instanceDataBuffer[i].ditherRate = pDitherRates ? (*pDitherRates)[i] : 0.0f;
 		}
 
 		// per-instance頂点バッファへ転送(こちらも容量が足りていれば作り直さない)
@@ -963,8 +961,8 @@ bool KdStandardShader::Init()
 			Release();
 			return false;
 		}
-	} 
-	
+	}
+
 	{
 #include "KdStandardShader_PS_UnLit.shaderInc"
 
@@ -1018,7 +1016,7 @@ void KdStandardShader::Release()
 	KdSafeRelease(m_inputLayout);
 	KdSafeRelease(m_inputLayoutInstanced);
 	KdSafeRelease(m_inputLayoutInstancedStatic);
-	
+
 	KdSafeRelease(m_PS_Lit);
 	KdSafeRelease(m_PS_GenDepthFromLight);
 	KdSafeRelease(m_PS_UnLit);
@@ -1140,9 +1138,9 @@ void KdStandardShader::PrepareInstancedBones(
 		return;
 	}
 
-	BoneData&		_boneData		= m_boneDatas[batchIndex];
-	const UINT		_instanceCount	= (UINT)instanceModels.size();
-	const auto&		_dataNodes		= data->GetOriginalNodes();
+	BoneData& _boneData = m_boneDatas[batchIndex];
+	const UINT		_instanceCount = (UINT)instanceModels.size();
+	const auto& _dataNodes = data->GetOriginalNodes();
 
 	_boneData.m_boneOffsets.resize(_instanceCount, 0);
 	// このモデルのボーン数(cb3_Boneの300本固定と違い、実際に必要な本数だけ使う)

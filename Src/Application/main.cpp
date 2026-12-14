@@ -237,7 +237,7 @@ bool Application::Init(int w, int h)
 	// シェーダー初期化
 	//===================================================================
 	KdShaderManager::Instance().Init();
-	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1,-1,1 }, { 1.7,1.5,1.5 });
+	//KdShaderManager::Instance().WorkAmbientController().SetDirLight({ 1, -2, 1 }, { 1.25f, 1.0f, 0.8f });
 	KdShaderManager::Instance().WorkAmbientController().SetDistanceFog
 	(
 		Math::Vector3(0.72f, 0.65f, 0.75f),

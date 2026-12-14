@@ -218,7 +218,7 @@ public:
 		const Math::Vector4& col, const Math::Vector3& emissive);
 
 	// モデルデータ描画：アニメーションに非対応
-	void DrawModel(const KdModelData& rModel, const Math::Matrix& mWorld = Math::Matrix::Identity, 
+	void DrawModel(const KdModelData& rModel, const Math::Matrix& mWorld = Math::Matrix::Identity,
 		const Math::Color& colRate = kWhiteColor, const Math::Vector3& emissive = Math::Vector3::Zero);
 
 	// モデルワーク描画：アニメーションに対応
@@ -340,7 +340,7 @@ private:
 
 	// インスタンシングレイアウト：静的
 	ID3D11InputLayout* m_inputLayoutInstancedStatic = nullptr;
-	
+
 	// ピクセルシェーダー
 	ID3D11PixelShader* m_PS_Lit = nullptr;					// 陰影あり
 	ID3D11PixelShader* m_PS_UnLit = nullptr;				// 陰影なし
@@ -374,7 +374,7 @@ private:
 
 	bool		m_dirtyCBObj = false;						// 定数バッファのオブジェクトに変更があったかどうか
 
-	
+
 	// インスタンシング描画でのデータバッファ
 	std::vector<InstancedVertexData>		m_instanceDataBuffer;			// 動的
 	std::vector<InstancedVertexDataStatic>	m_instanceDataStaticBuffer;		// 静的

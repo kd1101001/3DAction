@@ -54,9 +54,14 @@ void MapObject::SetAsset(const std::shared_ptr<KdModelData>& modelData, const st
 
 void MapObject::SetupCollision()
 {
-	m_hitType = KdCollider::Type::TypeGround | KdCollider::Type::TypeBumpObject | KdCollider::Type::TypeEditorPick;
+	// 判定の形に登録するタイプ(あとからインスペクタで「地形」などを付けても効くように、地形も登録しておく)
+	const UINT _shapeType = KdCollider::TypeGround | KdCollider::TypeBumpObject | KdCollider::TypeEditorPick | KdCollider::TypeCameraWall;
+
+	// 配置した直後に有効にするタイプ(地形は、地面など必要なものだけ手動で付ける)
+	m_hitType = KdCollider::TypeBumpObject | KdCollider::TypeEditorPick;
+
 	m_pCollider = std::make_unique<KdCollider>();
-	m_pCollider->RegisterCollisionShape("Pick", m_spModel, m_hitType | KdCollider::TypeCameraWall);
+	m_pCollider->RegisterCollisionShape("Pick", m_spModel, _shapeType);
 	SetHitType(m_hitType);
 
 	LoadLodModels();

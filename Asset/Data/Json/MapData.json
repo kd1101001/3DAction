@@ -2162,7 +2162,7 @@
         },
         {
             "asset": "Asset/Models/Castle\\@Castle.gltf",
-            "collisionType": 2117,
+            "collisionType": 2244,
             "name": "@Castle",
             "pos": [
                 67.2,

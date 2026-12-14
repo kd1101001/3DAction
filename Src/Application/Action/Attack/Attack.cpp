@@ -589,6 +589,17 @@ void Attack::ApplyHitEffect()
 			_postProcess.TriggerChromaticAberration(m_hitEffect.chromaticDuration);
 		}
 	}
+
+	if (m_hitEffect.monochromeDuration > 0.0f)
+	{
+		_postProcess.TriggerMonochrome(m_hitEffect.monochromeDuration);
+	}
+
+	// ヒットスロー(ヒットストップのあと、ゆっくり動いて、元の速さへ戻る)
+	if (m_hitEffect.slowDuration > 0.0f)
+	{
+		Application::Instance().StartSlowMotion(m_hitEffect.slowDuration, m_hitEffect.slowScale);
+	}
 }
 
 //=============================================================================

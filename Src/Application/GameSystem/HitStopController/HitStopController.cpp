@@ -17,32 +17,34 @@ void HitStopController::Update(const float deltaTime)
 	// ヒットストップが終了した場合、通常のデルタタイムを使用する
 	m_DeltaTime = deltaTime;
 
-	if (m_slowScale < kSlowScaleMax)
-	{
-		// 経過時間(実時間)で進行度を計算し、0~1にクランプしてからイージングに渡す
-		m_slowElapsed += deltaTime;
-		float t = std::min(m_slowElapsed / m_hitStopTimer, 1.0f);
-		float eased = KdEase::OutSine(t);   // 0~1の範囲で使う(本来の用途通り)
+	if (m_slowDuration <= 0.0f) return;
 
-		m_slowScale = kSlowScaleMin + (kSlowScaleMax - kSlowScaleMin) * eased;
+	// スロー中: 経過時間(実時間)から進み具合(0〜1)を求め、始めの速さから元の速さへ戻していく
+	// (ヒットストップ中は、ここへ来ないので、スローも進まない)
+	m_slowElapsed += deltaTime;
+	const float _progress = std::min(m_slowElapsed / m_slowDuration, 1.0f);
+
+	// InSine … 始めはゆっくりのまま、後半で一気に元の速さへ戻る
+	const float _eased = KdEase::InSine(_progress);
+	const float _scale = m_slowStartScale + (kSlowScaleMax - m_slowStartScale) * _eased;
+
+	m_DeltaTime = deltaTime * _scale;
+
+	// 戻りきったら、スローを終える
+	if (_progress >= 1.0f)
+	{
+		m_slowDuration = 0.0f;
 	}
 }
 
-void HitStopController::SetSlowMotion(const float slowScale)
+void HitStopController::SetSlowMotion(float duration, float slowScale)
 {
-	// スローの値が最小値より小さい場合は最小値を代入する
-	if (slowScale < kSlowScaleMin)
-	{
-		m_slowScale = kSlowScaleMin;
-	}
-	// 最大値より大きい場合は最大値を代入する
-	else if (slowScale > kSlowScaleMax)
-	{
-		m_slowScale = kSlowScaleMax;
-	}
-	else
-	{
-		// スロースケールを代入
-		m_slowScale = slowScale;
-	}
+	if (duration <= 0.0f) return;
+
+	// スロー中は、新しく始めない(連続ヒットで、スローが延びたり、やり直しになったりしないように)
+	if (m_slowDuration > 0.0f) return;
+
+	m_slowDuration = duration;
+	m_slowStartScale = std::clamp(slowScale, kSlowScaleMin, kSlowScaleMax);
+	m_slowElapsed = 0.0f;
 }

@@ -11,5 +11,23 @@
 	},
 	"Gatekeeper": {
 		"HP": 60
+	},
+	"Ashigaru": {
+		"AttackDamage": 2,
+		"JumpAttackDamage": 4,
+		"AttackIntervalMin": 120.0,
+		"AttackIntervalMax": 240.0,
+		"JumpAttackRate": 0.4,
+		"EngageDistance": 6.0,
+		"GuardSpeed": 0.035,
+		"RetreatSpeed": 0.06,
+		"DashSpeed": 0.32,
+		"RecoverFrame": 40.0
+	},
+	"Attack": {
+		"AttackTokenMax": 3,
+		"GatekeeperAttackTokenMax": 1,
+		"JumpTokenMax": 1,
+		"JumpCooldownFrame": 180.0
 	}
 }

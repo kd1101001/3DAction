@@ -480,7 +480,15 @@ void Player::OnHit(const Math::Vector3& /*hitDir*/, bool /*isLastCombo*/, int /*
 {
 	if (m_hp <= 0) return;
 
+	// 必殺技の間は、ダメージも被弾の演出も受けない
+	if (m_isInvincible) return;
+
 	m_hp -= dmg;
+
+	if (auto _spCamera = m_wpCamera.lock())
+	{
+		_spCamera->TriggerShake();
+	}
 
 	// 体力が少ないほど、強い被ダメージ画像を出す
 	m_hitEffectAlpha = 1.0f;
@@ -638,6 +646,7 @@ void Player::StopForEvent()
 	m_isAttack = false;
 	m_isHitSmall = false;
 	m_isAimTurn = false;
+	m_isInvincible = false;
 
 	// 技のカメラ固定は戻さずに手放す(この後ムービーがカメラを引き継ぐ)
 	m_attackCamera.Detach();
@@ -761,8 +770,12 @@ void Player::HandleAttackInput(ComboInput input)
 	const AttackData* _pAttack = m_combo.Start(input);
 	if (!_pAttack) return;
 
-	// 必殺技を始めたら、クールタイムを始める
-	if (input == ComboInput::Special) { m_specialCoolTime = kSpecialCoolFrame; }
+	// 必殺技を始めたら、クールタイムを始める。コンボが終わるまで、攻撃を受けない
+	if (input == ComboInput::Special)
+	{
+		m_specialCoolTime = kSpecialCoolFrame;
+		m_isInvincible = true;
+	}
 
 	// 新しいコンボの始まり:ヒット数は0から数え直す
 	m_hitCount = 0;
@@ -878,6 +891,7 @@ void Player::EndCombo()
 	m_combo.Reset();
 	m_attackCamera.Release(m_mWorld.Forward());
 
+	m_isInvincible = false;
 	m_isAttack = false;
 	m_isAimTurn = false;
 	m_attackMove.Clear();
@@ -914,6 +928,7 @@ void Player::StartDefeat()
 	m_defeatFrame = 0.0f;
 
 	// 進行中の攻撃・被弾硬直・乱撃を打ち切る
+	m_isInvincible = false;
 	m_isAttack = false;
 	m_isHitSmall = false;
 	m_isAimTurn = false;

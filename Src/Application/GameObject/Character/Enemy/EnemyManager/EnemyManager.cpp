@@ -62,8 +62,13 @@ namespace
 			Math::Matrix::CreateTranslation(kSwordOffset);
 	}
 
-	// 刀を描く敵のメッシュLODの上限（０～２）
+	// 刀を描く敵のメッシュLODの上限（０～２。LOD4の板ポリには刀を描かない）
 	constexpr int kSwordMaxLod = 2;
+
+	// 板ポリ(ビルボード)のモデル(敵の画像を貼った、立てた平面)
+	constexpr const char* kBillboardAssetName = "EnemyBillboard";
+	// このメッシュLOD以上の敵は、板ポリで描く(3 = LOD4)
+	constexpr int kBillboardMinLod = 3;
 
 	// カリング用の球の余裕(影が画面外から伸びてくる分も含めて大きめに取る)
 	constexpr float kCullMargin = 2.0f;
@@ -83,6 +88,12 @@ void EnemyManager::Init()
 
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 	ASSET_MGR.LoadJson("FormationData", _formationDataJson);
+
+	// 攻撃権の数と、ジャンプ攻撃の間隔
+	m_attackTokenMax = m_json["Attack"]["AttackTokenMax"].get<int>();
+	m_gatekeeperAttackTokenMax = m_json["Attack"]["GatekeeperAttackTokenMax"].get<int>();
+	m_jumpTokenMax = m_json["Attack"]["JumpTokenMax"].get<size_t>();
+	m_jumpCooldownFrame = m_json["Attack"]["JumpCooldownFrame"].get<float>();
 
 	m_batches.clear();
 	m_placements.clear();
@@ -116,8 +127,14 @@ void EnemyManager::Init()
 
 	m_spEnemySwordData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kSwordAssetName));
 
+	// 板ポリのモデル(読み込めなければ、LOD3も通常のモデルで描く)
+	m_spBillboardData = KdAssets::Instance().m_modeldatas.GetData(ASSET_MGR.GetFilePath(kBillboardAssetName));
+	m_billboards.clear();
+
 	m_pAttackerVec.clear();
 	m_pGatekeeperAttackerVec.clear();
+	m_pJumpAttackerVec.clear();
+	m_jumpCooldown = 0.0f;
 }
 
 void EnemyManager::PreUpdate()
@@ -158,10 +175,13 @@ void EnemyManager::PreUpdate()
 	}
 
 	// 攻撃者が生存してなければベクターから削除(足軽用・門番用の両方)
-	for (auto* pAttackers : { &m_pAttackerVec, &m_pGatekeeperAttackerVec })
+	for (auto* pAttackers : { &m_pAttackerVec, &m_pGatekeeperAttackerVec, &m_pJumpAttackerVec })
 	{
 		std::erase_if(*pAttackers, [](const EnemyBase* enemy) { return !enemy || !enemy->IsAlive(); });
 	}
+
+	// ジャンプ攻撃を次に出せるまでの時間を進める
+	m_jumpCooldown = std::max(m_jumpCooldown - Application::Instance().GetDeltaFrame(), 0.0f);
 
 	Math::Vector3 _playerPos = Math::Vector3::Zero;
 	if (auto _spPlayer = m_wpPlayer.lock())
@@ -209,6 +229,7 @@ void EnemyManager::PreDraw()
 	// 情報をクリア
 	m_swordWorlds.clear();
 	m_swordDitherRates.clear();
+	m_billboards.clear();
 	for (auto& _batch : m_batches)
 	{
 		_batch.second.Clear();
@@ -274,6 +295,9 @@ void EnemyManager::GenerateDepthMapFromLightInstanced()
 
 void EnemyManager::DrawLitMDInstanced()
 {
+	// 遠い敵(板ポリ)
+	DrawBillboards();
+
 	//===================================================
 	// 
 	// 刀の描画
@@ -294,6 +318,40 @@ void EnemyManager::GenerateDepthMapFromLightMDInstanced()
 	if (m_swordWorlds.empty()) return;
 
 	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(m_spEnemySwordData, m_swordWorlds, kWhiteColor, Math::Vector3::Zero, &m_swordDitherRates, kSwordShadowMax);
+}
+
+void EnemyManager::DrawBillboards()
+{
+	if (!m_spBillboardData || m_billboards.empty()) return;
+
+	const Math::Vector3 _camPos = KdShaderManager::Instance().GetCameraCB().CamPos;
+
+	m_billboardWorlds.clear();
+	m_billboardDitherRates.clear();
+
+	for (const auto& billboard : m_billboards)
+	{
+		// 立ったまま(Y軸だけ回して)、カメラの方を向ける
+		const Math::Vector3 _toCamera = _camPos - billboard.m_pos;
+		// 板の表は、読み込み(Z軸ミラー)のあと -Z 側を向くので、半回転させてカメラへ向ける
+		const float _yaw = atan2f(_toCamera.x, _toCamera.z) + DirectX::XM_PI;
+
+		// 敵本体の向きも、板ポリと同じ角度にする(LOD3に戻ったとき、向きが急に変わって見えないように)
+		if (billboard.m_pEnemy)
+		{
+			billboard.m_pEnemy->SetRotY(DirectX::XMConvertToDegrees(_yaw));
+		}
+
+		m_billboardWorlds.push_back(
+			Math::Matrix::CreateScale(billboard.m_scale) *
+			Math::Matrix::CreateRotationY(_yaw) *
+			Math::Matrix::CreateTranslation(billboard.m_pos));
+
+		m_billboardDitherRates.push_back(billboard.m_ditherRate);
+	}
+
+	KdShaderManager::Instance().m_StandardShader.DrawStaticModelInstanced(
+		m_spBillboardData, m_billboardWorlds, kWhiteColor, Math::Vector3::Zero, &m_billboardDitherRates);
 }
 
 bool EnemyManager::IsBossFindPlayer() const
@@ -375,7 +433,7 @@ bool EnemyManager::TryAcquireAttackToken(EnemyBase* enemy)
 	// 攻撃者が上限値より小さいなら追加(足軽用・門番用で枠が違う)
 	const bool _isGatekeeper = IsGatekeeper(enemy);
 	auto& _attackerVec = _isGatekeeper ? m_pGatekeeperAttackerVec : m_pAttackerVec;
-	const size_t _tokenMax = _isGatekeeper ? kGatekeeperAttackTokenMax : kAttackTokenMax;
+	const size_t _tokenMax = static_cast<size_t>(_isGatekeeper ? m_gatekeeperAttackTokenMax : m_attackTokenMax);
 
 	if (_attackerVec.size() < _tokenMax)
 	{
@@ -452,6 +510,30 @@ void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 	// 指定した攻撃者を削除
 	std::erase(m_pAttackerVec, enemy);
 	std::erase(m_pGatekeeperAttackerVec, enemy);
+
+	// ジャンプ攻撃の権利を返したら、次に出せるまで少し待つ
+	if (std::erase(m_pJumpAttackerVec, enemy) > 0)
+	{
+		m_jumpCooldown = m_jumpCooldownFrame;
+	}
+}
+
+bool EnemyManager::TryAcquireJumpToken(EnemyBase* enemy)
+{
+	// ヌルポインタ、ボスは取れない。通常の攻撃権を持っていない敵も取れない
+	if (!enemy || enemy == m_spBoss.get()) return false;
+	if (!HasAttackToken(enemy)) return false;
+
+	// すでに持っていれば、そのまま
+	if (std::find(m_pJumpAttackerVec.begin(), m_pJumpAttackerVec.end(), enemy) != m_pJumpAttackerVec.end()) return true;
+
+	// 前の人が終わってから、しばらくは出せない
+	if (m_jumpCooldown > 0.0f) return false;
+
+	if (m_pJumpAttackerVec.size() >= m_jumpTokenMax) return false;
+
+	m_pJumpAttackerVec.push_back(enemy);
+	return true;
 }
 
 void EnemyManager::SpawnEnemy(const FormationPlacement& placement)
@@ -511,6 +593,7 @@ void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, cons
 void EnemyManager::SpawnAshigaru(const Math::Vector3& pos, float angY)
 {
 	auto spEnemy = std::make_shared<Ashigaru>();
+	spEnemy->SetEnemyJsonData(m_json);	// Init() より前に渡す(Init が攻撃間隔を使うため)
 	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Enemy"]["HP"].get<int>());
 
 	EquipSword(spEnemy);
@@ -520,6 +603,7 @@ void EnemyManager::SpawnGatekeeper(const Math::Vector3& pos, float angY)
 {
 	// 足軽と同じモデルと刀を使う(体の大きさは Gatekeeper が決める)
 	auto spEnemy = std::make_shared<Gatekeeper>();
+	spEnemy->SetEnemyJsonData(m_json);	// Init() より前に渡す(Init が攻撃間隔を使うため)
 	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Gatekeeper"]["HP"].get<int>());
 
 	// 近くで使う高精細メッシュは、ノード数が同じモデルワークでないと描けない
@@ -649,6 +733,19 @@ void EnemyManager::BuildInstanceBatches()
 			_spMeshData = m_spFullMeshData;
 			_batchIndex = eGatekeeper;
 			_isBoss = false;
+		}
+		else if (m_spBillboardData && _enemy->GetMeshLod() >= kBillboardMinLod)
+		{
+			// 一番遠い敵(LOD4)は、板ポリで描く(ボーン計算も影も不要。影の順位にも数えない)
+			const Math::Matrix& _mWorld = _enemy->GetMatrix();
+
+			BillboardInstance _billboard;
+			_billboard.m_pEnemy = _enemy.get();
+			_billboard.m_pos = _mWorld.Translation();
+			_billboard.m_scale = _mWorld.Right().Length();
+			_billboard.m_ditherRate = _enemy->GetDitherRate();
+			m_billboards.push_back(_billboard);
+			continue;
 		}
 		else
 		{

@@ -43,6 +43,13 @@ public:
 		m_chromaticAberrationTimer = duration;
 	}
 
+	// 白黒(モノクロ)を発動する。duration フレームの間、画面を白黒にし、終わり際に色が戻る
+	void TriggerMonochrome(float duration)
+	{
+		m_monochromeDuration = duration;
+		m_monochromeTimer = duration;
+	}
+
 	void BeginBright();
 	void EndBright();
 
@@ -55,6 +62,7 @@ private:
 	void BlurProcess();
 	void RadialBlurProcess();
 	void ChromaticAberrationProcess();
+	void MonochromeProcess();
 	void LightBloomProcess();
 	void DepthOfFieldProcess();
 
@@ -69,6 +77,7 @@ private:
 	void SetBlurToDevice();
 	void SetRadialBlurToDevice();
 	void SetChromaticAberrationToDevice();
+	void SetMonochromeToDevice();
 	void SetDoFToDevice();
 	void SetBrightToDevice();
 
@@ -78,6 +87,7 @@ private:
 	ID3D11PixelShader* m_PS_Blur = nullptr;
 	ID3D11PixelShader* m_PS_RadialBlur = nullptr;
 	ID3D11PixelShader* m_PS_ChromaticAberration = nullptr;
+	ID3D11PixelShader* m_PS_Monochrome = nullptr;
 	ID3D11PixelShader* m_PS_DoF = nullptr;
 	ID3D11PixelShader* m_PS_Bright = nullptr;
 
@@ -88,7 +98,7 @@ private:
 	struct cbBlur
 	{
 		Math::Vector4 Info[kMaxSampling];
-	
+
 		int SamplingNum = 0;
 		int _blank[3] = { 0, 0 ,0 };
 	};
@@ -110,6 +120,16 @@ private:
 		int				_blank = 0;
 	};
 	KdConstantBuffer<cbChromaticAberration> m_cb0_ChromaticAberrationInfo;
+
+	// 白黒用
+	struct cbMonochrome
+	{
+		float	Strength = 0.0f;
+		float	Contrast = 1.0f;
+		float	Pivot = 0.5f;
+		float	_blank = 0.0f;
+	};
+	KdConstantBuffer<cbMonochrome> m_cb0_MonochromeInfo;
 
 	struct cbDepthOfField
 	{
@@ -136,6 +156,7 @@ private:
 	KdRenderTargetPack	m_strongBlurRTPack;
 	KdRenderTargetPack	m_radialBlurRTPack;
 	KdRenderTargetPack	m_chromaticAberrationRTPack;
+	KdRenderTargetPack	m_monochromeRTPack;
 
 	KdRenderTargetPack	m_depthOfFieldRTPack;
 
@@ -157,4 +178,13 @@ private:
 	float m_chromaticAberrationStrength = 0.05f;
 	float m_chromaticAberrationDuration = 0.0f;
 	float m_chromaticAberrationTimer = 0.0f;
+
+	// 白黒
+	// 残り時間の割合がこれ以下になったら、色を戻し始める(1.0 … 始めから戻し始める / 0.5 … 半分までは完全な白黒)
+	static constexpr float kMonochromeFadeRatio = 1.0f;
+	// 白と黒の分かれ方(コントラストを上げるほど、はっきり分かれる)と、その境目の明るさ
+	static constexpr float kMonochromeContrast = 3.0f;
+	static constexpr float kMonochromePivot = 0.5f;
+	float m_monochromeDuration = 0.0f;
+	float m_monochromeTimer = 0.0f;
 };
