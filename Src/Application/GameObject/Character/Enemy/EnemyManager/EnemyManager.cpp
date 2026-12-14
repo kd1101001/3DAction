@@ -89,6 +89,12 @@ void EnemyManager::Init()
 	ASSET_MGR.LoadJson("EnemyData", m_json);
 	ASSET_MGR.LoadJson("FormationData", _formationDataJson);
 
+	// 攻撃権の数と、ジャンプ攻撃の間隔
+	m_attackTokenMax = m_json["Attack"]["AttackTokenMax"].get<int>();
+	m_gatekeeperAttackTokenMax = m_json["Attack"]["GatekeeperAttackTokenMax"].get<int>();
+	m_jumpTokenMax = m_json["Attack"]["JumpTokenMax"].get<size_t>();
+	m_jumpCooldownFrame = m_json["Attack"]["JumpCooldownFrame"].get<float>();
+
 	m_batches.clear();
 	m_placements.clear();
 	m_wpGatekeepers.clear();
@@ -427,7 +433,7 @@ bool EnemyManager::TryAcquireAttackToken(EnemyBase* enemy)
 	// 攻撃者が上限値より小さいなら追加(足軽用・門番用で枠が違う)
 	const bool _isGatekeeper = IsGatekeeper(enemy);
 	auto& _attackerVec = _isGatekeeper ? m_pGatekeeperAttackerVec : m_pAttackerVec;
-	const size_t _tokenMax = _isGatekeeper ? kGatekeeperAttackTokenMax : kAttackTokenMax;
+	const size_t _tokenMax = static_cast<size_t>(_isGatekeeper ? m_gatekeeperAttackTokenMax : m_attackTokenMax);
 
 	if (_attackerVec.size() < _tokenMax)
 	{
@@ -508,7 +514,7 @@ void EnemyManager::AttackTokenRelease(EnemyBase* enemy)
 	// ジャンプ攻撃の権利を返したら、次に出せるまで少し待つ
 	if (std::erase(m_pJumpAttackerVec, enemy) > 0)
 	{
-		m_jumpCooldown = kJumpCooldownFrame;
+		m_jumpCooldown = m_jumpCooldownFrame;
 	}
 }
 
@@ -524,7 +530,7 @@ bool EnemyManager::TryAcquireJumpToken(EnemyBase* enemy)
 	// 前の人が終わってから、しばらくは出せない
 	if (m_jumpCooldown > 0.0f) return false;
 
-	if (m_pJumpAttackerVec.size() >= kJumpTokenMax) return false;
+	if (m_pJumpAttackerVec.size() >= m_jumpTokenMax) return false;
 
 	m_pJumpAttackerVec.push_back(enemy);
 	return true;
@@ -587,6 +593,7 @@ void EnemyManager::RegisterEnemy(const std::shared_ptr<EnemyBase>& spEnemy, cons
 void EnemyManager::SpawnAshigaru(const Math::Vector3& pos, float angY)
 {
 	auto spEnemy = std::make_shared<Ashigaru>();
+	spEnemy->SetEnemyJsonData(m_json);	// Init() より前に渡す(Init が攻撃間隔を使うため)
 	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Enemy"]["HP"].get<int>());
 
 	EquipSword(spEnemy);
@@ -596,6 +603,7 @@ void EnemyManager::SpawnGatekeeper(const Math::Vector3& pos, float angY)
 {
 	// 足軽と同じモデルと刀を使う(体の大きさは Gatekeeper が決める)
 	auto spEnemy = std::make_shared<Gatekeeper>();
+	spEnemy->SetEnemyJsonData(m_json);	// Init() より前に渡す(Init が攻撃間隔を使うため)
 	RegisterEnemy(spEnemy, "EnemyLOD1", pos, angY, m_json["Gatekeeper"]["HP"].get<int>());
 
 	// 近くで使う高精細メッシュは、ノード数が同じモデルワークでないと描けない

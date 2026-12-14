@@ -226,15 +226,15 @@ private:
 	std::vector<EnemyBase*> m_pAttackerVec = {};
 	std::vector<EnemyBase*> m_pGatekeeperAttackerVec = {};
 
-	// 攻撃者の上限を設定
-	static constexpr int kAttackTokenMax = 3;
-	static constexpr int kGatekeeperAttackTokenMax = 1;
+	// 攻撃者の上限(EnemyData.json の Attack)
+	int m_attackTokenMax = 0;
+	int m_gatekeeperAttackTokenMax = 0;
 
 	// ジャンプ攻撃をする敵(足軽だけ)と、同時に出せる数・次に出せるまでの時間(60FPS換算のフレーム)
 	std::vector<EnemyBase*> m_pJumpAttackerVec = {};
 	float m_jumpCooldown = 0.0f;
-	static constexpr size_t kJumpTokenMax = 1;
-	static constexpr float kJumpCooldownFrame = 180.0f;
+	size_t m_jumpTokenMax = 0;			// EnemyData.json の Attack
+	float m_jumpCooldownFrame = 0.0f;	// EnemyData.json の Attack
 
 	// 門番か(攻撃権の枠を決めるのに使う)
 	bool IsGatekeeper(EnemyBase* enemy) const;

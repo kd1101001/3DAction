@@ -142,7 +142,7 @@ void Ashigaru::ChaseTarget()
 	{
 	case Action::Retreat:	UpdateRetreat(_toTargetDir, _dist, _deltaFrame);	return;
 	case Action::Dash:		UpdateDash(_toTargetDir, _dist, _deltaFrame);		return;
-	case Action::Jump:		UpdateJump(_toTargetDir, _dist, _deltaFrame);		return;
+	case Action::Jump:		UpdateJump(_toTargetDir, _dist);					return;
 	case Action::Recover:	UpdateRecover(_deltaFrame);							return;
 	default:				break;
 	}
@@ -164,7 +164,7 @@ void Ashigaru::ChaseTarget()
 	const float _stopDistance = kStopDistance * m_bodyScale;
 	const float _slowDownDistance = kSlowDownDistance * m_bodyScale;
 	const float _blockCheckRadius = kBlockCheckRadius * m_bodyScale;
-	const float _engageDistance = kEngageDistance * m_bodyScale;
+	const float _engageDistance = m_param.engageDistance * m_bodyScale;
 	const float _guardMaxDistance = kGuardMaxDistance * m_bodyScale;
 	const float _guardExitDistance = (kGuardMaxDistance + kGuardExitMargin) * m_bodyScale;
 
@@ -184,7 +184,7 @@ void Ashigaru::ChaseTarget()
 	// 攻撃の準備ができたら、攻撃権を取りに行く(ジャンプ攻撃になったら、行動が変わる)
 	if (!_hasToken && m_attackFrame >= m_attackInterval && _dist < _engageDistance)
 	{
-		_hasToken = TryEngage(_dist);
+		_hasToken = TryEngage();
 
 		if (m_action == Action::Retreat) return;
 	}
@@ -288,7 +288,7 @@ void Ashigaru::ChaseTarget()
 	m_pos += m_dir * kMoveSpeed * m_moveStartSpeed * _approachScale * _deltaFrame;
 }
 
-bool Ashigaru::TryEngage(float dist)
+bool Ashigaru::TryEngage()
 {
 	if (!m_pEnemyManager) return false;
 
@@ -303,7 +303,7 @@ bool Ashigaru::TryEngage(float dist)
 	m_engageFrame = 0.0f;
 
 	// ときどき、ジャンプ攻撃にする(通常攻撃は、そのまま近づいて斬る)
-	const bool _isJumpRoll = KdRandom::GetFloat(kRateMin, kRateMax) < kJumpAttackRate;
+	const bool _isJumpRoll = KdRandom::GetFloat(kRateMin, kRateMax) < m_param.jumpAttackRate;
 
 	if (CanJumpAttack() && _isJumpRoll && m_pEnemyManager->TryAcquireJumpToken(this))
 	{
@@ -415,7 +415,7 @@ void Ashigaru::UpdateGuard(const Math::Vector3& toTargetDir, float dist, float d
 		m_animSpeed = kGuardAnimSpeed;
 	}
 
-	MoveSmooth(_moveDir, kGuardSpeed, deltaFrame);
+	MoveSmooth(_moveDir, m_param.guardSpeed, deltaFrame);
 }
 
 void Ashigaru::PickGuardMove(float dist)
@@ -465,7 +465,7 @@ void Ashigaru::UpdateRetreat(const Math::Vector3& toTargetDir, float dist, float
 	PlayAnimation(kAnimWalkBack, true, kWalkBlend);
 	m_animSpeed = kRetreatAnimSpeed;
 
-	MoveSmooth(-toTargetDir, kRetreatSpeed, deltaFrame);
+	MoveSmooth(-toTargetDir, m_param.retreatSpeed, deltaFrame);
 
 	m_actionFrame += deltaFrame;
 
@@ -493,7 +493,7 @@ void Ashigaru::UpdateDash(const Math::Vector3& toTargetDir, float dist, float de
 	PlayAnimation(kAnimRun, true, kRunBlend);
 	m_animSpeed = kDashAnimSpeed;
 
-	MoveSmooth(toTargetDir, kDashSpeed, deltaFrame);
+	MoveSmooth(toTargetDir, m_param.dashSpeed, deltaFrame);
 
 	m_actionFrame += deltaFrame;
 
@@ -518,7 +518,7 @@ void Ashigaru::StartJump()
 	PlayAnimation(kAnimJumpAttack, false, kAttackBlend);
 }
 
-void Ashigaru::UpdateJump(const Math::Vector3& toTargetDir, float dist, float deltaFrame)
+void Ashigaru::UpdateJump(const Math::Vector3& toTargetDir, float dist)
 {
 	m_isMove = true;
 
@@ -560,7 +560,7 @@ void Ashigaru::UpdateRecover(float deltaFrame)
 
 	m_actionFrame += deltaFrame;
 
-	if (m_actionFrame >= kRecoverFrame)
+	if (m_actionFrame >= m_param.recoverFrame)
 	{
 		FinishJumpAttack();
 	}
@@ -600,7 +600,7 @@ void Ashigaru::CreateJumpAttackBox()
 	m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
 	m_spAttack->SetHitStartFrame(0.0f);
 	m_spAttack->SetHitFrame(kJumpAttackHitFrame);
-	m_spAttack->SetAttackCnt(kNoCombo, kNoCombo, kJumpAttackDamage);
+	m_spAttack->SetAttackCnt(kNoCombo, kNoCombo, m_param.jumpAttackDamage);
 	m_spAttack->SetEnableCnt(kJumpAttackEnableFrame);
 }
 
@@ -618,7 +618,7 @@ void Ashigaru::CancelAttack()
 
 void Ashigaru::ResetAttackInterval()
 {
-	m_attackInterval = KdRandom::GetFloat(kAttackIntervalMin, kAttackIntervalMax);
+	m_attackInterval = KdRandom::GetFloat(m_param.attackIntervalMin, m_param.attackIntervalMax);
 }
 
 void Ashigaru::CreateAttackBox()
@@ -647,7 +647,7 @@ void Ashigaru::CreateAttackBox()
 	m_spAttack->SetHitType(KdCollider::Type::TypePlayerDamage);
 	m_spAttack->SetHitStartFrame(kAttackHitStartFrame);
 	m_spAttack->SetHitFrame(kAttackHitFrame);
-	m_spAttack->SetAttackCnt(kNoCombo, kNoCombo, kAttackDamage);
+	m_spAttack->SetAttackCnt(kNoCombo, kNoCombo, m_param.attackDamage);
 	m_spAttack->SetEnableCnt(kAttackEnableFrame);
 }
 

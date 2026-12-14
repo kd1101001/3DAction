@@ -485,6 +485,11 @@ void Player::OnHit(const Math::Vector3& /*hitDir*/, bool /*isLastCombo*/, int /*
 
 	m_hp -= dmg;
 
+	if (auto _spCamera = m_wpCamera.lock())
+	{
+		_spCamera->TriggerShake();
+	}
+
 	// 体力が少ないほど、強い被ダメージ画像を出す
 	m_hitEffectAlpha = 1.0f;
 	const char* _texName = (m_hp > kLowHpThreshold) ? "DamageEffectTex1" : "DamageEffectTex2";
